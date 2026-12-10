@@ -1601,7 +1601,6 @@
     hawkSpeed: true
     birdSize: true
     hawkSize: true
-    stopGrace: true
     digitHeight: true
     autoTurnOnWin: true
     autoTurnTime: true
@@ -1621,7 +1620,6 @@
       hawkSpeed: 2.600000
       birdSize: 0.110000
       hawkSize: 0.300000
-      stopGrace: 0.350000
       digitHeight: !<float> 8.000000
       autoTurnOnWin: true
       autoTurnTime: 1.400000
@@ -2220,6 +2218,7 @@
     balloonSize: true
     catSize: true
     catPosition: true
+    startU: true
     entrySpeed: true
     exitSpeed: true
     startV: true

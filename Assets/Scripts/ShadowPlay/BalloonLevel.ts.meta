@@ -63,6 +63,7 @@
     spinDamping: false
     startU: false
     startV: false
+    testWithoutBook: false
     windSpeed: false
   ScriptTypesHidden:
     {}
@@ -76,6 +77,7 @@
     - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       artMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
@@ -92,7 +94,7 @@
       balloonSize: 0.100000
       catSize: 0.200000
       catPosition: 0.660000
-      startU: 0.130000
+      startU: 0.220000
       entrySpeed: 0.300000
       exitSpeed: 0.800000
       startV: 0.600000
@@ -115,7 +117,8 @@
   InputLines:
     - // @input AssignableType_1 board
     - // @input AssignableType_2 shadows
-    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = the level stays off."}'
+    - '// @input bool testWithoutBook {"hint":"Testing only: run this level on every page without the book. Leave off; it logs a warning when on."}'
     - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (pops, countdown, success, fail)."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): the countdown."}'
     - '// @input Asset.Material artMaterial {"hint":"Unlit textured material (PopUpBookBase): cloned per art layer and switched to Min blending."}'

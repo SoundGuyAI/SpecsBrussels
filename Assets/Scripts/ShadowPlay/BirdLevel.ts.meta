@@ -43,7 +43,6 @@
     sfx: false
     shadowMaterial: false
     shadows: false
-    stopGrace: false
     testWithoutBook: false
   ScriptTypesHidden:
     {}
@@ -66,7 +65,6 @@
       hawkSpeed: 2.600000
       birdSize: 0.110000
       hawkSize: 0.300000
-      stopGrace: 0.350000
       digitHeight: !<float> 8.000000
       autoTurnOnWin: true
       autoTurnTime: 1.400000
@@ -86,7 +84,6 @@
     - "// @input float hawkSpeed = 2.6 {\"hint\":\"Hawk top speed, as a multiple of the small bird's speed.\"}"
     - '// @input float birdSize = 0.11 {"hint":"Small bird width, as a fraction of the screen height."}'
     - '// @input float hawkSize = 0.3 {"hint":"Hawk width, as a fraction of the screen height."}'
-    - '// @input float stopGrace = 0.35 {"hint":"Seconds a hand has to hold the small bird up before the hawk comes for it."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
     - '// @input bool autoTurnOnWin = true {"hint":"After a win, turn to the next page by itself (else the level just starts again)."}'
     - '// @input float autoTurnTime = 1.4 {"hint":"How long the automatic page turn takes, s (medium = 1.4)."}'

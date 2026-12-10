@@ -33,7 +33,10 @@
     board: false
     bulbSize: false
     downOffset: false
+    followHead: false
     followSpeed: false
+    lampDistance: false
+    lampHeight: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -44,6 +47,9 @@
     []
   DefaultScriptInputs:
     - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      followHead: false
+      lampDistance: !<float> 120.000000
+      lampHeight: !<float> -20.000000
       backOffset: !<float> 15.000000
       downOffset: !<float> 10.000000
       followSpeed: !<float> 6.000000

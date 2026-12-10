@@ -26,6 +26,9 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   private leaf = -1
   private forward = true
   private cur = 0
+  /** Smoothed angle actually shown while dragging; chases `cur` so hand jitter never snaps the page. */
+  private shown = 0
+  private followRate = 16
 
   private animating = false
   private animLeaf = -1
@@ -80,7 +83,6 @@ export class PopUpBookTurnController extends BaseScriptComponent {
       if (this.leaf < 0) return
       const p = (-this.acc / this.refWidth) * this.gain
       this.cur = this.forward ? Math.max(0, Math.min(1, p)) : 1 + Math.max(-1, Math.min(0, p))
-      this.pose.setLeafTurn(this.leaf, this.cur)
     })
     this.interactable.onDragEnd.add(() => this.release())
     this.interactable.onTriggerCanceled.add(() => this.release())
@@ -98,6 +100,7 @@ export class PopUpBookTurnController extends BaseScriptComponent {
       this.forward = false
     }
     this.cur = this.pose.getTurn(this.leaf)
+    this.shown = this.cur
     this.startEvent.invoke(this.leaf)
   }
 
@@ -105,7 +108,8 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     if (!this.dragging) return
     this.dragging = false
     if (this.leaf < 0) return
-    this.animateTo(this.leaf, this.cur, this.cur >= this.threshold ? 1 : 0)
+    // Decide on the target the hand reached, but start the settle from what is on screen (no jump).
+    this.animateTo(this.leaf, this.shown, this.cur >= this.threshold ? 1 : 0)
   }
 
   private animateTo(leaf: number, from: number, to: number): void {
@@ -119,10 +123,18 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   }
 
   private tick(): void {
-    if (!this.animating) return
+    if (!this.animating) {
+      if (this.dragging && this.leaf >= 0) {
+        // Frame-rate independent exponential follow toward the hand.
+        this.shown += (this.cur - this.shown) * (1 - Math.exp(-this.followRate * getDeltaTime()))
+        this.pose.setLeafTurn(this.leaf, this.shown)
+      }
+      return
+    }
     this.elapsed += getDeltaTime() * 1000
     const k = this.dur <= 0 ? 1 : Math.min(1, this.elapsed / this.dur)
-    const e = 1 - Math.pow(1 - k, 3)
+    // Quintic ease-out: fast start, long soft landing.
+    const e = 1 - Math.pow(1 - k, 5)
     this.pose.setLeafTurn(this.animLeaf, this.from + (this.to - this.from) * e)
     if (k >= 1) {
       this.animating = false

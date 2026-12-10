@@ -38,3 +38,7 @@ PluginsUserPreferences/
 *.tmp-lsc
 .claude/
 .clad/
+
+# Duplicate Asset Library installs (Lens Studio appends " 2", " 3", …)
+Packages/Bitmoji 3D [0-9]*.lsc
+Packages/Bitmoji 3D [0-9]*.lsc.meta

@@ -70,6 +70,12 @@ with exponential smoothing (`followSpeed` 6/s). `bulbSize` (4 cm) controls penum
   fires `onPlaced`.
   - Pattern: `jam-kit/context/specs-packages/AccessComponents/.../GuideDismissPanel.ts`
 
+## Audio (M3)
+- WAVs live under `Assets/GeneratedSFX/` (gameplay) and `Assets/GeneratedSFX/Environmental/` (CC0 kit).
+- `ShadowPlaySfxBank` owns AudioComponents; `BridgeLevel.sfx` fires engine / splash / success / ticks.
+- `LevelAmbientDirector` + `BookLevels` switch beds: Bridge → sea+breeze; Umbrella → rain (+ delayed cat purr).
+- Specs: ambient → `Audio.PlaybackMode.LowPower`; one-shots → `LowLatency`. Mix-to-Snap is always on.
+
 ## Gotchas
 - Subscribe to IK and UIKit events inside `OnStartEvent`, not `onAwake`.
 - Script inputs already serialised in the scene keep their old values when code defaults change.

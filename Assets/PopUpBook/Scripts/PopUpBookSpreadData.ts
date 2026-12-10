@@ -1,9 +1,9 @@
 /**
  * PopUpBookSpreadData: pure data for the 7 Shadow Play spreads and their pop-ups.
- * Leaf k has front = SPREADS[k].right and back = SPREADS[k+1].left (6 leaves, 7 spreads).
+ * Leaf k has front = SPREADS[k].right and back = SPREADS[k+1].left (7 leaves, 8 spreads).
  * Owns: data + colour helpers. Must not: touch the scene.
  *
- * Spread map: Cover → Bridge → Umbrella → Catch → Puppet → Goal → The End.
+ * Spread map: Cover → Bridge → Balloon → Umbrella → Catch → Puppet → Goal → The End.
  * Spreads with `levelId` are playable levels; Cover / The End are bookends only.
  */
 export type Side = "left" | "right"
@@ -114,6 +114,20 @@ export const SPREADS: SpreadDef[] = [
         lean: 0,
         scale: 0.7,
         label: "MAKE A\nBRIDGE"
+      })
+    ]
+  },
+  {
+    name: "Balloon",
+    levelId: "balloon",
+    left: flat("#e4eef6"),
+    right: flat("#e4eef6"),
+    cards: [
+      levelTitleCard("balloon", "BALLOON", "#5a9ec4"),
+      card("BalloonHint", "left", 280, "#a8cfe0", {
+        lean: 0,
+        scale: 0.7,
+        label: "POP THE\nBALLOONS"
       })
     ]
   },

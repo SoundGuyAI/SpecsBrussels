@@ -5,7 +5,7 @@
  * Bootstrap contract: ONE scene object named "PopUpBook" at world identity with PopUpBookMain attached
  * and its @inputs wired. Everything else (Table, BookRoot, pages, cards, ShadowWall, ShadowBand,
  * ShadowQuads, ZoomCard, controllers) is created at runtime under that root.
- * Spreads: Cover + five levels + The End (see PopUpBookSpreadData).
+ * Spreads: Cover + six levels + The End (see PopUpBookSpreadData).
  */
 export const NAMES = {
   root: "PopUpBook",
@@ -31,8 +31,8 @@ export const PAGE_THICKNESS_CM = 0.3
 export const COVER_THICKNESS_CM = 0.5
 export const CARD_W_CM = 12
 export const CARD_H_CM = 10
-export const LEAF_COUNT = 6
-export const SPREAD_COUNT = 7
+export const LEAF_COUNT = 7
+export const SPREAD_COUNT = 8
 
 /**
  * Distance from the eyes to the shadow screen (wall), cm. Everything on the screen scales with it

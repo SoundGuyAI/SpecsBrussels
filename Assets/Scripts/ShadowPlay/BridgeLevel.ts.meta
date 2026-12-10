@@ -77,6 +77,7 @@
     - // @input AssignableType_1 board
     - // @input AssignableType_2 shadows
     - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (lorry engine, splash, success, countdown)."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
     - '// @input float page = 1 {"hint":"Book spread the level lives on (1 = first page)."}'
     - '// @input float gapWidth = 44 {"hint":"Gap between the cliffs, cm on the screen."}'

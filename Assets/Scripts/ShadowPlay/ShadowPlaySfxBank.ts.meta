@@ -1,0 +1,90 @@
+- !<AssetImportMetadata/3403a8a4-f074-4bea-9f41-166d01e7ed1f>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 4296c727-84e5-41c2-bdab-19c9a8397895
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 4296c727-84e5-41c2-bdab-19c9a8397895
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> acbbff28-9c78-4a83-bdd1-e285d0dcd988
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/acbbff28-9c78-4a83-bdd1-e285d0dcd988>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 22302a5b-5b2f-4f92-99a6-be6af32d52a4
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    ambientVolume: false
+    balloonPop: false
+    catPurr: false
+    countdownTick: false
+    grassBreeze: false
+    lampHum: false
+    lorryIdle: false
+    lorryVolume: false
+    pageTurn: false
+    popUp: false
+    rain: false
+    seaWash: false
+    sfxVolume: false
+    splash: false
+    success: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - lorryIdle: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      seaWash: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      grassBreeze: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      lampHum: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      splash: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      success: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      countdownTick: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      rain: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      catPurr: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      pageTurn: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      popUp: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      balloonPop: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      ambientVolume: 0.350000
+      lorryVolume: 0.550000
+      sfxVolume: 0.850000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.AudioTrackAsset lorryIdle {"hint":"Lorry engine loop (CC0 kit: Environmental/lorry_idle.wav)."}'
+    - '// @input Asset.AudioTrackAsset seaWash {"hint":"Rough sea wash under the bridge."}'
+    - '// @input Asset.AudioTrackAsset grassBreeze {"hint":"Quiet outdoor breeze bed (CC0 kit: grass_breeze)."}'
+    - '// @input Asset.AudioTrackAsset lampHum {"hint":"Soft lamp hum under the theatre."}'
+    - '// @input Asset.AudioTrackAsset splash {"hint":"Splash when the lorry hits the sea."}'
+    - '// @input Asset.AudioTrackAsset success {"hint":"Short success fanfare."}'
+    - '// @input Asset.AudioTrackAsset countdownTick {"hint":"Countdown tick (3-2-1)."}'
+    - '// @input Asset.AudioTrackAsset rain {"hint":"Rain bed for Umbrella / cat shelter."}'
+    - '// @input Asset.AudioTrackAsset catPurr {"hint":"Cat purr payoff (CC0 kit: cat_purr)."}'
+    - '// @input Asset.AudioTrackAsset pageTurn {"hint":"Optional page-turn for the pop-up book."}'
+    - '// @input Asset.AudioTrackAsset popUp {"hint":"Optional pop-up rise cue."}'
+    - '// @input Asset.AudioTrackAsset balloonPop {"hint":"Balloon pop one-shot (CC0 kit: balloon_pop)."}'
+    - '// @input Asset.AudioTrackAsset failThud {"hint":"Soft fail thud (gift escapes, etc.)."}'
+    - '// @input float ambientVolume = 0.35 {"hint":"Master volume for ambient beds (0–1)."}'
+    - '// @input float lorryVolume = 0.55 {"hint":"Volume for the lorry engine loop."}'
+    - '// @input float sfxVolume = 0.85 {"hint":"Volume for one-shot SFX."}'

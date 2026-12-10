@@ -8,6 +8,7 @@ import {addSpreadListener, getSpreadIndex} from "../../PopUpBook/Scripts/PopUpBo
 const LEVEL_BY_SPREAD: (string | null)[] = [
   null, // Cover
   "bridge",
+  "balloon",
   "umbrella",
   "catch",
   "puppet",
@@ -18,6 +19,7 @@ const LEVEL_BY_SPREAD: (string | null)[] = [
 const NAME_BY_SPREAD: string[] = [
   "Cover",
   "Bridge",
+  "Balloon",
   "Umbrella",
   "Catch",
   "Puppet",

@@ -1,0 +1,86 @@
+- !<AssetImportMetadata/a71523c5-e8b5-4f78-9a92-dfbdc8877594>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c5a68807-b424-4962-86e9-b075c733f9e4
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c5a68807-b424-4962-86e9-b075c733f9e4
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 3397bb05-dc2a-47d5-8e4a-33f0e2e19909
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/3397bb05-dc2a-47d5-8e4a-33f0e2e19909>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 8d165077-805b-4051-a88f-ddd48344acc7
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    balloonRadius: false
+    board: false
+    debugColliders: false
+    digitHeight: false
+    giftHeight: false
+    giftMass: false
+    giftWidth: false
+    grassHeight: false
+    liftPerBalloon: false
+    page: false
+    popUpBook: false
+    sfx: false
+    shadowMaterial: false
+    shadows: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      page: !<float> 2.000000
+      giftWidth: !<float> 8.000000
+      giftHeight: !<float> 6.000000
+      giftMass: 2.500000
+      liftPerBalloon: !<float> 900.000000
+      balloonRadius: 3.400000
+      grassHeight: 0.180000
+      digitHeight: !<float> 8.000000
+      debugColliders: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - // @input AssignableType_2 shadows
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (pops, countdown, success)."}'
+    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
+    - '// @input float page = 2 {"hint":"Book spread the level lives on (2 = Balloon, after Bridge)."}'
+    - '// @input float giftWidth = 8 {"hint":"Gift box width, cm on the screen."}'
+    - '// @input float giftHeight = 6 {"hint":"Gift box height, cm on the screen."}'
+    - '// @input float giftMass = 2.5 {"hint":"Gift mass, kg."}'
+    - '// @input float liftPerBalloon = 900 {"hint":"Upward lift force per intact balloon (kg cm / s^2). Four balloons overcome weight."}'
+    - '// @input float balloonRadius = 3.4 {"hint":"Balloon radius, cm."}'
+    - '// @input float grassHeight = 0.18 {"hint":"Grass band height above the bottom of the screen, as a fraction of screen height."}'
+    - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'

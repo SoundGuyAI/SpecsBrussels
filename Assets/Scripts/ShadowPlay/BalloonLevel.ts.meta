@@ -29,6 +29,8 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    autoTurnOnWin: false
+    autoTurnTime: false
     balloonRadius: false
     board: false
     debugColliders: false
@@ -43,6 +45,7 @@
     sfx: false
     shadowMaterial: false
     shadows: false
+    testWithoutBook: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -55,6 +58,7 @@
     - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       page: !<float> 2.000000
@@ -65,6 +69,8 @@
       balloonRadius: 3.400000
       grassHeight: 0.180000
       digitHeight: !<float> 8.000000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
       debugColliders: false
   ScriptTypes:
     -
@@ -72,10 +78,11 @@
   InputLines:
     - // @input AssignableType_1 board
     - // @input AssignableType_2 shadows
-    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = the level stays off."}'
+    - '// @input bool testWithoutBook {"hint":"Testing only: run this level on every page without the book. Leave off; it logs a warning when on."}'
     - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (pops, countdown, success)."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
-    - '// @input float page = 2 {"hint":"Book spread the level lives on (2 = Balloon, after Bridge)."}'
+    - '// @input float page = 3 {"hint":"Book spread the level lives on (3 = Balloon, after the Cat)."}'
     - '// @input float giftWidth = 8 {"hint":"Gift box width, cm on the screen."}'
     - '// @input float giftHeight = 6 {"hint":"Gift box height, cm on the screen."}'
     - '// @input float giftMass = 2.5 {"hint":"Gift mass, kg."}'
@@ -83,4 +90,6 @@
     - '// @input float balloonRadius = 3.4 {"hint":"Balloon radius, cm."}'
     - '// @input float grassHeight = 0.18 {"hint":"Grass band height above the bottom of the screen, as a fraction of screen height."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - '// @input bool autoTurnOnWin = true {"hint":"After a win, turn to the next page by itself (else the level just starts again)."}'
+    - '// @input float autoTurnTime = 1.4 {"hint":"How long the automatic page turn takes, s (medium = 1.4)."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'

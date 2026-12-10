@@ -93,7 +93,8 @@ export class IntroNarrationLevel extends BaseScriptComponent {
   }
 
   private isOnCover(): boolean {
-    if (!this.popUpBook) return true
+    // No book: off (never on every page).
+    if (!this.popUpBook) return false
     return this.popUpBook.getSpreadIndex() === this.coverPage
   }
 

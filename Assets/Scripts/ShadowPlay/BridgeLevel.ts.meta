@@ -70,6 +70,7 @@
     storyTracks: false
     stuckLimit: false
     subtitles: false
+    testWithoutBook: false
     tissueFade: false
     tyreGrip: false
   ScriptTypesHidden:
@@ -84,6 +85,7 @@
     - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       subtitles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       bridgeIntroTracks: !<reference.AudioTrackAsset[]>
@@ -132,7 +134,8 @@
   InputLines:
     - // @input AssignableType_1 board
     - // @input AssignableType_2 shadows
-    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = the level stays off."}'
+    - '// @input bool testWithoutBook {"hint":"Testing only: run this level on every page without the book. Leave off; it logs a warning when on."}'
     - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (lorry engine, splash, success, countdown)."}'
     - '// @input AssignableType_5 subtitles {"hint":"Floating shadow subtitles during Bridge intro narration (cleared when the lorry countdown starts)."}'
     - '// @input Asset.AudioTrackAsset[] bridgeIntroTracks {"hint":"Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown."}'

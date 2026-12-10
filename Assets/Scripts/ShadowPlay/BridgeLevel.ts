@@ -30,6 +30,7 @@ import {IntroNarrationLevel} from "./IntroNarrationLevel"
 import {ShadowSubtitleBoard} from "./ShadowSubtitleBoard"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
+import {isLevelOn} from "./LevelGate"
 
 type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell"
 
@@ -213,8 +214,12 @@ export class BridgeLevel extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("The pop-up book. The level only runs while the book is open on Page. Empty = always running.")
+  @hint("The pop-up book. The level only runs while the book is open on Page. Empty = the level stays off.")
   popUpBook: PopUpBookMain
+
+  @input
+  @hint("Testing only: run this level on every page without the book. Leave off; it logs a warning when on.")
+  testWithoutBook: boolean = false
 
   @input
   @allowUndefined
@@ -645,8 +650,8 @@ export class BridgeLevel extends BaseScriptComponent {
 
   private isActive(): boolean {
     if (!this.board || !this.shadows) return false
-    if (!this.popUpBook) return true
-    return this.popUpBook.getSpreadIndex() === this.page
+    // One rule for every level (LevelGate): on only while the book is open on this level's page.
+    return isLevelOn("Truck", this.popUpBook, this.page, this.testWithoutBook)
   }
 
   /** Puts the lorry back at the start of the left ledge, at rest. It stays a dynamic body throughout. */

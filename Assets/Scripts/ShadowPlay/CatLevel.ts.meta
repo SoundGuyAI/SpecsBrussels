@@ -38,6 +38,7 @@
     catScale: false
     catTexture: false
     confettiSize: false
+    countdownLift: false
     debugColliders: false
     digitHeight: false
     distantTexture: false
@@ -58,6 +59,7 @@
     sfx: false
     shadowMaterial: false
     shadows: false
+    testWithoutBook: false
     wetHold: false
     wetTime: false
     wind: false
@@ -73,6 +75,7 @@
     - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       artMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
@@ -99,6 +102,7 @@
       nearDepth: !<float> 12.000000
       farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
+      countdownLift: 0.080000
       autoTurnOnWin: true
       autoTurnTime: 1.400000
       debugColliders: false
@@ -108,7 +112,8 @@
   InputLines:
     - // @input AssignableType_1 board
     - // @input AssignableType_2 shadows
-    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = the level stays off."}'
+    - '// @input bool testWithoutBook {"hint":"Testing only: run this level on every page without the book. Leave off; it logs a warning when on."}'
     - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (rain, countdown, success, purr, fail)."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): splats, drips, confetti, countdown."}'
     - '// @input Asset.Material artMaterial {"hint":"Unlit textured material (PopUpBookBase): cloned per art layer and switched to Min blending."}'
@@ -135,6 +140,7 @@
     - '// @input float nearDepth = 12 {"hint":"Mid trees sheet: distance behind the play paper, cm."}'
     - '// @input float farDepth = 30 {"hint":"Distant hills sheet: distance behind the play paper, cm."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - "// @input float countdownLift = 0.08 {\"hint\":\"Gap between the cat's head and the countdown digit, as a fraction of the screen height.\"}"
     - '// @input bool autoTurnOnWin = true {"hint":"After a win, turn to the next page by itself (else the level just starts again)."}'
     - '// @input float autoTurnTime = 1.4 {"hint":"How long the automatic page turn takes, s (medium = 1.4)."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'

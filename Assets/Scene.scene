@@ -769,6 +769,7 @@
   Enabled: true
   ScriptAsset: !<reference> 58b653dc-870f-447c-929f-1462f12eda7d
   ScriptInputsDefault:
+    testWithoutBook: true
     page: true
     wetHold: true
     rainRate: true
@@ -782,6 +783,7 @@
     nearDepth: true
     farDepth: true
     digitHeight: true
+    countdownLift: true
     autoTurnOnWin: true
     autoTurnTime: true
     debugColliders: true
@@ -792,6 +794,7 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
       popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       artMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
@@ -818,6 +821,7 @@
       nearDepth: !<float> 12.000000
       farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
+      countdownLift: 0.080000
       autoTurnOnWin: true
       autoTurnTime: 1.400000
       debugColliders: false
@@ -1007,6 +1011,7 @@
   Enabled: true
   ScriptAsset: !<reference> e0176318-19a1-49f5-aae0-6a5476982694
   ScriptInputsDefault:
+    testWithoutBook: true
     prologue: true
     page: true
     gapWidth: true
@@ -1047,6 +1052,7 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
       popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
       subtitles: !<MappingBased.AssignableType_5> ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f
       bridgeIntroTracks: !<reference.AudioTrackAsset[]>
@@ -1716,7 +1722,7 @@
   Enabled: true
   ScriptAsset: !<reference> 4296c727-84e5-41c2-bdab-19c9a8397895
   ScriptInputsDefault:
-    {}
+    electricZap: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1734,6 +1740,7 @@
       popUp: !<reference.AudioTrackAsset> b39ffd92-2014-4cbe-8910-c95068b2a024
       balloonPop: !<reference.AudioTrackAsset> be21dc23-b7b7-4154-bcfe-d4dc90930aa9
       failThud: !<reference.AudioTrackAsset> febe8b4a-43f3-47f0-8deb-3510a76f8904
+      electricZap: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       ambientVolume: 0.200000
       lorryVolume: 0.300000
       sfxVolume: 0.450000
@@ -2155,6 +2162,7 @@
   Enabled: true
   ScriptAsset: !<reference> c5a68807-b424-4962-86e9-b075c733f9e4
   ScriptInputsDefault:
+    testWithoutBook: true
     giftWidth: true
     giftHeight: true
     giftMass: true
@@ -2162,6 +2170,8 @@
     balloonRadius: true
     grassHeight: true
     digitHeight: true
+    autoTurnOnWin: true
+    autoTurnTime: true
     debugColliders: true
   ScriptTypesDefault:
     {}
@@ -2170,6 +2180,7 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
       popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       page: !<float> 3.000000
@@ -2180,6 +2191,8 @@
       balloonRadius: 3.400000
       grassHeight: 0.180000
       digitHeight: !<float> 8.000000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
       debugColliders: false
   ScriptTypes:
     "":

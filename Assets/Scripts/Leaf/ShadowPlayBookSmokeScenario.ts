@@ -38,5 +38,15 @@ export class ShadowPlayBookSmokeScenario extends Scenario {
     const turnTouch = findSceneObjectByName("TurnTouch")
     expect(!!turnTouch).toBe(true)
     expect(turnTouch!.enabled).toBe(true)
+
+    // Narration wiring (Cover intro + floating subtitle shadows before Bridge/lorry).
+    const intro = findSceneObjectByName("IntroNarration")
+    expect(!!intro).toBe(true)
+    expect(intro!.enabled).toBe(true)
+    const subs = findSceneObjectByName("ShadowSubtitles")
+    expect(!!subs).toBe(true)
+    expect(subs!.enabled).toBe(true)
+    const systems = findSceneObjectByName("ShadowSystems")
+    expect(!!systems).toBe(true)
   }
 }

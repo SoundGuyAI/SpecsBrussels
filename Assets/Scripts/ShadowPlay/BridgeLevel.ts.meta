@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     board: false
+    bridgeIntroTracks: false
     cliffHeight: false
     debugColliders: false
     digitHeight: false
@@ -40,10 +41,12 @@
     lorryMass: false
     lorrySpeed: false
     page: false
+    playIntroNarration: false
     popUpBook: false
     seaHeight: false
     shadowMaterial: false
     shadows: false
+    subtitles: false
     tyreGrip: false
   ScriptTypesHidden:
     {}
@@ -70,6 +73,10 @@
       seaHeight: 0.200000
       digitHeight: !<float> 8.000000
       debugColliders: false
+      subtitles: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      bridgeIntroTracks: !<reference.AudioTrackAsset[]>
+        []
+      playIntroNarration: true
   ScriptTypes:
     -
       {}
@@ -90,3 +97,6 @@
     - '// @input float seaHeight = 0.2 {"hint":"Sea level above the bottom of the screen, as a fraction of the screen height (kept inside the light)."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'
+    - '// @input AssignableType_4 subtitles {"hint":"Floating shadow subtitles during Bridge intro narration (cleared when the lorry countdown starts)."}'
+    - '// @input Asset.AudioTrackAsset[] bridgeIntroTracks {"hint":"Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown."}'
+    - '// @input bool playIntroNarration = true {"hint":"Play Bridge intro narration once on chapter entry before the 3-2-1 countdown."}'

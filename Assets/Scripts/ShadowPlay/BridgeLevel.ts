@@ -17,11 +17,14 @@
  */
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
 import {FINGER_STARTS, PALM_LOOP} from "./HandPoseSource"
+import {BRIDGE_LINES} from "./NarrationLines"
+import {NarrationPlayer} from "./NarrationPlayer"
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
+import {ShadowSubtitleBoard} from "./ShadowSubtitleBoard"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
-type State = "hidden" | "countdown" | "driving" | "won" | "fell"
+type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell"
 
 /** Points along a circular arc, angles in degrees (y up), in digit units (1 = digit height). */
 function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
@@ -114,6 +117,20 @@ export class BridgeLevel extends BaseScriptComponent {
   @hint("Show the physics colliders (debug).")
   debugColliders: boolean = false
 
+  @input
+  @allowUndefined
+  @hint("Floating shadow subtitles during Bridge intro narration (cleared when the lorry countdown starts).")
+  subtitles: ShadowSubtitleBoard
+
+  @input
+  @allowUndefined
+  @hint("Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown.")
+  bridgeIntroTracks: AudioTrackAsset[]
+
+  @input
+  @hint("Play Bridge intro narration once on chapter entry before the 3-2-1 countdown.")
+  playIntroNarration: boolean = true
+
   private builder: MeshBuilder
   private visual: RenderMeshVisual
   private physicsRoot: SceneObject
@@ -130,6 +147,8 @@ export class BridgeLevel extends BaseScriptComponent {
   private timer = 0
   private time = 0
   private groundedAt = -1
+  private narration: NarrationPlayer
+  private introPlayedThisEntry = false
   /** Wheel speed the engine drives at (cm/s); rolling wheels don't slide, so friction can't scrub it off. */
 
   onAwake(): void {
@@ -160,7 +179,15 @@ export class BridgeLevel extends BaseScriptComponent {
     this.makeLorry()
     this.makeHandColliders()
 
+    this.narration = new NarrationPlayer(this.getSceneObject(), "BridgeNarrationVoice")
+    this.narration.prepare()
+
     this.createEvent("UpdateEvent").bind(() => this.tick())
+  }
+
+  /** Skip remaining Bridge intro lines and start the countdown. */
+  skipIntro(): void {
+    if (this.state === "intro" && this.narration) this.narration.skip()
   }
 
   private makeStatic(name: string): ColliderComponent {
@@ -275,33 +302,69 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private startCountdown(): void {
+    if (this.subtitles) this.subtitles.clear()
     this.parkLorry()
     this.state = "countdown"
     this.timer = 3
+    this.visual.enabled = true
+    this.physicsRoot.enabled = true
+    print("[BridgeLevel] Bridge: 3, 2, 1...")
+  }
+
+  /** First chapter entry: floating subtitle shadows, lorry parked, no game projections yet. */
+  private startIntro(): void {
+    this.introPlayedThisEntry = true
+    this.layoutCliffs()
+    this.parkLorry()
+    // Hold projections until narration finishes — subtitles are the only board shadows for now.
+    this.visual.enabled = false
+    this.physicsRoot.enabled = false
+    this.state = "intro"
+    print("[BridgeLevel] Bridge intro narration")
+    this.narration.play(
+      BRIDGE_LINES,
+      this.bridgeIntroTracks,
+      (line) => {
+        if (this.subtitles) this.subtitles.setText(line ? line.text : "")
+      },
+      () => {
+        if (this.state !== "intro") return
+        this.startCountdown()
+      }
+    )
   }
 
   private tick(): void {
     const dt = Math.min(0.05, getDeltaTime())
     this.time += dt
+    if (this.narration) this.narration.tick(dt)
     if (!this.isActive()) {
       if (this.state !== "hidden") {
+        if (this.narration) this.narration.cancel()
+        if (this.subtitles) this.subtitles.clear()
         this.state = "hidden"
+        this.introPlayedThisEntry = false
         this.visual.enabled = false
         this.physicsRoot.enabled = false
       }
       return
     }
     if (this.state === "hidden") {
-      this.layoutCliffs()
-      this.visual.enabled = true
-      this.physicsRoot.enabled = true
-      print("[BridgeLevel] Bridge: 3, 2, 1...")
-      this.startCountdown()
+      if (this.playIntroNarration && !this.introPlayedThisEntry) {
+        this.startIntro()
+      } else {
+        this.layoutCliffs()
+        this.startCountdown()
+      }
     }
     this.layoutCliffs()
-    this.updateHandColliders()
+    // Hands stay live during intro (handoff); colliders only matter once physics is on.
+    if (this.physicsRoot.enabled) this.updateHandColliders()
 
     switch (this.state) {
+      case "intro":
+        // Lorry parked off-screen of the game mesh; wait for narration / skip.
+        break
       case "countdown":
         // Parked on the ledge: gravity and friction hold it, the engine is off.
         this.timer -= dt
@@ -324,8 +387,8 @@ export class BridgeLevel extends BaseScriptComponent {
         if (this.timer <= 0) this.startCountdown()
         break
     }
-    this.keepOnPlane()
-    this.draw()
+    if (this.physicsRoot.enabled) this.keepOnPlane()
+    if (this.state !== "intro" && this.state !== "hidden") this.draw()
   }
 
   /** Wheels on something: a recent contact, or resting (no vertical motion) as a fallback. */

@@ -1,0 +1,63 @@
+- !<AssetImportMetadata/eb9cc3c9-fae8-45b6-b5c7-50010468b6db>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 72740ea4-10b3-4ae9-8b06-e7e6dccf83b9
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 72740ea4-10b3-4ae9-8b06-e7e6dccf83b9
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> c85a3a24-d2eb-42e3-ab50-b88c53b76451
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/c85a3a24-d2eb-42e3-ab50-b88c53b76451>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d5a8cc03-8a09-4fd7-b2c5-6871cabf64d8
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    board: false
+    coverPage: false
+    playOncePerSession: false
+    popUpBook: false
+    prologueTracks: false
+    subtitles: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      popUpBook: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      subtitles: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      prologueTracks: !<reference.AudioTrackAsset[]>
+        []
+      coverPage: !<float> 0.000000
+      playOncePerSession: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - '// @input AssignableType_2 popUpBook {"hint":"Pop-up book. Intro runs while the Cover (spread 0) is open."}'
+    - '// @input AssignableType_3 subtitles {"hint":"Floating shadow subtitle board (same Min-blend material as hand shadows)."}'
+    - '// @input Asset.AudioTrackAsset[] prologueTracks {"hint":"Prologue line WAVs in order (prologue-01 .. prologue-08). Empty = timed text only."}'
+    - '// @input float coverPage {"hint":"Cover spread index (0)."}'
+    - '// @input bool playOncePerSession = true {"hint":"If true, a second visit to Cover does not replay the prologue."}'

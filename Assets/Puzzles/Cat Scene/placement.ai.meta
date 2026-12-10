@@ -1,8 +1,8 @@
-- !<AssetImportMetadata/e27472d5-f290-4740-87ce-14c59ed68781>
+- !<AssetImportMetadata/adf5b015-f798-4c4d-aa14-8e32fa6d6512>
   ImportedAssetIds:
-    BinAsset: !<reference> bbf62310-aed6-48c7-84df-2b29d19ce634
+    BinAsset: !<reference> 6da5cf3a-0921-4b77-ad62-937bfdab50fd
   ImporterName: BinAssetImporter
-  PrimaryAsset: !<reference> bbf62310-aed6-48c7-84df-2b29d19ce634
+  PrimaryAsset: !<reference> 6da5cf3a-0921-4b77-ad62-937bfdab50fd
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:

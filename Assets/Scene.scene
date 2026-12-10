@@ -946,7 +946,6 @@
   ScriptAsset: !<reference> e0176318-19a1-49f5-aae0-6a5476982694
   ScriptInputsDefault:
     prologue: true
-    playIntroNarration: true
     page: true
     gapWidth: true
     cliffHeight: true
@@ -999,7 +998,7 @@
         - !<reference> 67edc424-c77d-40fb-bda0-c7a0920c92bc
         - !<reference> a6dd76df-2e52-449d-947c-2f5be577f4a1
         - !<reference> 88737880-053d-4a29-bd79-6cbd0a0541d9
-      playIntroNarration: true
+      playIntroNarration: false
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       page: !<float> 1.000000
       gapWidth: !<float> 44.000000

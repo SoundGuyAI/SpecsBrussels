@@ -1,0 +1,71 @@
+- !<AssetImportMetadata/5df3dd8b-a115-4c7e-a6f1-8ae7461c738d>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> bc433460-e685-4bee-b58b-e09d16d45efd
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> bc433460-e685-4bee-b58b-e09d16d45efd
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 8c50f942-dab8-44f3-a07a-d58aefdf3db4
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/8c50f942-dab8-44f3-a07a-d58aefdf3db4>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 1aa61980-146d-4ed9-87a0-928bea610101
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    board: false
+    edgeFade: false
+    hands: false
+    intensity: false
+    lamp: false
+    lampColor: false
+    poolMaterial: false
+    shadowMaterial: false
+    shadowStrength: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      lamp: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      hands: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      poolMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      lampColor: !<Vec3> {x: 1.000000, y: 0.820000, z: 0.580000}
+      intensity: 0.750000
+      shadowStrength: 0.920000
+      edgeFade: 2.500000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - // @input AssignableType_2 lamp
+    - // @input AssignableType_3 hands
+    - "// @input Asset.Material poolMaterial {\"hint\":\"Unlit vertex-colour material, normal blending (the lamp's light pool).\"}"
+    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material, Min blending (shadows)."}'
+    - '// @input vec3 lampColor = {1,0.82,0.58} {"hint":"Lamp light colour (warm incandescent by default).", "widget":"color"}'
+    - '// @input float intensity = 0.75 {"hint":"Overall lamp brightness on the display."}'
+    - '// @input float shadowStrength = 0.92 {"hint":"How much of the lamp a full shadow removes. <1 leaves a little fill light, like real bounce."}'
+    - '// @input float edgeFade = 2.5 {"hint":"Width of the soft fade at the window edge, cm."}'

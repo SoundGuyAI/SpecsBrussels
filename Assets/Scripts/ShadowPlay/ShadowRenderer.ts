@@ -1,0 +1,405 @@
+import {ShadowBoard} from "./ShadowBoard"
+import {ShadowLamp} from "./ShadowLamp"
+import {FINGER_STARTS, HandPoseSource, JOINT_COUNT, PALM_LOOP} from "./HandPoseSource"
+import {createFlatBuilder, FLOATS_PER_VERTEX} from "./FlatMesh"
+
+/**
+ * ShadowRenderer: draws the lamp's light pool on the real surface and the hands'
+ * soft shadows inside it.
+ *
+ * Why it works on an additive display: we can't darken the real world, so we
+ * add the lamp's light to the surface (tinted by the surface colour) and leave
+ * it out where the hands block the lamp. The shadow is the real surface, unlit
+ * by our lamp, exactly like a real shadow.
+ *
+ * Physically based, cheap:
+ *  - Pool: point-light irradiance E ~ cos(theta) / d^2 = Lz^3 / d^3 (normalised),
+ *    with a soft fade at the window edge. A coarse grid with per-vertex colour.
+ *  - Shadows: each joint projects from the lamp onto the board (perspective, so
+ *    hands nearer the lamp cast bigger shadows). The penumbra from a bulb of
+ *    diameter D at height Lz, for an occluder at height h, is w = D*h/(Lz-h), so
+ *    shadows are sharp at contact and soft higher up. Umbra coverage fades when
+ *    the penumbra is wider than the projected finger.
+ *  - Each shadow vertex carries the pool colour darkened by its coverage, and the
+ *    shadow material uses Min blending. Overlapping finger pieces therefore never
+ *    double-darken (no seams at joints), with no blur passes or render targets.
+ *
+ * Mesh rebuild pattern: jam-kit/context/specs-samples/Industrial Sketch/Assets/
+ * Scripts/Render/MeshFactory.ts. Hand joints: HandPoseSource (InteractionKit TrackedHand).
+ */
+
+const RING = 10 // segments per joint disc
+const BONE_VERTS = 8 // 4 across x 2 ends
+const POOL_COLS = 16
+const POOL_ROWS = 11
+
+/** Finger radius (cm) per joint slot in a finger: [toWrist, knuckle, mid, upper, tip]. */
+const FINGER_RADII = [1.6, 1.05, 0.95, 0.85, 0.75]
+const THUMB_RADII = [1.7, 1.35, 1.15, 1.0, 0.9]
+const WRIST_RADIUS = 2.4
+const PALM_EDGE_RADIUS = 1.2
+
+@component
+export class ShadowRenderer extends BaseScriptComponent {
+  @input board: ShadowBoard
+  @input lamp: ShadowLamp
+  @input hands: HandPoseSource
+
+  @input
+  @hint("Unlit vertex-colour material, normal blending (the lamp's light pool).")
+  poolMaterial: Material
+
+  @input
+  @hint("Unlit vertex-colour material, Min blending (shadows).")
+  shadowMaterial: Material
+
+  @input
+  @hint("Lamp light colour (warm incandescent by default).")
+  @widget(new ColorWidget())
+  lampColor: vec3 = new vec3(1.0, 0.82, 0.58)
+
+  @input
+  @hint("Overall lamp brightness on the display.")
+  intensity: number = 0.75
+
+  @input
+  @hint("How much of the lamp a full shadow removes. <1 leaves a little fill light, like real bounce.")
+  shadowStrength: number = 0.92
+
+  @input
+  @hint("Width of the soft fade at the window edge, cm.")
+  edgeFade: number = 2.5
+
+  /** Surface albedo tint, set by SurfaceTint from the camera image (1,1,1 = neutral). */
+  surfaceTint: vec3 = new vec3(1, 1, 1)
+  /** Brightness compensation for the room's ambient light (set by SurfaceTint). */
+  ambientGain: number = 1
+
+  private poolBuilder: MeshBuilder
+  private shadowBuilder: MeshBuilder
+  private poolVerts: number[]
+  private shadowVerts: number[]
+  private joints: vec3[][] = [[], []]
+  private lampLocal: vec3 = vec3.zero()
+  private poolRgb: vec3 = vec3.one()
+
+  // Per hand (index 0 = left, 1 = right), per joint, in board cm.
+  private pxs = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)]
+  private pys = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)]
+  private prs = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)] // outer radius (umbra + half penumbra)
+  private pus = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)] // umbra radius
+  private pas = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)] // peak coverage 0..1
+
+  private bones: number[][] = []
+  private perHandVerts = 0
+
+  onAwake(): void {
+    for (let i = 0; i < JOINT_COUNT; i++) {
+      this.joints[0].push(vec3.zero())
+      this.joints[1].push(vec3.zero())
+    }
+    for (const s of FINGER_STARTS) {
+      this.bones.push([0, s], [s, s + 1], [s + 1, s + 2], [s + 2, s + 3], [s + 3, s + 4])
+    }
+    // Palm outline edges so the palm silhouette gets a soft edge too.
+    for (let i = 0; i < PALM_LOOP.length; i++) {
+      this.bones.push([PALM_LOOP[i], PALM_LOOP[(i + 1) % PALM_LOOP.length]])
+    }
+    this.buildPool()
+    this.buildShadow()
+    this.createEvent("LateUpdateEvent").bind(() => this.render())
+  }
+
+  // ---------- light pool ----------
+
+  private buildPool(): void {
+    const obj = global.scene.createSceneObject("LightPool")
+    obj.setParent(this.board.getSceneObject())
+    const visual = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.poolBuilder = createFlatBuilder()
+    const count = (POOL_COLS + 1) * (POOL_ROWS + 1)
+    this.poolVerts = new Array(count * FLOATS_PER_VERTEX).fill(0)
+    const indices: number[] = []
+    for (let r = 0; r < POOL_ROWS; r++) {
+      for (let c = 0; c < POOL_COLS; c++) {
+        const a = r * (POOL_COLS + 1) + c
+        const b = a + 1
+        const d = a + POOL_COLS + 1
+        const e = d + 1
+        indices.push(a, b, e, a, e, d)
+      }
+    }
+    this.fillPool()
+    this.poolBuilder.appendVerticesInterleaved(this.poolVerts)
+    this.poolBuilder.appendIndices(indices)
+    this.poolBuilder.updateMesh()
+    visual.mesh = this.poolBuilder.getMesh()
+    if (this.poolMaterial) visual.mainMaterial = this.poolMaterial
+    visual.setRenderOrder(1)
+  }
+
+  /** Lamp light arriving at board point (x, y), already tinted, as rgb in poolRgb. */
+  private poolAt(x: number, y: number): void {
+    const L = this.lampLocal
+    if (L.z <= 1) {
+      this.poolRgb.x = this.poolRgb.y = this.poolRgb.z = 0
+      return
+    }
+    const dx = x - L.x
+    const dy = y - L.y
+    const d2 = dx * dx + dy * dy + L.z * L.z
+    // Normalised irradiance: 1 directly under the lamp.
+    const e = (L.z * L.z * L.z) / (d2 * Math.sqrt(d2))
+    // Soft fade at the window edge.
+    const hw = this.board.width * 0.5
+    const hh = this.board.height * 0.5
+    const fx = Math.min(1, Math.max(0, (hw - Math.abs(x)) / this.edgeFade))
+    const fy = Math.min(1, Math.max(0, (hh - Math.abs(y)) / this.edgeFade))
+    const fade = fx * fy * (3 - 2 * fx * fy) // smooth-ish
+    const k = Math.min(1, (0.35 + 0.65 * e) * fade) * this.intensity * this.ambientGain
+    this.poolRgb.x = Math.min(1, this.lampColor.x * this.surfaceTint.x * k)
+    this.poolRgb.y = Math.min(1, this.lampColor.y * this.surfaceTint.y * k)
+    this.poolRgb.z = Math.min(1, this.lampColor.z * this.surfaceTint.z * k)
+  }
+
+  private fillPool(): void {
+    const w = this.board.width
+    const h = this.board.height
+    let o = 0
+    for (let r = 0; r <= POOL_ROWS; r++) {
+      for (let c = 0; c <= POOL_COLS; c++) {
+        const u = c / POOL_COLS
+        const v = r / POOL_ROWS
+        const x = (u - 0.5) * w
+        const y = (v - 0.5) * h
+        this.poolAt(x, y)
+        o = this.writeVertex(this.poolVerts, o, x, y, 0, u, v, this.poolRgb.x, this.poolRgb.y, this.poolRgb.z, 1)
+      }
+    }
+  }
+
+  // ---------- shadows ----------
+
+  private buildShadow(): void {
+    const obj = global.scene.createSceneObject("HandShadows")
+    obj.setParent(this.board.getSceneObject())
+    const visual = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.shadowBuilder = createFlatBuilder()
+
+    const discVerts = 1 + 2 * RING
+    this.perHandVerts = JOINT_COUNT * discVerts + this.bones.length * BONE_VERTS + PALM_LOOP.length
+    const indices: number[] = []
+    for (let hand = 0; hand < 2; hand++) {
+      const base = hand * this.perHandVerts
+      // Joint discs: centre, inner ring (umbra edge), outer ring (penumbra edge).
+      for (let j = 0; j < JOINT_COUNT; j++) {
+        const c = base + j * discVerts
+        for (let i = 0; i < RING; i++) {
+          const i0 = c + 1 + i
+          const i1 = c + 1 + ((i + 1) % RING)
+          const o0 = i0 + RING
+          const o1 = i1 + RING
+          indices.push(c, i0, i1, i0, o0, o1, i0, o1, i1)
+        }
+      }
+      // Bones: 4 verts across each end [outerL, innerL, innerR, outerR] -> 3 strips.
+      const boneBase = base + JOINT_COUNT * discVerts
+      for (let b = 0; b < this.bones.length; b++) {
+        const s = boneBase + b * BONE_VERTS
+        for (let k = 0; k < 3; k++) {
+          const a0 = s + k
+          const a1 = s + k + 1
+          const b0 = s + 4 + k
+          const b1 = s + 4 + k + 1
+          // Two-sided indices: winding depends on bone direction.
+          indices.push(a0, a1, b1, a0, b1, b0, a0, b1, a1, a0, b0, b1)
+        }
+      }
+      // Palm fill: fan, both windings (hand orientation varies).
+      const p = boneBase + this.bones.length * BONE_VERTS
+      for (let i = 1; i < PALM_LOOP.length - 1; i++) {
+        indices.push(p, p + i, p + i + 1, p, p + i + 1, p + i)
+      }
+    }
+    this.shadowVerts = new Array(2 * this.perHandVerts * FLOATS_PER_VERTEX).fill(0)
+    this.shadowBuilder.appendVerticesInterleaved(this.shadowVerts)
+    this.shadowBuilder.appendIndices(indices)
+    this.shadowBuilder.updateMesh()
+    visual.mesh = this.shadowBuilder.getMesh()
+    if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
+    visual.setRenderOrder(2)
+  }
+
+  private jointRadius(j: number): number {
+    if (j === 0) return WRIST_RADIUS
+    const finger = Math.floor((j - 1) / 5)
+    const slot = (j - 1) % 5
+    return finger === 0 ? THUMB_RADII[slot] : FINGER_RADII[slot]
+  }
+
+  /** Projects one hand's joints from the lamp onto the board plane. Returns false if no shadow. */
+  private projectHand(hand: number): boolean {
+    const px = this.pxs[hand]
+    const py = this.pys[hand]
+    const pr = this.prs[hand]
+    const pu = this.pus[hand]
+    const pa = this.pas[hand]
+    if (!this.hands.getJoints(hand, this.joints[hand])) return false
+    const L = this.lampLocal
+    if (L.z <= 1) return false
+    const bulb = this.lamp.bulbSize
+    let any = false
+    for (let j = 0; j < JOINT_COUNT; j++) {
+      const P = this.board.worldToLocal(this.joints[hand][j])
+      // Joint must be between the lamp and the board.
+      const h = Math.max(0.05, Math.min(P.z, L.z * 0.9))
+      if (P.z <= 0 || P.z >= L.z) {
+        pa[j] = 0
+        px[j] = P.x
+        py[j] = P.y
+        pr[j] = pu[j] = 0
+        continue
+      }
+      const t = L.z / (L.z - h) // magnification
+      px[j] = L.x + (P.x - L.x) * t
+      py[j] = L.y + (P.y - L.y) * t
+      const r = this.jointRadius(j) * t
+      const pen = (bulb * h) / (L.z - h)
+      pu[j] = Math.max(0, r - pen * 0.5)
+      pr[j] = r + pen * 0.5
+      // Peak coverage drops when the penumbra is wider than the finger's shadow.
+      pa[j] = Math.min(1, (2 * r) / Math.max(0.001, pen))
+      any = true
+    }
+    return any
+  }
+
+  private writeVertex(
+    out: number[],
+    o: number,
+    x: number,
+    y: number,
+    z: number,
+    u: number,
+    v: number,
+    r: number,
+    g: number,
+    b: number,
+    a: number
+  ): number {
+    out[o] = x
+    out[o + 1] = y
+    out[o + 2] = z
+    out[o + 3] = 0
+    out[o + 4] = 0
+    out[o + 5] = 1
+    out[o + 6] = u
+    out[o + 7] = v
+    out[o + 8] = r
+    out[o + 9] = g
+    out[o + 10] = b
+    out[o + 11] = a
+    return o + FLOATS_PER_VERTEX
+  }
+
+  /** Writes a shadow vertex at (x, y) with coverage c (0..1): pool colour darkened by coverage. */
+  private shadowVertex(o: number, x: number, y: number, c: number): number {
+    const hw = this.board.width * 0.5
+    const hh = this.board.height * 0.5
+    const cx = Math.max(-hw, Math.min(hw, x))
+    const cy = Math.max(-hh, Math.min(hh, y))
+    this.poolAt(cx, cy)
+    const k = 1 - c * this.shadowStrength
+    return this.writeVertex(this.shadowVerts, o, cx, cy, 0.05, 0, 0, this.poolRgb.x * k, this.poolRgb.y * k, this.poolRgb.z * k, 1)
+  }
+
+  private writeHand(hand: number, visible: boolean): void {
+    const px = this.pxs[hand]
+    const py = this.pys[hand]
+    const pr = this.prs[hand]
+    const pu = this.pus[hand]
+    const pa = this.pas[hand]
+    let o = hand * this.perHandVerts * FLOATS_PER_VERTEX
+    const discVerts = 1 + 2 * RING
+    if (!visible) {
+      // Collapse to a degenerate point far outside the area (zero area, invisible).
+      const end = o + this.perHandVerts * FLOATS_PER_VERTEX
+      for (; o < end; o += FLOATS_PER_VERTEX) {
+        this.writeVertex(this.shadowVerts, o, 0, 0, -50, 0, 0, 1, 1, 1, 1)
+      }
+      return
+    }
+    for (let j = 0; j < JOINT_COUNT; j++) {
+      const x = px[j]
+      const y = py[j]
+      const a = pa[j]
+      o = this.shadowVertex(o, x, y, a)
+      for (let i = 0; i < RING; i++) {
+        const ang = (i / RING) * Math.PI * 2
+        o = this.shadowVertex(o, x + Math.cos(ang) * pu[j], y + Math.sin(ang) * pu[j], a)
+      }
+      for (let i = 0; i < RING; i++) {
+        const ang = (i / RING) * Math.PI * 2
+        o = this.shadowVertex(o, x + Math.cos(ang) * pr[j], y + Math.sin(ang) * pr[j], 0)
+      }
+    }
+    for (const [ja, jb] of this.bones) {
+      let dx = px[jb] - px[ja]
+      let dy = py[jb] - py[ja]
+      const len = Math.sqrt(dx * dx + dy * dy)
+      if (len < 1e-4) {
+        dx = 1
+        dy = 0
+      } else {
+        dx /= len
+        dy /= len
+      }
+      const nx = -dy
+      const ny = dx
+      const isPalmEdge = PALM_LOOP.indexOf(ja) >= 0 && PALM_LOOP.indexOf(jb) >= 0 && !(ja === 0 && FINGER_STARTS.indexOf(jb) >= 0)
+      for (const j of [ja, jb]) {
+        let outer = pr[j]
+        let inner = pu[j]
+        if (isPalmEdge) {
+          // Palm edges use a palm-ish thickness scaled like the joint's own magnification.
+          const scale = pr[j] / Math.max(0.001, this.jointRadius(j))
+          outer = Math.max(outer, PALM_EDGE_RADIUS * scale)
+          inner = Math.max(0, outer - (pr[j] - pu[j]))
+        }
+        const a = pa[j]
+        o = this.shadowVertex(o, px[j] + nx * outer, py[j] + ny * outer, 0)
+        o = this.shadowVertex(o, px[j] + nx * inner, py[j] + ny * inner, a)
+        o = this.shadowVertex(o, px[j] - nx * inner, py[j] - ny * inner, a)
+        o = this.shadowVertex(o, px[j] - nx * outer, py[j] - ny * outer, 0)
+      }
+    }
+    for (const j of PALM_LOOP) {
+      o = this.shadowVertex(o, px[j], py[j], pa[j])
+    }
+  }
+
+  private render(): void {
+    this.lampLocal = this.board.worldToLocal(this.lamp.position)
+    this.fillPool()
+    this.replaceVertices(this.poolBuilder, this.poolVerts)
+    for (let hand = 0; hand < 2; hand++) {
+      const visible = this.projectHand(hand)
+      this.writeHand(hand, visible)
+    }
+    this.replaceVertices(this.shadowBuilder, this.shadowVerts)
+  }
+
+  /** Fixed vertex count: swap the vertex data, keep the index buffer. */
+  private replaceVertices(builder: MeshBuilder, verts: number[]): void {
+    builder.eraseVertices(0, builder.getVerticesCount())
+    builder.appendVerticesInterleaved(verts)
+    if (builder.isValid()) builder.updateMesh()
+  }
+
+  // ---------- read access for gameplay (colliders, milestone 2) ----------
+
+  /** Projected shadow of joint j of a hand in board cm: [x, y, umbraRadius, coverage]. */
+  getShadowJoint(hand: number, j: number): number[] {
+    return [this.pxs[hand][j], this.pys[hand][j], this.pus[hand][j], this.pas[hand][j]]
+  }
+}

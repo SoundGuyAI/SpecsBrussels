@@ -41,7 +41,7 @@ export const LAYOUT = {
   wallZ: -160,
   wallSize: new vec2(160, 100),
   bandZ: -159,
-  shadowBottomY: -20,
+  shadowBottomY: -10,
   zoomPosition: new vec3(0, -15, -35),
   zoomSize: new vec2(24, 20)
 }
@@ -49,7 +49,7 @@ export const LAYOUT = {
 /** Shadow projection: shadow = pop-up * 1.15 (spec) * magnification onto the wall. */
 export const SHADOW = {
   factor: 1.15,
-  magnify: 5
+  magnify: 2.2
 }
 
 /** Closed-book pose: the closed book stands tilted up toward the viewer by this many degrees. */

@@ -930,9 +930,6 @@
     wallMaterial: true
     wallTexture: true
     wallTint: true
-    wallWidth: true
-    wallHeight: true
-    wallCenterY: true
     wallSoftEdge: true
     musicVolume: true
     stackTiltDeg: true
@@ -953,9 +950,9 @@
       wallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       wallTint: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.590000, w: 1.000000}
       wallIntensity: 0.500000
-      wallWidth: !<float> 130.000000
-      wallHeight: !<float> 64.000000
-      wallCenterY: !<float> 9.000000
+      wallWidth: !<float> 110.000000
+      wallHeight: !<float> 44.000000
+      wallCenterY: !<float> 8.000000
       wallSoftEdge: !<float> 14.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000

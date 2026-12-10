@@ -1,0 +1,122 @@
+import {IK} from "InteractionKit.lspkg/IK"
+import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
+import {ShadowBoard} from "./ShadowBoard"
+
+/**
+ * HandPoseSource: gives 26 world-space joints per hand, from real hand tracking
+ * or, in the editor, from the "Ghost Hands" stand-in.
+ *
+ * Joint order matches TrackedHand.points (InteractionKit 4.0.0,
+ * Cache/TypeScript/Src/Packages/InteractionKit.lspkg/Providers/HandInputData/TrackedHand.ts,
+ * setKeypointCollections): [wrist, thumb x5, index x5, middle x5, ring x5, pinky x5],
+ * each finger = [toWrist, knuckle/base, mid, upper, tip].
+ * Hand access pattern from
+ * jam-kit/context/specs-samples/Industrial Sketch/Assets/Scripts/Input/HandTracker.ts.
+ *
+ * Ghost Hands exist because Preview's mouse can't make finger poses. They are
+ * scripted flat hands hovering over the board, gently moving toward and away
+ * from the lamp so the shadow scaling is visible. Real hands always win.
+ */
+export const JOINT_COUNT = 26
+export const FINGER_STARTS = [1, 6, 11, 16, 21]
+/** Palm outline: wrist, thumb base, index/middle/ring/pinky knuckles. */
+export const PALM_LOOP = [0, 2, 7, 12, 17, 22]
+
+/** Ghost-hand layout, hand-local cm: [side (toward thumb), forward (toward fingertips)]. */
+const GHOST_LAYOUT: number[][] = [
+  [0, 0], // wrist
+  [1.6, 1.2], [2.8, 3.0], [3.9, 5.0], [4.8, 7.0], [5.4, 8.7], // thumb
+  [1.2, 1.5], [2.3, 9.0], [2.5, 12.8], [2.6, 15.2], [2.7, 17.2], // index
+  [0.2, 1.5], [0.4, 9.4], [0.4, 13.6], [0.4, 16.4], [0.4, 18.6], // middle
+  [-0.8, 1.5], [-1.5, 9.0], [-1.7, 12.9], [-1.8, 15.3], [-1.9, 17.3], // ring
+  [-1.6, 1.3], [-3.2, 8.2], [-3.6, 11.2], [-3.9, 13.2], [-4.1, 14.9] // pinky
+]
+
+@component
+export class HandPoseSource extends BaseScriptComponent {
+  @input
+  board: ShadowBoard
+
+  @input
+  @hint("In the Lens Studio editor, use Ghost Hands when no real hand is tracked.")
+  ghostHandsInEditor: boolean = true
+
+  @input
+  @hint("Force Ghost Hands everywhere, including on device (debug).")
+  forceGhostHands: boolean = false
+
+  private hands: TrackedHand[] = []
+  private isEditor = false
+  private ghostTime = 0
+
+  onAwake(): void {
+    this.hands = [IK.HandInputData.getHand("left"), IK.HandInputData.getHand("right")]
+    this.isEditor = global.deviceInfoSystem.isEditor()
+    this.createEvent("UpdateEvent").bind(() => {
+      this.ghostTime += getDeltaTime()
+    })
+  }
+
+  /** True when this hand's shadow comes from the Ghost Hands stand-in. */
+  isGhost(handIndex: number): boolean {
+    if (this.forceGhostHands) return true
+    return this.isEditor && this.ghostHandsInEditor && !this.hands[handIndex].isTracked()
+  }
+
+  /**
+   * Fills `out` (length JOINT_COUNT) with world joint positions.
+   * handIndex 0 = left, 1 = right. Returns false when there is no pose.
+   */
+  getJoints(handIndex: number, out: vec3[]): boolean {
+    if (this.isGhost(handIndex)) {
+      this.ghostPose(handIndex, out)
+      return true
+    }
+    const hand = this.hands[handIndex]
+    if (!hand.isTracked()) return false
+    const points = hand.points
+    for (let i = 0; i < JOINT_COUNT; i++) {
+      out[i] = points[i].position
+    }
+    return true
+  }
+
+  private ghostPose(handIndex: number, out: vec3[]): void {
+    const t = this.ghostTime
+    const isRight = handIndex === 1
+    const sign = isRight ? 1 : -1
+    const n = this.board.normal()
+    const right = this.board.right()
+    const up = this.board.up()
+
+    // Hover 3..13 cm above the board so the shadow visibly grows and softens.
+    const height = 8 + 5 * Math.sin(0.7 * t + (isRight ? 0 : 1.3))
+    const spread = 12 + 1.5 * Math.sin(0.45 * t)
+    const centre = this.board
+      .center()
+      .add(n.uniformScale(height))
+      .add(right.uniformScale(sign * spread))
+      .add(up.uniformScale(-4))
+
+    // Fingers point inward toward the middle (the "bridge" pose), with a slow sway.
+    const yaw = sign * (1.15 + 0.2 * Math.sin(0.5 * t))
+    const fwd = up.uniformScale(Math.cos(yaw)).add(right.uniformScale(-Math.sin(yaw)))
+    // Palm down, seen from above: the right thumb is on the left (-X), the left thumb on the right.
+    // fwd x n = board right when fingers point up the board.
+    const side = fwd.cross(n).uniformScale(isRight ? -1 : 1)
+    const curl = 0.5 + 0.5 * Math.sin(1.1 * t + handIndex)
+    const wrist = centre.sub(fwd.uniformScale(9))
+
+    for (let i = 0; i < JOINT_COUNT; i++) {
+      const [s, f] = GHOST_LAYOUT[i]
+      // Curl joints past the knuckles toward the palm (toward the board).
+      const fingerIndex = i === 0 ? -1 : Math.floor((i - 1) / 5)
+      const jointInFinger = i === 0 ? 0 : (i - 1) % 5
+      const curlAmount = fingerIndex >= 1 && jointInFinger >= 2 ? curl * (jointInFinger - 1) * 1.2 : 0
+      out[i] = wrist
+        .add(side.uniformScale(s))
+        .add(fwd.uniformScale(f - curlAmount * 0.8))
+        .add(n.uniformScale(-curlAmount))
+    }
+  }
+}

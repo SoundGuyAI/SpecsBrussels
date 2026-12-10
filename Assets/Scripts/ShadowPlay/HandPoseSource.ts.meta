@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/c32dffa3-2286-41ca-92ad-9dacd809e0a8>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 565648fc-afdb-4a3c-bb6e-0441306b2904
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 565648fc-afdb-4a3c-bb6e-0441306b2904
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 352ef12e-4108-4195-9cb2-ec9f86a912ba
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/352ef12e-4108-4195-9cb2-ec9f86a912ba>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: af4a614f-ee1a-4387-9d6a-ea5a5b2ddb23
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    board: false
+    forceGhostHands: false
+    ghostHandsInEditor: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      ghostHandsInEditor: true
+      forceGhostHands: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - '// @input bool ghostHandsInEditor = true {"hint":"In the Lens Studio editor, use Ghost Hands when no real hand is tracked."}'
+    - '// @input bool forceGhostHands {"hint":"Force Ghost Hands everywhere, including on device (debug)."}'

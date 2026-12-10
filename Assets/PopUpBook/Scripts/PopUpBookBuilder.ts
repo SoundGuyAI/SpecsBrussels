@@ -16,6 +16,16 @@ import {PopUpBookShadowQuad} from "./PopUpBookShadowQuad"
 export interface BuildOptions {
   material: Material
   textures: {[slot: string]: Texture | null}
+  wall: {
+    material: Material | null
+    texture: Texture | null
+    tint: vec4
+    intensity: number
+    width: number
+    height: number
+    centerY: number
+    softEdge: number
+  }
   stackTiltDeg: number
   riseDeg: number
   defaultLeanDeg: number
@@ -63,21 +73,25 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
   table.getTransform().setWorldPosition(LAYOUT.tableCenter)
 
   // Wall light pool: warm lamp light on the real wall, soft edges. Shadow quads cut dark holes in it.
-  const poolW = 130
-  const poolH = 64
-  const poolCy = 9
+  // Everything about the wall is controlled from PopUpBookMain's inspector (material, texture, tint, size).
+  const w = o.wall
+  const poolW = w.width
+  const poolH = w.height
+  const soft = Math.max(0.001, w.softEdge)
+  const wallMat = (w.material || flatMat).clone()
+  if (w.texture) wallMat.mainPass.baseTex = w.texture
+  wallMat.mainPass.baseColor = new vec4(1, 1, 1, 1)
   const pool = meshObject(
     root, NAMES.wall,
     toRenderMesh(gridQuad(poolW, poolH, 24, 12, (x, y) => {
-      const ex = Math.min(1, Math.max(0, (poolW / 2 - Math.abs(x)) / 14))
-      const ey = Math.min(1, Math.max(0, (poolH / 2 - Math.abs(y)) / 10))
-      const edge = ex * ey
-      const k = edge * 0.2
-      return new vec4(1.0 * k, 0.82 * k, 0.59 * k, k)
+      const ex = Math.min(1, Math.max(0, (poolW / 2 - Math.abs(x)) / soft))
+      const ey = Math.min(1, Math.max(0, (poolH / 2 - Math.abs(y)) / soft))
+      const k = ex * ey * w.intensity
+      return new vec4(w.tint.x * k, w.tint.y * k, w.tint.z * k, k)
     })),
-    flatMat, 4
+    wallMat, 4
   )
-  pool.getTransform().setWorldPosition(new vec3(0, poolCy, LAYOUT.wallZ))
+  pool.getTransform().setWorldPosition(new vec3(0, w.centerY, LAYOUT.wallZ))
   const band = child(root, NAMES.band)
   band.getTransform().setWorldPosition(new vec3(0, 5, LAYOUT.bandZ))
 

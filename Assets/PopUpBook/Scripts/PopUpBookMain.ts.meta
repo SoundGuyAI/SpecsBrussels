@@ -39,6 +39,14 @@
     profileTexture: false
     stackTiltDeg: false
     titleTexture: false
+    wallCenterY: false
+    wallHeight: false
+    wallIntensity: false
+    wallMaterial: false
+    wallSoftEdge: false
+    wallTexture: false
+    wallTint: false
+    wallWidth: false
     zoomSfx: false
   ScriptTypesHidden:
     {}
@@ -57,6 +65,14 @@
       popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      wallMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      wallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      wallTint: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.590000, w: 1.000000}
+      wallIntensity: 0.200000
+      wallWidth: !<float> 130.000000
+      wallHeight: !<float> 64.000000
+      wallCenterY: !<float> 9.000000
+      wallSoftEdge: !<float> 14.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000
@@ -72,6 +88,14 @@
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'
     - '// @input Asset.AudioTrackAsset music {"hint":"Optional looping background music."}'
+    - '// @input Asset.Material wallMaterial {"hint":"Optional: your own material for the shadow wall panel (any material). Empty = built-in soft light pool made from the base material."}'
+    - '// @input Asset.Texture wallTexture {"hint":"Optional texture on the wall panel (e.g. a wall surface or a gradient). Multiplied by the tint."}'
+    - '// @input vec4 wallTint = {1,0.82,0.59,1} {"hint":"Wall light colour.", "widget":"color"}'
+    - '// @input float wallIntensity = 0.2 {"hint":"Wall brightness / opacity, 0 = invisible, 1 = full."}'
+    - '// @input float wallWidth = 130 {"hint":"Wall panel width in cm."}'
+    - '// @input float wallHeight = 64 {"hint":"Wall panel height in cm."}'
+    - '// @input float wallCenterY = 9 {"hint":"Wall panel centre height in cm (world Y)."}'
+    - '// @input float wallSoftEdge = 14 {"hint":"Soft edge size in cm (0 = hard edge)."}'
     - '// @input float musicVolume = 0.3 {"hint":"Music volume."}'
     - '// @input float stackTiltDeg = 2.8 {"hint":"Stack tilt step in degrees (unread pages)."}'
     - '// @input float defaultLeanDeg = 15 {"hint":"Default pop-up lean toward the spine in degrees."}'

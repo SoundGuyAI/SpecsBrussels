@@ -51,6 +51,41 @@ export class PopUpBookMain extends BaseScriptComponent {
   music: AudioTrackAsset
 
   @input
+  @allowUndefined
+  @hint("Optional: your own material for the shadow wall panel (any material). Empty = built-in soft light pool made from the base material.")
+  wallMaterial: Material
+
+  @input
+  @allowUndefined
+  @hint("Optional texture on the wall panel (e.g. a wall surface or a gradient). Multiplied by the tint.")
+  wallTexture: Texture
+
+  @input
+  @widget(new ColorWidget())
+  @hint("Wall light colour.")
+  wallTint: vec4 = new vec4(1, 0.82, 0.59, 1)
+
+  @input
+  @hint("Wall brightness / opacity, 0 = invisible, 1 = full.")
+  wallIntensity: number = 0.2
+
+  @input
+  @hint("Wall panel width in cm.")
+  wallWidth: number = 130
+
+  @input
+  @hint("Wall panel height in cm.")
+  wallHeight: number = 64
+
+  @input
+  @hint("Wall panel centre height in cm (world Y).")
+  wallCenterY: number = 9
+
+  @input
+  @hint("Soft edge size in cm (0 = hard edge).")
+  wallSoftEdge: number = 14
+
+  @input
   @hint("Music volume.")
   musicVolume: number = 0.3
 
@@ -86,6 +121,16 @@ export class PopUpBookMain extends BaseScriptComponent {
         title: this.titleTexture || null,
         portal: this.portalTexture || null,
         profile: this.profileTexture || null
+      },
+      wall: {
+        material: this.wallMaterial || null,
+        texture: this.wallTexture || null,
+        tint: this.wallTint || new vec4(1, 0.82, 0.59, 1),
+        intensity: this.wallIntensity === undefined ? 0.2 : this.wallIntensity,
+        width: this.wallWidth || 130,
+        height: this.wallHeight || 64,
+        centerY: this.wallCenterY === undefined ? 9 : this.wallCenterY,
+        softEdge: this.wallSoftEdge === undefined ? 14 : this.wallSoftEdge
       },
       stackTiltDeg: this.stackTiltDeg,
       riseDeg: 90,

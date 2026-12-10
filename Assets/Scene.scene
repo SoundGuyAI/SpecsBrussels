@@ -927,6 +927,14 @@
     popUpSfx: true
     zoomSfx: true
     music: true
+    wallMaterial: true
+    wallTexture: true
+    wallTint: true
+    wallIntensity: true
+    wallWidth: true
+    wallHeight: true
+    wallCenterY: true
+    wallSoftEdge: true
     musicVolume: true
     stackTiltDeg: true
     defaultLeanDeg: true
@@ -942,6 +950,14 @@
       popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      wallMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      wallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      wallTint: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.590000, w: 1.000000}
+      wallIntensity: 0.200000
+      wallWidth: !<float> 130.000000
+      wallHeight: !<float> 64.000000
+      wallCenterY: !<float> 9.000000
+      wallSoftEdge: !<float> 14.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000

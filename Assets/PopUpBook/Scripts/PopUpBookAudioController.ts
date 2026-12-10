@@ -28,8 +28,9 @@ export class PopUpBookAudioController extends BaseScriptComponent {
     const page = pageTurn || (requireAsset("../../GeneratedSFX/page_turn.wav") as AudioTrackAsset)
     const rise = popUp || (requireAsset("../../GeneratedSFX/pop_up.wav") as AudioTrackAsset)
     this.pageTurn = this.make("PageTurnSfx", page, 1)
-    this.popUp = this.make("PopUpRiseSfx", rise, 1)
-    this.zoom = this.make("CardZoomSfx", zoom, 1)
+    // Book cues are kept subtle, under the game.
+    this.popUp = this.make("PopUpRiseSfx", rise, 0.35)
+    this.zoom = this.make("CardZoomSfx", zoom, 0.35)
     this.music = this.make("Music", music, musicVolume)
     if (this.pageTurn) this.pageTurn.playbackMode = Audio.PlaybackMode.LowLatency
     if (this.popUp) this.popUp.playbackMode = Audio.PlaybackMode.LowLatency

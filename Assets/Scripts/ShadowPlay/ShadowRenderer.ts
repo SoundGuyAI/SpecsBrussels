@@ -140,6 +140,10 @@ export class ShadowRenderer extends BaseScriptComponent {
   private poolSpot = 1
   private handShown: boolean[] = [false, false]
   private poolKey = ""
+  /** Light tone (PageLightTone): the lamp colour is blended toward toneColor by toneAmount. */
+  private toneColor: vec3 = new vec3(1, 1, 1)
+  private toneAmount = 0
+  private litLamp: vec3 = new vec3(1, 0.88, 0.5)
   private poolLamp: vec3 | null = null
   private poolAge = 0
   /** A hand's slot in the mesh is already collapsed to nothing (no need to rewrite it while hidden). */
@@ -237,9 +241,10 @@ export class ShadowRenderer extends BaseScriptComponent {
     const fy = Math.min(1, Math.max(0, (hh - Math.abs(y)) / this.edgeFade))
     const fade = fx * fy * (3 - 2 * fx * fy) // smooth-ish
     const k = Math.min(1, (0.35 + 0.65 * e) * fade) * this.intensity * this.ambientGain
-    this.poolRgb.x = Math.min(1, this.lampColor.x * this.surfaceTint.x * k)
-    this.poolRgb.y = Math.min(1, this.lampColor.y * this.surfaceTint.y * k)
-    this.poolRgb.z = Math.min(1, this.lampColor.z * this.surfaceTint.z * k)
+    const lamp = this.litLamp
+    this.poolRgb.x = Math.min(1, lamp.x * this.surfaceTint.x * k)
+    this.poolRgb.y = Math.min(1, lamp.y * this.surfaceTint.y * k)
+    this.poolRgb.z = Math.min(1, lamp.z * this.surfaceTint.z * k)
   }
 
   /** Soft round patch on the book's wall: 1 inside patchRadius, smooth fade over patchSoftness. */
@@ -558,10 +563,32 @@ export class ShadowRenderer extends BaseScriptComponent {
     }
   }
 
+  /**
+   * Tints the lamp: its colour is blended toward `color` by `amount` (0 = the plain lamp, 1 = fully `color`).
+   * The light pool and the hand shadows follow; the pool is redrawn only when the colour visibly changes.
+   */
+  setLightTone(color: vec3, amount: number): void {
+    this.toneColor = color
+    this.toneAmount = Math.max(0, Math.min(1, amount))
+  }
+
+  /** The lamp colour after the light tone, rgb 0..1. */
+  get tonedLampColor(): vec3 {
+    return this.litLamp
+  }
+
   private render(): void {
     this.lampLocal = this.board.worldToLocal(this.lamp.position)
-    // The big, fine light grid only changes when the lamp moves noticeably or the screen resizes.
-    const key = this.board.width.toFixed(1) + "x" + this.board.height.toFixed(1)
+    const t = this.toneAmount
+    const lc = this.lampColor
+    this.litLamp = new vec3(
+      lc.x + (this.toneColor.x - lc.x) * t,
+      lc.y + (this.toneColor.y - lc.y) * t,
+      lc.z + (this.toneColor.z - lc.z) * t
+    )
+    // The big, fine light grid only changes when the lamp moves noticeably, the screen resizes or the tone shifts.
+    const toneKey = (this.litLamp.x * 200).toFixed(0) + "," + (this.litLamp.y * 200).toFixed(0) + "," + (this.litLamp.z * 200).toFixed(0)
+    const key = this.board.width.toFixed(1) + "x" + this.board.height.toFixed(1) + "/" + toneKey
     if (
       key !== this.poolKey ||
       !this.poolLamp ||

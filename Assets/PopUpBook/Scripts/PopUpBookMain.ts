@@ -9,7 +9,7 @@ import {PopUpBookPoseController} from "./PopUpBookPoseController"
 import {PopUpBookTurnController} from "./PopUpBookTurnController"
 import {PopUpBookCardZoomController} from "./PopUpBookCardZoomController"
 import {PopUpBookAudioController} from "./PopUpBookAudioController"
-import {LAYOUT, NAMES} from "./PopUpBookSceneContracts"
+import {LAYOUT, LEAF_COUNT, NAMES} from "./PopUpBookSceneContracts"
 import {SPREADS} from "./PopUpBookSpreadData"
 import {setSpreadIndex, setWallRect, WallRect} from "./PopUpBookRuntime"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
@@ -140,7 +140,7 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @hint("Music volume.")
-  musicVolume: number = 0.3
+  musicVolume: number = 0.18
 
   @input
   @hint("Stack tilt step in degrees (unread pages).")
@@ -270,11 +270,31 @@ export class PopUpBookMain extends BaseScriptComponent {
     return this.pose ? this.pose.getSpreadIndex() : 0
   }
 
+  /**
+   * Where the book is, continuously: 0 = closed, 1 = open on the first page, ... 8 = The End. Mid-turn it is
+   * in between (e.g. 1.5 = the page halfway over from spread 1 to 2). Used to blend per-page light tones.
+   */
+  getBookPosition(): number {
+    if (!this.pose) return 0
+    let p = 0
+    for (let k = 0; k < LEAF_COUNT; k++) p += this.pose.getTurn(k)
+    return p
+  }
+
+  /**
+   * Turns to the next page by itself (used when a level is won), at medium speed by default.
+   * Returns false if the book can't turn now (mid-turn, being dragged, or at The End).
+   */
+  turnToNextPage(durationMs: number = 1400): boolean {
+    if (!this.turn) return false
+    return this.turn.turnNext(durationMs)
+  }
+
   private onStart(): void {
     if (!this.built) return
     this.turn.onTurnStart.add(() => {
       this.zoom.dismiss()
-      this.audio.playPageTurn()
+      // No page-turn sound (removed by request); the pop-up cue still plays when a page lands.
     })
     this.turn.onTurnFinished.add((spread) => {
       // Any spread with pop-ups (levels and the Cat page) plays the pop-up SFX; Cover / The End don't.

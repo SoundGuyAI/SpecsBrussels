@@ -1,5 +1,5 @@
 /**
- * BalloonLevel: GDD stretch level "Balloon" on the Shadow Play screen (book page 2).
+ * BalloonLevel: GDD stretch level "Balloon" on the Shadow Play screen (book page 3, after the Cat).
  *
  * A gift crate rises on four balloons. Finger-tip shadows pop balloons; each pop removes lift.
  * Win: all balloons popped and the gift rests on the grass. Fail: gift floats off the top.
@@ -70,8 +70,8 @@ export class BalloonLevel extends BaseScriptComponent {
   shadowMaterial: Material
 
   @input
-  @hint("Book spread the level lives on (2 = Balloon, after Bridge).")
-  page: number = 2
+  @hint("Book spread the level lives on (3 = Balloon, after the Cat).")
+  page: number = 3
 
   @input
   @hint("Gift box width, cm on the screen.")
@@ -102,6 +102,14 @@ export class BalloonLevel extends BaseScriptComponent {
   digitHeight: number = 8
 
   @input
+  @hint("After a win, turn to the next page by itself (else the level just starts again).")
+  autoTurnOnWin: boolean = true
+
+  @input
+  @hint("How long the automatic page turn takes, s (medium = 1.4).")
+  autoTurnTime: number = 1.4
+
+  @input
   @hint("Show the physics colliders (debug).")
   debugColliders: boolean = false
 
@@ -116,6 +124,8 @@ export class BalloonLevel extends BaseScriptComponent {
   private verts: number[] = []
   private idx: number[] = []
   private state: State = "hidden"
+  /** The book has been asked to turn the page after a win (until the page leaves). */
+  private pageTurnAsked = false
   private timer = 0
   private time = 0
   private groundedAt = -1
@@ -271,6 +281,7 @@ export class BalloonLevel extends BaseScriptComponent {
     if (!this.isActive()) {
       if (this.state !== "hidden") {
         this.state = "hidden"
+        this.pageTurnAsked = false
         this.visual.enabled = false
         this.physicsRoot.enabled = false
       }
@@ -301,6 +312,9 @@ export class BalloonLevel extends BaseScriptComponent {
         this.checkWinFail()
         break
       case "won":
+        this.timer -= dt
+        if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
+        break
       case "escaped":
         this.timer -= dt
         if (this.timer <= 0) this.startCountdown()
@@ -308,6 +322,15 @@ export class BalloonLevel extends BaseScriptComponent {
     }
     this.keepOnPlane()
     this.draw()
+  }
+
+  /** After a win: turn to the next page (true), or false to just play again. */
+  private turnPageAfterWin(): boolean {
+    if (this.pageTurnAsked) return true
+    if (!this.autoTurnOnWin || !this.popUpBook) return false
+    this.pageTurnAsked = this.popUpBook.turnToNextPage(Math.max(0.3, this.autoTurnTime) * 1000)
+    if (this.pageTurnAsked) print("[BalloonLevel] Won: turning to the next page.")
+    return this.pageTurnAsked
   }
 
   private applyLift(): void {
@@ -351,7 +374,7 @@ export class BalloonLevel extends BaseScriptComponent {
     const p = this.giftTr.getLocalPosition()
     if (this.aliveCount() === 0 && this.grounded && p.y < this.grassY + this.giftHeight) {
       this.state = "won"
-      this.timer = 2.2
+      this.timer = 2.5
       if (this.sfx) this.sfx.playSuccess()
       print("[BalloonLevel] Gift landed — all balloons popped!")
       return

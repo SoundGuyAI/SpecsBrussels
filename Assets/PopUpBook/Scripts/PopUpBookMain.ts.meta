@@ -126,6 +126,6 @@
     - "// @input float wallBorder = 6 {\"hint\":\"Fit To View: gap between the wall and the edge of the display frame, cm at the wall's distance.\"}"
     - '// @input float wallAspect = 1.4 {"hint":"Fit To View: width / height of the screen (1.4 = wide screen, 1.78 = 16:9). Keeps the full frame width and trims the height, centred. 0 = use the whole frame height."}'
     - "// @input bool bookShadows {\"hint\":\"Show the book's own pop-up and title shadows on the wall. Off = the screen only shows the Shadow Play meshes (the book itself still shows).\"}"
-    - '// @input float musicVolume = 0.3 {"hint":"Music volume."}'
+    - '// @input float musicVolume = 0.18 {"hint":"Music volume."}'
     - '// @input float stackTiltDeg = 2.8 {"hint":"Stack tilt step in degrees (unread pages)."}'
     - '// @input float defaultLeanDeg = 15 {"hint":"Default pop-up lean toward the spine in degrees."}'

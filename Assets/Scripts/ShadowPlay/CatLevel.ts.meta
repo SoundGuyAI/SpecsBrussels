@@ -1,0 +1,140 @@
+- !<AssetImportMetadata/fd8ce60a-3e00-493f-b936-9462463ce365>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 58b653dc-870f-447c-929f-1462f12eda7d
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 58b653dc-870f-447c-929f-1462f12eda7d
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 69f208d1-55e4-47e3-87c6-050bd67df449
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/69f208d1-55e4-47e3-87c6-050bd67df449>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 710d711f-7d5c-4c5b-a1cb-c12e05f8f90a
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    artMaterial: false
+    autoTurnOnWin: false
+    autoTurnTime: false
+    board: false
+    catElectricTexture: false
+    catHappyTexture: false
+    catScale: false
+    catTexture: false
+    confettiSize: false
+    debugColliders: false
+    digitHeight: false
+    distantTexture: false
+    dropSize: false
+    dryTime: false
+    fallSpeed: false
+    farDepth: false
+    foregroundTexture: false
+    maxDrops: false
+    meadowLower: false
+    midTexture: false
+    nearDepth: false
+    page: false
+    popUpBook: false
+    rainOnCat: false
+    rainRate: false
+    raindropTexture: false
+    sfx: false
+    shadowMaterial: false
+    shadows: false
+    wetHold: false
+    wetTime: false
+    wind: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      artMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      distantTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      midTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      foregroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catHappyTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catElectricTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      raindropTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      page: !<float> 2.000000
+      dryTime: !<float> 8.000000
+      wetTime: !<float> 8.000000
+      wetHold: 0.600000
+      rainRate: !<float> 16.000000
+      rainOnCat: 0.550000
+      dropSize: 1.600000
+      catScale: 0.500000
+      meadowLower: 0.100000
+      fallSpeed: !<float> 50.000000
+      wind: !<float> -4.000000
+      maxDrops: !<float> 40.000000
+      confettiSize: !<float> 1.000000
+      nearDepth: !<float> 12.000000
+      farDepth: !<float> 30.000000
+      digitHeight: !<float> 8.000000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
+      debugColliders: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - // @input AssignableType_2 shadows
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (rain, countdown, success, purr, fail)."}'
+    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): splats, drips, confetti, countdown."}'
+    - '// @input Asset.Material artMaterial {"hint":"Unlit textured material (PopUpBookBase): cloned per art layer and switched to Min blending."}'
+    - '// @input Asset.Texture distantTexture {"hint":"Shadows/cat-distant-shadow.png (far sheet)."}'
+    - '// @input Asset.Texture midTexture {"hint":"Shadows/cat-mid-shadow.png (near sheet)."}'
+    - '// @input Asset.Texture foregroundTexture {"hint":"Shadows/cat-foreground-shadow.png (the meadow, on the play paper)."}'
+    - '// @input Asset.Texture catTexture {"hint":"Shadows/cat-shadow.png (the sad, wet cat)."}'
+    - '// @input Asset.Texture catHappyTexture {"hint":"Shadows/cat-happy-shadow.png (dry and happy)."}'
+    - '// @input Asset.Texture catElectricTexture {"hint":"Shadows/cat-electric-shadow.png (struck by lightning, x-ray)."}'
+    - '// @input Asset.Texture raindropTexture {"hint":"Shadows/raindrop-shadow.png."}'
+    - '// @input float page = 2 {"hint":"Book spread the level lives on (2 = Cat, after the truck)."}'
+    - '// @input float dryTime = 8 {"hint":"Seconds the cat must stay dry (no drop on it) to win."}'
+    - '// @input float wetTime = 8 {"hint":"Seconds of being rained on (in total) before the lightning strikes."}'
+    - '// @input float wetHold = 0.6 {"hint":"After a drop hits it, the cat counts as being rained on for this long, s."}'
+    - '// @input float rainRate = 16 {"hint":"Raindrops per second."}'
+    - '// @input float rainOnCat = 0.55 {"hint":"Share of the drops aimed around the cat (0 = spread evenly over the screen, 1 = all over the cat)."}'
+    - '// @input float dropSize = 3 {"hint":"Raindrop height on the screen, cm."}'
+    - '// @input float catScale = 0.5 {"hint":"Cat size: 1 = as in the art, 0.5 = half (scaled about its feet, so it stays on the meadow)."}'
+    - '// @input float meadowLower = 0.1 {"hint":"Lowers the front meadow and the cat, as a fraction of the screen height (0 = as in the art)."}'
+    - '// @input float fallSpeed = 50 {"hint":"Raindrop terminal speed, cm per second."}'
+    - '// @input float wind = -4 {"hint":"Wind: sideways drift of the rain, cm per second."}'
+    - '// @input float maxDrops = 40 {"hint":"Most raindrops in the air at once (physics bodies)."}'
+    - '// @input float confettiSize = 1 {"hint":"Size of the confetti burst from the cat when it wins (1 = normal, 0 = none)."}'
+    - '// @input float nearDepth = 12 {"hint":"Mid trees sheet: distance behind the play paper, cm."}'
+    - '// @input float farDepth = 30 {"hint":"Distant hills sheet: distance behind the play paper, cm."}'
+    - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - '// @input bool autoTurnOnWin = true {"hint":"After a win, turn to the next page by itself (else the level just starts again)."}'
+    - '// @input float autoTurnTime = 1.4 {"hint":"How long the automatic page turn takes, s (medium = 1.4)."}'
+    - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'

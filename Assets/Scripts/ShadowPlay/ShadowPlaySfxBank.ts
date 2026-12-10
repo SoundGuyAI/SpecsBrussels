@@ -71,15 +71,15 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
 
   @input
   @hint("Master volume for ambient beds (0–1).")
-  ambientVolume: number = 0.35
+  ambientVolume: number = 0.2
 
   @input
   @hint("Volume for the lorry engine loop.")
-  lorryVolume: number = 0.55
+  lorryVolume: number = 0.3
 
   @input
   @hint("Volume for one-shot SFX.")
-  sfxVolume: number = 0.85
+  sfxVolume: number = 0.45
 
   private root: SceneObject
   private lorry: AudioComponent | null = null
@@ -111,13 +111,13 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.sea = this.make("SeaWash", this.seaWash, this.ambientVolume * 0.9, true)
     this.breeze = this.make("GrassBreeze", this.grassBreeze, this.ambientVolume * 0.7, true)
     this.lamp = this.make("LampHum", this.lampHum, this.ambientVolume * 0.45, true)
-    this.rainLoop = this.make("Rain", this.rain, this.ambientVolume * 1.05, true)
+    this.rainLoop = this.make("Rain", this.rain, this.ambientVolume * 0.8, true)
     this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.7, true)
-    this.splashOne = this.make("Splash", this.splash, this.sfxVolume, false)
-    this.successOne = this.make("Success", this.success, this.sfxVolume, false)
-    this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.75, false)
+    this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.8, false)
+    this.successOne = this.make("Success", this.success, this.sfxVolume * 0.7, false)
+    this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.6, false)
     this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume, false)
-    this.popOne = this.make("PopUp", this.popUp, this.sfxVolume, false)
+    this.popOne = this.make("PopUp", this.popUp, this.sfxVolume * 0.6, false)
     this.balloonOne = this.make("BalloonPop", this.balloonPop, this.sfxVolume, false)
     this.failOne = this.make("FailThud", this.failThud, this.sfxVolume * 0.9, false)
 
@@ -165,7 +165,7 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.stopLorryEngine()
     if (levelId === "bridge") {
       this.startBridgeAmbient()
-    } else if (levelId === "umbrella") {
+    } else if (levelId === "umbrella" || levelId === "cat") {
       this.startUmbrellaAmbient()
     } else if (levelId === "balloon") {
       this.startBalloonAmbient()

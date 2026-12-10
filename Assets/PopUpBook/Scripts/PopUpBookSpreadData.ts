@@ -1,9 +1,9 @@
 /**
- * PopUpBookSpreadData: pure data for the 9 Shadow Play spreads and their pop-ups.
- * Leaf k has front = SPREADS[k].right and back = SPREADS[k+1].left (8 leaves, 9 spreads).
+ * PopUpBookSpreadData: pure data for the 7 Shadow Play spreads and their pop-ups.
+ * Leaf k has front = SPREADS[k].right and back = SPREADS[k+1].left (6 leaves, 7 spreads).
  * Owns: data + colour helpers. Must not: touch the scene.
  *
- * Spread map: Cover → Bridge → Balloon → Cat → Umbrella → Catch → Puppet → Goal → The End.
+ * Spread map (agreed page order): Cover → 1 Truck (Bridge) → 2 Cat → 3 Balloon → 4 Rock Rescue → 5 Bird → The End.
  * Spreads with `levelId` are playable levels; Cover / The End are bookends only.
  */
 import {LEAF_COUNT} from "./PopUpBookSceneContracts"
@@ -131,13 +131,13 @@ const CAT_SHADOW_SCALE = 1.2
 /**
  * Gutter alignment. Open pages rest at the stack pose from PopUpBookPage.setTurn: each leaf rolls about the
  * spine by stackStep = stackTiltDeg (PopUpBookMain, 2.8) * 0.4 per leaf beneath it, and its spine edge sits at
- * 0.2 + n * 0.32 cm. On the Cat spread the right page (leaf CAT_SPREAD, 4 leaves under it) rolls 4.48 deg and
- * sits ~1 cm higher than the left page (leaf CAT_SPREAD - 1, 1 leaf under it, 1.12 deg). Each half leans
+ * 0.2 + n * 0.32 cm. On the Cat spread the right page (leaf CAT_SPREAD) rolls (LEAF_COUNT - 1 - CAT_SPREAD) steps and
+ * sits higher than the left page (leaf CAT_SPREAD - 1, fewer leaves under it). Each half leans
  * back to true vertical, and liftCm drops its bottom edge to the left page's spine height, so the halves meet
  * flush at the gutter (the right halves' lowest strip tucks under their page, which hides it).
  * Keep in sync if stackTiltDeg, LEAF_COUNT or the Cat spread's index change.
  */
-const CAT_SPREAD = 3
+const CAT_SPREAD = 2
 const STACK_STEP_DEG = 2.8 * 0.4
 const LEFT_ROLL_DEG = (CAT_SPREAD - 1) * STACK_STEP_DEG
 const RIGHT_ROLL_DEG = (LEAF_COUNT - 1 - CAT_SPREAD) * STACK_STEP_DEG
@@ -195,7 +195,7 @@ function spreadLayer(l: LayerSpec): CardDef[] {
         renderOrder: l.order,
         shadowShade: l.shade,
         shadowScale: CAT_SHADOW_SCALE,
-        castShadow: true
+        castShadow: false
       })
     )
   }
@@ -231,7 +231,7 @@ function catHalves(): CardDef[] {
       renderOrder: 13,
       shadowShade: 1,
       shadowScale: CAT_SHADOW_SCALE,
-      castShadow: true
+      castShadow: false
     })
   )
 }
@@ -274,22 +274,10 @@ export const SPREADS: SpreadDef[] = [
     ]
   },
   {
-    name: "Balloon",
-    levelId: "balloon",
-    left: flat("#e4eef6"),
-    right: flat("#e4eef6"),
-    cards: [
-      levelTitleCard("balloon", "BALLOON", "#5a9ec4"),
-      card("BalloonHint", "left", 280, "#a8cfe0", {
-        lean: 0,
-        scale: 0.7,
-        label: "POP THE\nBALLOONS"
-      })
-    ]
-  },
-  {
-    // Story page before Umbrella: the grumpy wet cat in a misty meadow (Assets/Puzzles layers).
+    // Page 2, after the truck: the grumpy wet cat in a misty meadow (Assets/Puzzles layers). Playable: CatLevel
+    // draws the screen (rain, the cat, lightning) on the wall, so these pop-ups don't cast their own shadows.
     name: "Cat",
+    levelId: "cat",
     // The landscape fills both pages, so no page text (it would hide behind the standing layers).
     left: flat("#ece6dc"),
     right: flat("#ece6dc"),
@@ -323,60 +311,32 @@ export const SPREADS: SpreadDef[] = [
     ]
   },
   {
-    name: "Umbrella",
-    levelId: "umbrella",
-    left: flat("#dce6ef"),
-    right: flat("#dce6ef"),
+    name: "Balloon",
+    levelId: "balloon",
+    left: flat("#e4eef6"),
+    right: flat("#e4eef6"),
     cards: [
-      levelTitleCard("umbrella", "UMBRELLA", "#6b8fb3"),
-      card("UmbrellaHint", "left", 280, "#a8c4d8", {
+      levelTitleCard("balloon", "BALLOON", "#5a9ec4"),
+      card("BalloonHint", "left", 280, "#a8cfe0", {
         lean: 0,
         scale: 0.7,
-        label: "SHELTER\nFROM RAIN"
+        label: "POP THE\nBALLOONS"
       })
     ]
   },
   {
-    name: "Catch",
-    levelId: "catch",
-    left: flat("#e8f0e4"),
-    right: flat("#e8f0e4"),
-    cards: [
-      levelTitleCard("catch", "CATCH", "#7a9e6e"),
-      card("CatchHint", "left", 280, "#b5cda8", {
-        lean: 0,
-        scale: 0.7,
-        label: "CUP THE\nFALLING"
-      })
-    ]
+    name: "Rock Rescue",
+    levelId: "rock",
+    left: flat("#ece4d8"),
+    right: flat("#ece4d8"),
+    cards: [levelTitleCard("rock", "ROCK\nRESCUE", "#a07a55")]
   },
   {
-    name: "Puppet",
-    levelId: "puppet",
-    left: flat("#efe6f4"),
-    right: flat("#efe6f4"),
-    cards: [
-      levelTitleCard("puppet", "PUPPET", "#9b7ed1"),
-      card("PuppetHint", "left", 280, "#c9b3ee", {
-        lean: 0,
-        scale: 0.7,
-        label: "MAKE A\nSHAPE"
-      })
-    ]
-  },
-  {
-    name: "Goal",
-    levelId: "goal",
-    left: flat("#f4e8e0"),
-    right: flat("#f4e8e0"),
-    cards: [
-      levelTitleCard("goal", "GOAL", "#d17e5a"),
-      card("GoalHint", "left", 280, "#e8b39a", {
-        lean: 0,
-        scale: 0.7,
-        label: "BLOCK\nTHE SHOT"
-      })
-    ]
+    name: "Bird",
+    levelId: "bird",
+    left: flat("#e2ecf2"),
+    right: flat("#e2ecf2"),
+    cards: [levelTitleCard("bird", "BIRD", "#6f9bb8")]
   },
   {
     name: "The End",

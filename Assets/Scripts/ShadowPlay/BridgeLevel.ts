@@ -149,6 +149,63 @@ interface BoneCollider {
   body: BodyComponent
 }
 
+/** The van's tyre line in its art (Truck Scene/05-foreground.png, pixels, y down). */
+const VAN_GROUND = 741
+
+/** Top of the van's body at art column x (px, y down): rounded rear, roof, windscreen, rounded nose. */
+function vanTop(x: number): number {
+  if (x < 350) {
+    const u = Math.min(1, (350 - x) / 100)
+    return 430 - 165 * Math.sqrt(1 - u * u)
+  }
+  if (x < 1020) return 265
+  if (x < 1050) return 265 + ((x - 1020) / 30) * 35
+  if (x < 1105) return 300 + ((x - 1050) / 55) * 140
+  const u = Math.min(1, (x - 1105) / 62)
+  return 560 - 120 * Math.sqrt(1 - u * u)
+}
+
+/** Bottom of the van's body at art column x: the sill, raised over the two wheel arches. */
+function vanBottom(x: number): number {
+  let b = x < 325 || x > 1055 ? 612 : 665
+  if (x > 1150) b = Math.min(b, 560 + 52 * Math.sqrt(Math.max(0, 1 - ((x - 1150) / 17) ** 2)))
+  for (const wx of [416, 958]) {
+    const d = Math.abs(x - wx)
+    if (d < 98) b = Math.min(b, 661 - Math.sqrt(98 * 98 - d * d))
+  }
+  return b
+}
+
+/**
+ * The body's solid runs down art column x, as [top, bottom, top, bottom, ...] (px, y down): the full height
+ * minus the windows, the cab window, the side stripe and the headlight.
+ */
+function vanColumn(x: number, out: number[]): void {
+  out.length = 0
+  const holes: number[][] = []
+  // Side windows and the cab window (where the cat sits).
+  for (const w of [[303, 467], [490, 633], [657, 805]]) if (x > w[0] && x < w[1]) holes.push([310, 436])
+  if (x > 835 && x < 1040) holes.push([305, 456])
+  // Side stripe between the wheels.
+  if (x > 522 && x < 848) holes.push([643, 651])
+  // Headlight.
+  const hx = (x - 1140) / 12
+  if (Math.abs(hx) < 1) {
+    const h = 30 * Math.sqrt(1 - hx * hx)
+    holes.push([535 - h, 535 + h])
+  }
+  let y = vanTop(x)
+  const bottom = vanBottom(x)
+  if (bottom <= y) return
+  holes.sort((a, b) => a[0] - b[0])
+  for (const h of holes) {
+    if (h[1] <= y || h[0] >= bottom) continue
+    if (h[0] > y) out.push(y, h[0])
+    y = Math.max(y, h[1])
+  }
+  if (bottom > y) out.push(y, bottom)
+}
+
 @component
 export class BridgeLevel extends BaseScriptComponent {
   @input board: ShadowBoard
@@ -277,6 +334,14 @@ export class BridgeLevel extends BaseScriptComponent {
   edgeSoftness: number = 0.6
 
   @input
+  @hint("After a win, turn to the next page by itself (else the level just starts again).")
+  autoTurnOnWin: boolean = true
+
+  @input
+  @hint("How long the automatic page turn takes, s (medium = 1.4).")
+  autoTurnTime: number = 1.4
+
+  @input
   @hint("Show the physics colliders (debug).")
   debugColliders: boolean = false
 
@@ -345,6 +410,8 @@ export class BridgeLevel extends BaseScriptComponent {
   private waveX: number[] = []
   private waveY: number[] = []
   private state: State = "hidden"
+  /** The book has been asked to turn the page after a win (until the page leaves). */
+  private pageTurnAsked = false
   private timer = 0
   private time = 0
   /** Splash droplets in flight: position, velocity (board cm, cm/s), radius. */
@@ -657,6 +724,7 @@ export class BridgeLevel extends BaseScriptComponent {
         if (this.narration) this.narration.cancel()
         if (this.subtitles) this.subtitles.clear()
         this.introPlayedThisEntry = false
+        this.pageTurnAsked = false
         this.state = "hidden"
         this.setLayersVisible(false)
         this.physicsRoot.enabled = false
@@ -721,7 +789,7 @@ export class BridgeLevel extends BaseScriptComponent {
         this.timer -= dt
         const p = this.lorryTr.getLocalPosition()
         if (p.x > this.halfW + this.lorryLength) this.timer = Math.min(this.timer, 0.4)
-        if (this.timer <= 0) this.startCountdown()
+        if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
         break
       }
       case "fell":
@@ -774,6 +842,15 @@ export class BridgeLevel extends BaseScriptComponent {
       }
     }
 
+  }
+
+  /** After a win: turn to the next page (true), or false to just play again. */
+  private turnPageAfterWin(): boolean {
+    if (this.pageTurnAsked) return true
+    if (!this.autoTurnOnWin || !this.popUpBook) return false
+    this.pageTurnAsked = this.popUpBook.turnToNextPage(Math.max(0.3, this.autoTurnTime) * 1000)
+    if (this.pageTurnAsked) print("[BridgeLevel] Won: turning to the next page.")
+    return this.pageTurnAsked
   }
 
   /** Reached the flag, fell in the sea, or left the screen. */
@@ -1190,6 +1267,16 @@ export class BridgeLevel extends BaseScriptComponent {
       [0.44, 0]
     ].map((q) => [x + (q[0] + q[1] * tilt) * s, y + q[1] * s])
     this.poly(pts, 0)
+    // A hint of the shark's back under the fin (head to the left, the way it swims), arching just out of the
+    // water so the fin doesn't look cut off, and the tip of its tail flicking up behind.
+    const back: number[][] = []
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12
+      back.push([x + (-1.5 + 2.7 * t) * s, y - 0.18 * s + 0.32 * s * Math.sin(Math.PI * t)])
+    }
+    this.poly(back, 0)
+    const flick = Math.sin(this.time * 3.2) * 0.08
+    this.poly([[x + 1.55 * s, y - 0.12 * s], [x + 1.95 * s, y + (0.42 + flick) * s], [x + 1.78 * s, y - 0.12 * s]], 0)
     // Ripple: a thin wake streaming back (to the right) from the fin.
     for (let i = 0; i < 3; i++) {
       const wx = x + s * (0.5 + i * 0.45)
@@ -1521,12 +1608,18 @@ export class BridgeLevel extends BaseScriptComponent {
       }
       if (sheet.layer === this.farLayer) {
         this.drawClouds()
-        // The shark swims on the far sheet: the near water in front hides its base, only the fin shows.
+        // The shark swims on the far sheet: the near water in front hides most of it; the fin and its back show.
         this.drawShark()
       }
     }
   }
 
+  /**
+   * The van (Assets/Puzzles/Truck Scene/05-foreground.png): a rounded camper van with three side windows,
+   * the cat at the wheel in the cab window, wheel arches, bumpers, a side stripe and a headlight.
+   * Shadows can't be cut (Min blending only darkens), so the body is built from thin vertical strips that
+   * leave the windows, stripe, arch gaps and headlight out. Shapes are measured in the art's pixels.
+   */
   private drawLorry(): void {
     if (this.lorryGone) return
     const L = this.lorryLength
@@ -1542,22 +1635,68 @@ export class BridgeLevel extends BaseScriptComponent {
     // Squished: flatter and a little longer, sitting on its wheels' line.
     const sx = 1 + 0.3 * this.squash
     const sy = 1 - 0.6 * this.squash
-    const wr = L * 0.11
     const g0 = -this.lorryRadius // ground line under the wheels, in the body frame
-    const xf = (px: number, py: number): number[] => [
-      p.x + px * sx * c - (py * sy + g0) * s,
-      p.y + px * sx * s + (py * sy + g0) * c
-    ]
-    const box = (x0: number, y0: number, x1: number, y1: number): void => {
-      this.poly([xf(x0, y0), xf(x1, y0), xf(x1, y1), xf(x0, y1)], 0)
+    // Art pixels -> lorry frame: bumper to bumper (232..1172 px) is the lorry's length; y up from the tyres.
+    const k = L / 940
+    const xf = (px: number, py: number): number[] => {
+      const bx = (px - 702) * k * sx
+      const by = (VAN_GROUND - py) * k * sy + g0
+      return [p.x + bx * c - by * s, p.y + bx * s + by * c]
     }
-    box(-L * 0.5, wr * 1.1, L * 0.18, wr * 1.1 + L * 0.36) // cargo box
-    box(L * 0.2, wr * 1.1, L * 0.46, wr * 1.1 + L * 0.26) // cab
-    this.poly([xf(L * 0.2, wr * 1.1 + L * 0.26), xf(L * 0.4, wr * 1.1 + L * 0.26), xf(L * 0.2, wr * 1.1 + L * 0.33)], 0)
-    box(-L * 0.5, wr * 0.9, L * 0.5, wr * 1.4) // chassis
-    for (const wx of [-L * 0.3, L * 0.3]) {
-      const q = xf(wx, wr)
-      this.disc(q[0], q[1], wr * (1 - 0.35 * this.squash), 0)
+    const quad = (x0: number, t0: number, b0: number, x1: number, t1: number, b1: number): void => {
+      this.poly([xf(x0, b0), xf(x1, b1), xf(x1, t1), xf(x0, t0)], 0)
+    }
+    // Body: columns from the rear (250 px) to the nose (1165 px).
+    const n = 72
+    const segs: number[] = []
+    for (let i = 0; i < n; i++) {
+      const x0 = 250 + (915 * i) / n
+      const x1 = 250 + (915 * (i + 1)) / n
+      const xm = (x0 + x1) / 2
+      vanColumn(xm, segs)
+      for (let j = 0; j < segs.length; j += 2) {
+        const first = j === 0
+        const last = j === segs.length - 2
+        quad(
+          x0, first ? vanTop(x0) : segs[j], last ? vanBottom(x0) : segs[j + 1],
+          x1, first ? vanTop(x1) : segs[j], last ? vanBottom(x1) : segs[j + 1]
+        )
+      }
+    }
+    // Bumpers.
+    quad(232, 620, 662, 305, 620, 662)
+    quad(1065, 620, 665, 1170, 620, 665)
+    // The cat at the wheel: head, ears, shoulders, and a paw on the steering wheel.
+    const head = xf(915, 378)
+    this.disc(head[0], head[1], 44 * k * Math.min(sx, sy), 0)
+    this.poly([xf(868, 350), xf(872, 322), xf(902, 342)], 0)
+    this.poly([xf(930, 340), xf(952, 314), xf(962, 352)], 0)
+    this.poly([xf(872, 455), xf(888, 405), xf(950, 405), xf(965, 455)], 0)
+    this.line(...(xf(950, 430) as [number, number]), ...(xf(1010, 418) as [number, number]), 12 * k, 0)
+    this.line(...(xf(1000, 452) as [number, number]), ...(xf(1030, 400) as [number, number]), 9 * k, 0)
+    // Wheels: tyre rings around a light hub.
+    for (const wx of [416, 958]) {
+      const q = xf(wx, 661)
+      const squish = 1 - 0.35 * this.squash
+      this.tyre(q[0], q[1], 78 * k * squish, 37 * k * squish, 0)
+    }
+  }
+
+  /** A tyre: a ring (annulus) of shadow, outer and inner radius. */
+  private tyre(cx: number, cy: number, ro: number, ri: number, shade: number): void {
+    const segs = 16
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2
+      const a1 = ((i + 1) / segs) * Math.PI * 2
+      this.poly(
+        [
+          [cx + Math.cos(a0) * ri, cy + Math.sin(a0) * ri],
+          [cx + Math.cos(a0) * ro, cy + Math.sin(a0) * ro],
+          [cx + Math.cos(a1) * ro, cy + Math.sin(a1) * ro],
+          [cx + Math.cos(a1) * ri, cy + Math.sin(a1) * ri]
+        ],
+        shade
+      )
     }
   }
 

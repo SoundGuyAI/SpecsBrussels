@@ -29,6 +29,8 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    autoTurnOnWin: false
+    autoTurnTime: false
     board: false
     bridgeIntroTracks: false
     cliffHeight: false
@@ -112,6 +114,8 @@
       farWaterDepth: !<float> 30.000000
       tissueFade: 0.300000
       edgeSoftness: 0.600000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
       debugColliders: false
       flagPosition: 0.400000
       sharkFin: true
@@ -157,6 +161,8 @@
     - '// @input float farWaterDepth = 30 {"hint":"Far water sheet: distance behind the play paper, cm."}'
     - '// @input float tissueFade = 0.3 {"hint":"How much each extra sheet of tissue lightens the shadows behind it (0 = none, 1 = gone)."}'
     - '// @input float edgeSoftness = 0.6 {"hint":"Soft drop-off at the edge of the shadows on the play paper, cm. Each sheet further back is softer."}'
+    - '// @input bool autoTurnOnWin = true {"hint":"After a win, turn to the next page by itself (else the level just starts again)."}'
+    - '// @input float autoTurnTime = 1.4 {"hint":"How long the automatic page turn takes, s (medium = 1.4)."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'
     - "// @input float flagPosition = 0.4 {\"hint\":\"Where the flag (the finish) stands on the right cliff: 0 = at the gap, 1 = at the screen's right edge.\"}"
     - '// @input bool sharkFin = true {"hint":"A shark fin crosses the sea, right to left, once the lorry is halfway to the flag."}'

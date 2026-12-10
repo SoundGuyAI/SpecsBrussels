@@ -3,6 +3,7 @@
  * progress = dragDistance / referenceWidth * gain, clamped; release finishes if past 50% else falls back;
  * animation = 450 ms * remaining distance, ease-out; new drags are ignored while animating.
  * Drag left (toward -X of the book) turns the next page forward; drag right turns the previous page back.
+ * turnNext() turns the next page by itself (a level was won): one smooth ease-in-out turn.
  * Owns: the invisible touch collider + Interactable on its own scene object.
  * @inputs: none (configured through init()).
  */
@@ -36,6 +37,8 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   private to = 0
   private elapsed = 0
   private dur = 0
+  /** This animation is an automatic turn (smooth ease-in-out) rather than a drag settling (ease-out). */
+  private autoTurn = false
 
   private startEvent = new Event<number>()
   private finishEvent = new Event<number>()
@@ -112,6 +115,21 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     this.animateTo(this.leaf, this.shown, this.cur >= this.threshold ? 1 : 0)
   }
 
+  /**
+   * Turns the next page forward on its own, over `durationMs` (ease-in-out, like a hand turning it at an even
+   * pace). Returns false when it can't: already turning, being dragged, or on the last spread.
+   */
+  turnNext(durationMs: number): boolean {
+    if (!this.pose || this.animating || this.dragging) return false
+    const spread = this.pose.getSpreadIndex()
+    if (spread >= LEAF_COUNT) return false
+    this.startEvent.invoke(spread)
+    this.animateTo(spread, this.pose.getTurn(spread), 1)
+    this.dur = Math.max(1, durationMs)
+    this.autoTurn = true
+    return true
+  }
+
   private animateTo(leaf: number, from: number, to: number): void {
     this.animLeaf = leaf
     this.from = from
@@ -119,6 +137,7 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     this.elapsed = 0
     this.dur = this.durationMs * Math.abs(to - from)
     this.animating = true
+    this.autoTurn = false
     this.leaf = -1
   }
 
@@ -133,8 +152,8 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     }
     this.elapsed += getDeltaTime() * 1000
     const k = this.dur <= 0 ? 1 : Math.min(1, this.elapsed / this.dur)
-    // Quintic ease-out: fast start, long soft landing.
-    const e = 1 - Math.pow(1 - k, 5)
+    // Drag settle: quintic ease-out (fast start, long soft landing). Automatic turn: smooth ease-in-out.
+    const e = this.autoTurn ? k * k * k * (k * (k * 6 - 15) + 10) : 1 - Math.pow(1 - k, 5)
     this.pose.setLeafTurn(this.animLeaf, this.from + (this.to - this.from) * e)
     if (k >= 1) {
       this.animating = false

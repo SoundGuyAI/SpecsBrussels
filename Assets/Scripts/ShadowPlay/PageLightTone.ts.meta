@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/1887a544-2c3c-4244-886a-3ece39915a80>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 140f34a6-4b8c-4f05-bda3-228ca6ef6771
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 140f34a6-4b8c-4f05-bda3-228ca6ef6771
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> a0e0ae3b-b70c-4585-8e0e-3a58bd1d8a94
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/a0e0ae3b-b70c-4585-8e0e-3a58bd1d8a94>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: ac54a2bf-6562-41a8-b220-52e6563f7b0e
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    popUpBook: false
+    previewSpread: false
+    shadows: false
+    strength: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - shadows: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      popUpBook: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      strength: !<float> 1.000000
+      previewSpread: !<float> -1.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 shadows
+    - '// @input AssignableType_2 popUpBook {"hint":"The pop-up book whose page position drives the tone. Empty = the plain lamp."}'
+    - '// @input float strength = 1 {"hint":"Overall strength of the page tones (0 = off, 1 = as designed, more = stronger)."}'
+    - "// @input float previewSpread = -1 {\"hint\":\"Testing: hold the light at this spread's tone (2 = Cat). -1 = follow the book.\"}"

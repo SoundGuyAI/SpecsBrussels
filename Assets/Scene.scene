@@ -762,6 +762,70 @@
     - !<own> a7da4af4-3d84-4acd-a31e-920a56b4c5c8
   Components:
     []
+- !<ScriptComponent/3355b6db-5541-44da-b5d7-1c311faafc7e>
+  PrefabRemaps:
+    []
+  Name: CatLevel
+  Enabled: true
+  ScriptAsset: !<reference> 58b653dc-870f-447c-929f-1462f12eda7d
+  ScriptInputsDefault:
+    page: true
+    dryTime: true
+    wetTime: true
+    wetHold: true
+    rainRate: true
+    rainOnCat: true
+    catScale: true
+    meadowLower: true
+    fallSpeed: true
+    wind: true
+    maxDrops: true
+    confettiSize: true
+    nearDepth: true
+    farDepth: true
+    digitHeight: true
+    autoTurnOnWin: true
+    autoTurnTime: true
+    debugColliders: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
+      popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
+      shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
+      artMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
+      distantTexture: !<reference.Texture> fc5a25c0-5cda-4b8f-b250-b326f0972f74
+      midTexture: !<reference.Texture> 56db8fd7-2d4b-4a1c-bdac-253b229ceefb
+      foregroundTexture: !<reference.Texture> 4ea7d78b-8dc0-4fc6-8237-4734adf56fe3
+      catTexture: !<reference.Texture> d580d9b7-1b93-41e8-8c27-8073a93b87d0
+      catHappyTexture: !<reference.Texture> 46eb7513-b8f7-4f21-a96a-cee394525dfc
+      catElectricTexture: !<reference.Texture> bab12b92-eae6-4190-b48c-e70317fb07c3
+      raindropTexture: !<reference.Texture> b33e340e-849b-46c5-b61a-23696712489c
+      page: !<float> 2.000000
+      dryTime: !<float> 8.000000
+      wetTime: !<float> 8.000000
+      wetHold: 0.600000
+      rainRate: !<float> 16.000000
+      rainOnCat: 0.550000
+      dropSize: !<float> 3.000000
+      catScale: 0.500000
+      meadowLower: 0.100000
+      fallSpeed: !<float> 50.000000
+      wind: !<float> -4.000000
+      maxDrops: !<float> 40.000000
+      confettiSize: !<float> 1.000000
+      nearDepth: !<float> 12.000000
+      farDepth: !<float> 30.000000
+      digitHeight: !<float> 8.000000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
+      debugColliders: false
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/335c5f8b-2917-49e8-8af5-220696e9bc09>
   PrefabRemaps:
     []
@@ -967,6 +1031,8 @@
     farWaterDepth: true
     tissueFade: true
     edgeSoftness: true
+    autoTurnOnWin: true
+    autoTurnTime: true
     debugColliders: true
     flagPosition: true
     sharkFin: true
@@ -1021,6 +1087,8 @@
       farWaterDepth: !<float> 30.000000
       tissueFade: 0.300000
       edgeSoftness: 0.600000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
       debugColliders: false
       flagPosition: 0.400000
       sharkFin: true
@@ -1088,7 +1156,6 @@
     fitWallToView: true
     wallAspect: true
     bookShadows: true
-    musicVolume: true
     stackTiltDeg: true
     defaultLeanDeg: true
   ScriptTypesDefault:
@@ -1121,7 +1188,7 @@
       wallBorder: !<float> 0.000000
       wallAspect: 1.400000
       bookShadows: false
-      musicVolume: 0.300000
+      musicVolume: 0.180000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000
   ScriptTypes:
@@ -1157,6 +1224,21 @@
     []
   Components:
     - !<own> 5f153ad7-2baa-4fd9-a298-0dcfad86da3b
+- !<SceneObject/4ea9070c-34db-4187-9e3d-bb2677fcf03a>
+  PrefabRemaps:
+    []
+  Name: CatLevelHost
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3355b6db-5541-44da-b5d7-1c311faafc7e
 - !<SceneObject/4f1c32f9-6d5b-4223-ace2-d8b5a64a858d>
   PrefabRemaps:
     []
@@ -1637,9 +1719,7 @@
   Enabled: true
   ScriptAsset: !<reference> 4296c727-84e5-41c2-bdab-19c9a8397895
   ScriptInputsDefault:
-    ambientVolume: true
-    lorryVolume: true
-    sfxVolume: true
+    {}
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1657,9 +1737,9 @@
       popUp: !<reference.AudioTrackAsset> b39ffd92-2014-4cbe-8910-c95068b2a024
       balloonPop: !<reference.AudioTrackAsset> be21dc23-b7b7-4154-bcfe-d4dc90930aa9
       failThud: !<reference.AudioTrackAsset> febe8b4a-43f3-47f0-8deb-3510a76f8904
-      ambientVolume: 0.350000
-      lorryVolume: 0.550000
-      sfxVolume: 0.850000
+      ambientVolume: 0.200000
+      lorryVolume: 0.300000
+      sfxVolume: 0.450000
   ScriptTypes:
     "":
       {}
@@ -2078,7 +2158,6 @@
   Enabled: true
   ScriptAsset: !<reference> c5a68807-b424-4962-86e9-b075c733f9e4
   ScriptInputsDefault:
-    page: true
     giftWidth: true
     giftHeight: true
     giftMass: true
@@ -2096,7 +2175,7 @@
       popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
       sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
-      page: !<float> 2.000000
+      page: !<float> 3.000000
       giftWidth: !<float> 8.000000
       giftHeight: !<float> 6.000000
       giftMass: 2.500000
@@ -2136,6 +2215,8 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> f98a7ccd-da90-4f52-8cf7-2bf29e25e871
+    - !<own> 4ea9070c-34db-4187-9e3d-bb2677fcf03a
+    - !<own> cfc85eac-75cc-4bc6-903b-6bc6d191f179
   Components:
     - !<own> 07c89193-3524-46f9-a45b-b6f81b65f74d
     - !<own> 5b957063-366a-401c-96fd-cbafe415bee2
@@ -2202,6 +2283,26 @@
     - !<own> f6687ab7-52ac-408d-a892-8a9559125450
   Components:
     []
+- !<ScriptComponent/af01508a-edbe-4f04-a998-b40c658977d7>
+  PrefabRemaps:
+    []
+  Name: PageLightTone
+  Enabled: true
+  ScriptAsset: !<reference> 140f34a6-4b8c-4f05-bda3-228ca6ef6771
+  ScriptInputsDefault:
+    strength: true
+    previewSpread: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      shadows: !<MappingBased.AssignableType_1> cc926c4a-45f0-4140-b85c-013f76d512d3
+      popUpBook: !<MappingBased.AssignableType_2> 489ace21-ec83-4bff-af30-3a3844982423
+      strength: !<float> 1.000000
+      previewSpread: !<float> -1.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/b22d97e6-4c06-4135-af29-d26adb2b9d86>
   PrefabRemaps:
     []
@@ -2596,6 +2697,21 @@
     - !<own> 650dc0b4-8d22-4aab-87b4-d8e56fb59a67
   Components:
     - !<own> 0847d2bb-a13f-4c4a-a404-169f67308f6f
+- !<SceneObject/cfc85eac-75cc-4bc6-903b-6bc6d191f179>
+  PrefabRemaps:
+    []
+  Name: PageLightTone
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> af01508a-edbe-4f04-a998-b40c658977d7
 - !<SceneObject/d08269e3-acd4-4156-b5b9-477ca259611d>
   PrefabRemaps:
     []

@@ -1052,6 +1052,12 @@
       titleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       portalTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       profileTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catDistantTexture: !<reference.Texture> 92275759-cb98-49bc-a573-032c1d113e10
+      catMidTexture: !<reference.Texture> 31f01d5c-b9a8-4d7d-904b-7dc45dd23a52
+      catGroundTexture: !<reference.Texture> 91c4c24d-b441-4fdd-b6bf-b0c9525c05db
+      catTexture: !<reference.Texture> 5f2cb3af-0e37-430b-83f6-da0394ad8a27
+      catForegroundTexture: !<reference.Texture> db06b668-d54d-414c-a5d5-25f7c4402d54
+      catKraftTexture: !<reference.Texture> 0f449fba-902e-40cc-a3c1-5bb42d49fe42
       pageTurnSfx: !<reference.AudioTrackAsset> d038969d-ce9b-4da4-b7a5-a6384caf865b
       popUpSfx: !<reference.AudioTrackAsset> 6a62509f-c6b8-4b4f-a2ca-de24a96a95fa
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000

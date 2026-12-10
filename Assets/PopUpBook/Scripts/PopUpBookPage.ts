@@ -77,6 +77,8 @@ export class PopUpBookPage extends BaseScriptComponent {
       text.textFill.color = hexColor(td.color)
       text.horizontalAlignment = HorizontalAlignment.Center
       text.verticalAlignment = VerticalAlignment.Center
+      // Depth-test so page text doesn't show through the pages stacked on top of it.
+      text.depthTest = true
     }
   }
 

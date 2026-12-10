@@ -1,6 +1,6 @@
 /**
  * BookLevels: maps pop-up book spreads to Shadow Play levels.
- * Cover (0) / The End (6) are not levels. Listens via PopUpBookRuntime.
+ * Cover (0), the Cat story page (2) and The End (7) are not levels. Listens via PopUpBookRuntime.
  * Keep LEVEL_BY_SPREAD in sync with PopUpBookSpreadData.SPREADS.
  */
 import {addSpreadListener, getSpreadIndex} from "../../PopUpBook/Scripts/PopUpBookRuntime"
@@ -9,6 +9,7 @@ const LEVEL_BY_SPREAD: (string | null)[] = [
   null, // Cover
   "bridge",
   "balloon",
+  null, // Cat (story page)
   "umbrella",
   "catch",
   "puppet",
@@ -20,6 +21,7 @@ const NAME_BY_SPREAD: string[] = [
   "Cover",
   "Bridge",
   "Balloon",
+  "Cat",
   "Umbrella",
   "Catch",
   "Puppet",

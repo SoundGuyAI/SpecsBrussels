@@ -222,6 +222,14 @@ export class ShadowRenderer extends BaseScriptComponent {
     return new vec3(this.poolRgb.x, this.poolRgb.y, this.poolRgb.z)
   }
 
+  /**
+   * How visible the lit wall is at board point (x, y), 0..1: the soft edge of the light patch (1 in the fully lit
+   * middle, fading to 0 at the screen's edge). Levels use it to keep their art inside the part people can see.
+   */
+  visibilityAt(x: number, y: number): number {
+    return this.board && this.board.isPinned ? this.spotAt(x, y) : 1
+  }
+
   private poolAt(x: number, y: number): void {
     this.poolSpot = this.board.isPinned ? this.spotAt(x, y) : 1
     const L = this.lampLocal

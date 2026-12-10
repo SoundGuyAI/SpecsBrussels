@@ -29,23 +29,41 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    artMaterial: false
     autoTurnOnWin: false
     autoTurnTime: false
-    balloonRadius: false
+    balloonDrag: false
+    balloonLift: false
+    balloonSize: false
+    balloonTexture: false
     board: false
-    debugColliders: false
+    bounce: false
+    catPosition: false
+    catSize: false
+    catTexture: false
     digitHeight: false
-    giftHeight: false
-    giftMass: false
-    giftWidth: false
-    grassHeight: false
-    liftPerBalloon: false
+    entrySpeed: false
+    exitSpeed: false
+    farDepth: false
+    farTexture: false
+    friction: false
+    giftTexture: false
+    gravity: false
+    groundTexture: false
+    litThreshold: false
+    nearDepth: false
+    nearTexture: false
     page: false
+    parcelSize: false
+    popTextures: false
     popUpBook: false
     sfx: false
     shadowMaterial: false
     shadows: false
-    testWithoutBook: false
+    spinDamping: false
+    startU: false
+    startV: false
+    windSpeed: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -58,38 +76,75 @@
     - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
-      testWithoutBook: false
       sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      artMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      farTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      nearTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      groundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      giftTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      balloonTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      popTextures: !<reference.Texture[]>
+        []
       page: !<float> 2.000000
-      giftWidth: !<float> 8.000000
-      giftHeight: !<float> 6.000000
-      giftMass: 2.500000
-      liftPerBalloon: !<float> 900.000000
-      balloonRadius: 3.400000
-      grassHeight: 0.180000
+      parcelSize: 0.150000
+      balloonSize: 0.100000
+      catSize: 0.200000
+      catPosition: 0.660000
+      startU: 0.130000
+      entrySpeed: 0.300000
+      exitSpeed: 0.800000
+      startV: 0.600000
+      windSpeed: 0.050000
+      gravity: 4.500000
+      balloonLift: 0.260000
+      balloonDrag: !<float> 10.000000
+      spinDamping: 2.500000
+      bounce: 0.200000
+      friction: 0.700000
+      litThreshold: 0.600000
+      nearDepth: !<float> 12.000000
+      farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
       autoTurnOnWin: true
       autoTurnTime: 1.400000
-      debugColliders: false
   ScriptTypes:
     -
       {}
   InputLines:
     - // @input AssignableType_1 board
     - // @input AssignableType_2 shadows
-    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = the level stays off."}'
-    - '// @input bool testWithoutBook {"hint":"Testing only: run this level on every page without the book. Leave off; it logs a warning when on."}'
-    - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (pops, countdown, success)."}'
-    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (pops, countdown, success, fail)."}'
+    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): the countdown."}'
+    - '// @input Asset.Material artMaterial {"hint":"Unlit textured material (PopUpBookBase): cloned per art layer and switched to Min blending."}'
+    - '// @input Asset.Texture farTexture {"hint":"Balloon Scene/Shadows/clouds-far-shadow.png (far sheet)."}'
+    - '// @input Asset.Texture nearTexture {"hint":"Balloon Scene/Shadows/tree-near-shadow.png (near sheet)."}'
+    - '// @input Asset.Texture groundTexture {"hint":"Balloon Scene/Shadows/ground-front-shadow.png (the meadow, on the play paper)."}'
+    - '// @input Asset.Texture giftTexture {"hint":"Balloon Scene/Shadows/gift-shadow.png (the parcel)."}'
+    - '// @input Asset.Texture catTexture {"hint":"Balloon Scene/Shadows/cat-shadow.png (the cat watching from the meadow)."}'
+    - '// @input Asset.Texture balloonTexture {"hint":"Balloon Scene/Shadows/balloon-shadow.png."}'
+    - '// @input Asset.Texture[] popTextures {"hint":"Balloon Scene/Shadows/balloon-pop-1..5-shadow.png, in order (1-4 = the burst, 5 = the limp string)."}'
     - '// @input float page = 3 {"hint":"Book spread the level lives on (3 = Balloon, after the Cat)."}'
-    - '// @input float giftWidth = 8 {"hint":"Gift box width, cm on the screen."}'
-    - '// @input float giftHeight = 6 {"hint":"Gift box height, cm on the screen."}'
-    - '// @input float giftMass = 2.5 {"hint":"Gift mass, kg."}'
-    - '// @input float liftPerBalloon = 900 {"hint":"Upward lift force per intact balloon (kg cm / s^2). Four balloons overcome weight."}'
-    - '// @input float balloonRadius = 3.4 {"hint":"Balloon radius, cm."}'
-    - '// @input float grassHeight = 0.18 {"hint":"Grass band height above the bottom of the screen, as a fraction of screen height."}'
+    - "// @input float parcelSize = 0.15 {\"hint\":\"Parcel width, as a fraction of the art frame's width.\"}"
+    - "// @input float balloonSize = 0.1 {\"hint\":\"Balloon width, as a fraction of the art frame's width.\"}"
+    - "// @input float catSize = 0.2 {\"hint\":\"Cat height, as a fraction of the art frame's height.\"}"
+    - '// @input float catPosition = 0.66 {"hint":"Where the cat sits on the meadow: 0 = left edge of the frame, 1 = right edge."}'
+    - "// @input float startU = 0.22 {\"hint\":\"The parcel waits off-screen on the left; after Go a gust blows it in until here (0 = frame's left edge, 1 = right), then the breeze calms.\"}"
+    - '// @input float entrySpeed = 0.3 {"hint":"The gust that blows the parcel in after Go, frame widths per second."}'
+    - "// @input float exitSpeed = 0.8 {\"hint\":\"Once the parcel reaches the frame's right edge, a gust whisks it away at this speed (frame widths per second).\"}"
+    - '// @input float startV = 0.6 {"hint":"Where the parcel starts down the frame (0 = top, 1 = bottom)."}'
+    - '// @input float windSpeed = 0.05 {"hint":"Breeze speed, frame widths per second (it carries the parcel left to right)."}'
+    - '// @input float gravity = 4.5 {"hint":"Gravity, frame heights per second squared (a storybook world: softer than real)."}'
+    - "// @input float balloonLift = 0.26 {\"hint\":\"Lift of one balloon, as a fraction of the parcel's weight. Four balloons (4 x this) just hold it up.\"}"
+    - '// @input float balloonDrag = 10 {"hint":"Air drag from each balloon, 1/s (higher = the parcel follows the breeze more closely and swings less)."}'
+    - '// @input float spinDamping = 2.5 {"hint":"Swing damping of the parcel, 1/s (lower = it swivels and sways longer after a pop)."}'
+    - '// @input float bounce = 0.2 {"hint":"Bounce when the parcel lands (0 = none, 1 = full)."}'
+    - '// @input float friction = 0.7 {"hint":"Friction of the meadow."}'
+    - '// @input float litThreshold = 0.6 {"hint":"The art is fitted inside the part of the screen the lamp lights at least this brightly (fraction of the centre)."}'
+    - '// @input float nearDepth = 12 {"hint":"Near sheet (tree): distance behind the play paper, cm."}'
+    - '// @input float farDepth = 30 {"hint":"Far sheet (clouds): distance behind the play paper, cm."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
     - '// @input bool autoTurnOnWin = true {"hint":"After a win, turn to the next page by itself (else the level just starts again)."}'
     - '// @input float autoTurnTime = 1.4 {"hint":"How long the automatic page turn takes, s (medium = 1.4)."}'
-    - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'

@@ -62,7 +62,22 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
   const table = meshObject(root, NAMES.table, toRenderMesh(boxMesh(ts.x, ts.y, ts.z, hexColor("#3a2616"))), flatMat, 0)
   table.getTransform().setWorldPosition(LAYOUT.tableCenter)
 
-  // Shadow wall removed on request: shadows now fall on the real room wall behind the book.
+  // Wall light pool: warm lamp light on the real wall, soft edges. Shadow quads cut dark holes in it.
+  const poolW = 130
+  const poolH = 64
+  const poolCy = 9
+  const pool = meshObject(
+    root, NAMES.wall,
+    toRenderMesh(gridQuad(poolW, poolH, 24, 12, (x, y) => {
+      const ex = Math.min(1, Math.max(0, (poolW / 2 - Math.abs(x)) / 14))
+      const ey = Math.min(1, Math.max(0, (poolH / 2 - Math.abs(y)) / 10))
+      const edge = ex * ey
+      const k = edge * 0.2
+      return new vec4(1.0 * k, 0.82 * k, 0.59 * k, k)
+    })),
+    flatMat, 4
+  )
+  pool.getTransform().setWorldPosition(new vec3(0, poolCy, LAYOUT.wallZ))
   const band = child(root, NAMES.band)
   band.getTransform().setWorldPosition(new vec3(0, 5, LAYOUT.bandZ))
 

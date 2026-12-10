@@ -292,11 +292,14 @@ export class CatLevel extends BaseScriptComponent {
   private lb = 1
 
   private setupStarted = false
+  private setupTries = 0
 
   onAwake(): void {
-    // ShadowBoard / ShadowRenderer can still be pre-awake when this host's OnStart
-    // fires (hierarchy order). Defer until those script components are ready.
-    this.createEvent("OnStartEvent").bind(() => this.setupWhenReady())
+    // Do not use OnStartEvent: hierarchy can fire CatLevel::start before ShadowBoard
+    // is awake, and that native error is not catchable from script. Retry from Awake.
+    const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+    ev.bind(() => this.setupWhenReady())
+    ev.reset(0.05)
   }
 
   private setupWhenReady(): void {
@@ -305,21 +308,24 @@ export class CatLevel extends BaseScriptComponent {
       print("[CatLevel] Missing board, shadows or materials: the level is off.")
       return
     }
+    this.setupTries++
     try {
-      this.board.getSceneObject()
+      const boardObj = this.board.getSceneObject()
       this.shadows.getSceneObject()
+      this.setupStarted = true
+      this.setupWithBoard(boardObj)
     } catch (e) {
+      if (this.setupTries > 40) {
+        print("[CatLevel] Gave up waiting for ShadowBoard/ShadowRenderer to wake.")
+        return
+      }
       const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
       ev.bind(() => this.setupWhenReady())
       ev.reset(0.05)
-      return
     }
-    this.setupStarted = true
-    this.setup()
   }
 
-  private setup(): void {
-    const boardObj = this.board.getSceneObject()
+  private setupWithBoard(boardObj: SceneObject): void {
     this.far = this.makeArtLayer("CatFar", this.distantTexture, this.farDepth)
     this.near = this.makeArtLayer("CatNear", this.midTexture, this.nearDepth)
     this.ground = this.makeArtLayer("CatMeadow", this.foregroundTexture, 0)

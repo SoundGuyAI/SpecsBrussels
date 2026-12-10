@@ -13,26 +13,32 @@ import {PopUpBookPopUpCard} from "./PopUpBookPopUpCard"
  * Portal = arch, profile = ellipse, everything else = rounded rectangle.
  */
 function makeSilhouette(id: string): Texture {
-  const n = 64
+  const n = 256
   const tex = ProceduralTextureProvider.create(n, n, Colorspace.RGBA)
   const px = new Uint8Array(n * n * 4)
   const key = id.toLowerCase()
+  const isProfile = key.indexOf("profile") >= 0
+  const isPortal = key.indexOf("portal") >= 0
+  const hit = (u: number, v: number): boolean => {
+    if (isProfile) return u * u + v * v <= 0.9
+    if (isPortal) return Math.abs(u) <= 0.8 && (v <= 0.2 || u * u + (v - 0.2) * (v - 0.2) <= 0.64)
+    const r = 0.18
+    const ax = Math.max(0, Math.abs(u) - (0.92 - r))
+    const ay = Math.max(0, Math.abs(v) - (0.92 - r))
+    return ax * ax + ay * ay <= r * r
+  }
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      const u = (x + 0.5) / n * 2 - 1
-      const v = (y + 0.5) / n * 2 - 1
-      let inside: boolean
-      if (key.indexOf("profile") >= 0) {
-        inside = u * u + v * v <= 0.9
-      } else if (key.indexOf("portal") >= 0) {
-        inside = Math.abs(u) <= 0.8 && (v <= 0.2 || u * u + (v - 0.2) * (v - 0.2) * 1.0 <= 0.64)
-      } else {
-        const r = 0.18
-        const ax = Math.max(0, Math.abs(u) - (0.92 - r))
-        const ay = Math.max(0, Math.abs(v) - (0.92 - r))
-        inside = ax * ax + ay * ay <= r * r
+      // 2x2 supersampling gives anti-aliased, sharp (not blurred) silhouette edges.
+      let cover = 0
+      for (let sy = 0; sy < 2; sy++) {
+        for (let sx = 0; sx < 2; sx++) {
+          const u = (x + (sx + 0.5) / 2) / n * 2 - 1
+          const v = (y + (sy + 0.5) / 2) / n * 2 - 1
+          if (hit(u, v)) cover++
+        }
       }
-      const c = inside ? 0 : 255
+      const c = Math.round(255 * (1 - cover / 4))
       const i = (y * n + x) * 4
       px[i] = c
       px[i + 1] = c

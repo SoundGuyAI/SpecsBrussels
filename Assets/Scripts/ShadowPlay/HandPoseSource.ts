@@ -2,6 +2,7 @@ import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {InteractorInputType} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
+import {LAYOUT} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 import {ShadowBoard} from "./ShadowBoard"
 
 /**
@@ -48,8 +49,8 @@ export class HandPoseSource extends BaseScriptComponent {
   forceGhostHands: boolean = false
 
   @input
-  @hint("Board pinned to the book's wall: Ghost Hands float this far in front of your eyes, cm, and follow the mouse.")
-  ghostReach: number = 45
+  @hint("Board pinned to the book's wall: where Ghost Hands rest above the book when the mouse isn't pointing, cm.")
+  ghostRestHeight: number = 14
 
   private hands: TrackedHand[] = []
   private camera: WorldCameraFinderProvider
@@ -68,21 +69,28 @@ export class HandPoseSource extends BaseScriptComponent {
   }
 
   /**
-   * Pinned mode: the Ghost Hands sit at arm's length in front of the eyes, where real hands would be,
-   * and follow the Preview mouse pointer (IK mouse interactor ray) so you can steer the shadows.
+   * Pinned mode: the Ghost Hands go where the Preview mouse pointer (IK mouse interactor ray) meets the
+   * book's depth, i.e. over the book, so their shadows line up with the pop-up shadows.
    */
   private updateGhostAnchor(): void {
-    const head = this.camera.getWorldPosition()
-    // Camera transform +Z points behind the viewer; the view direction is -Z.
-    let dir = this.camera.forward().uniformScale(-1)
+    const book = LAYOUT.bookPosition
+    let target = new vec3(book.x, book.y + this.ghostRestHeight, book.z)
     try {
       const mouse = IK.InteractionManager.getInteractorsByType(InteractorInputType.Mouse)[0]
+      const start = mouse ? mouse.startPoint : null
       const d = mouse ? mouse.direction : null
-      if (d && d.length > 0.001) dir = d.normalize()
+      if (start && d && d.z < -0.05) {
+        const hit = start.add(d.uniformScale((book.z - start.z) / d.z))
+        // Keep the hands over the book area (wrist just above the book surface at the lowest).
+        target = new vec3(
+          Math.max(-45, Math.min(45, hit.x)),
+          Math.max(book.y + 6, Math.min(book.y + 40, hit.y)),
+          book.z
+        )
+      }
     } catch (e) {
-      // No mouse interactor (device): keep looking straight ahead.
+      // No mouse interactor (device): rest above the book.
     }
-    const target = head.add(dir.uniformScale(this.ghostReach))
     if (!this.ghostAnchor) this.ghostAnchor = target
     const k = 1 - Math.exp(-12 * getDeltaTime())
     this.ghostAnchor = vec3.lerp(this.ghostAnchor, target, k)
@@ -123,8 +131,8 @@ export class HandPoseSource extends BaseScriptComponent {
     // Hover 3..13 cm above the board so the shadow visibly grows and softens.
     // Pinned to the book's wall: hover at arm's length in front of the eyes instead (follows the mouse).
     const pinned = this.board.isPinned && this.ghostAnchor !== null
-    const height = pinned ? 3 * Math.sin(0.7 * t + (isRight ? 0 : 1.3)) : 8 + 5 * Math.sin(0.7 * t + (isRight ? 0 : 1.3))
-    const spread = pinned ? 6 + 1 * Math.sin(0.45 * t) : 12 + 1.5 * Math.sin(0.45 * t)
+    const height = pinned ? 0 : 8 + 5 * Math.sin(0.7 * t + (isRight ? 0 : 1.3))
+    const spread = pinned ? 8 + 1 * Math.sin(0.45 * t) : 12 + 1.5 * Math.sin(0.45 * t)
     const base = pinned ? this.ghostAnchor : this.board.center()
     const centre = base
       .add(n.uniformScale(height))
@@ -132,7 +140,8 @@ export class HandPoseSource extends BaseScriptComponent {
       .add(up.uniformScale(-4))
 
     // Fingers point inward toward the middle (the "bridge" pose), with a slow sway.
-    const yaw = sign * (1.15 + 0.2 * Math.sin(0.5 * t))
+    // Pinned: fingers mostly upright, like shadow puppets on a wall.
+    const yaw = pinned ? sign * (0.45 + 0.15 * Math.sin(0.5 * t)) : sign * (1.15 + 0.2 * Math.sin(0.5 * t))
     const fwd = up.uniformScale(Math.cos(yaw)).add(right.uniformScale(-Math.sin(yaw)))
     // Palm down, seen from above: the right thumb is on the left (-X), the left thumb on the right.
     // fwd x n = board right when fingers point up the board.

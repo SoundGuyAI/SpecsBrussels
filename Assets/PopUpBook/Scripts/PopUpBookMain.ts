@@ -8,6 +8,15 @@ import {PopUpBookPoseController} from "./PopUpBookPoseController"
 import {PopUpBookTurnController} from "./PopUpBookTurnController"
 import {PopUpBookCardZoomController} from "./PopUpBookCardZoomController"
 import {PopUpBookAudioController} from "./PopUpBookAudioController"
+import {LAYOUT} from "./PopUpBookSceneContracts"
+import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
+
+/** The wall panel ("screen") rectangle in world cm: centred at x = 0, z = LAYOUT.wallZ. */
+export interface WallRect {
+  width: number
+  height: number
+  centerY: number
+}
 
 @component
 export class PopUpBookMain extends BaseScriptComponent {
@@ -86,6 +95,14 @@ export class PopUpBookMain extends BaseScriptComponent {
   wallSoftEdge: number = 14
 
   @input
+  @hint("Size the wall to fill the Specs display frame (minus Wall Border) instead of Wall Width / Height / Centre Y.")
+  fitWallToView: boolean = true
+
+  @input
+  @hint("Fit To View: gap between the wall and the edge of the display frame, cm at the wall's distance.")
+  wallBorder: number = 6
+
+  @input
   @hint("Music volume.")
   musicVolume: number = 0.3
 
@@ -98,6 +115,38 @@ export class PopUpBookMain extends BaseScriptComponent {
   defaultLeanDeg: number = 15
 
   private built: BuiltBook | null = null
+  private wallRect: WallRect | null = null
+
+  /**
+   * The wall panel rectangle. Shared by the builder and Shadow Play's board so the screen, the hand
+   * shadows and the lamp patch all use one size. Fit To View measures the display frame at the
+   * wall's distance through the camera, so it matches the Specs display (and the Preview's device).
+   */
+  getWallRect(): WallRect {
+    if (this.wallRect) return this.wallRect
+    let rect: WallRect = {
+      width: this.wallWidth || 130,
+      height: this.wallHeight || 64,
+      centerY: this.wallCenterY === undefined ? 9 : this.wallCenterY
+    }
+    if (this.fitWallToView) {
+      try {
+        const provider = WorldCameraFinderProvider.getInstance()
+        const cam = provider.getComponent()
+        const depth = Math.abs(provider.getWorldPosition().z - LAYOUT.wallZ)
+        const tl = cam.screenSpaceToWorldSpace(new vec2(0, 0), depth)
+        const br = cam.screenSpaceToWorldSpace(new vec2(1, 1), depth)
+        const border = Math.max(0, this.wallBorder)
+        const w = Math.abs(br.x - tl.x) - 2 * border
+        const h = Math.abs(tl.y - br.y) - 2 * border
+        if (w > 1 && h > 1) rect = {width: w, height: h, centerY: (tl.y + br.y) / 2}
+      } catch (e) {
+        print("[PopUpBook] Fit wall to view failed, using Wall Width / Height: " + e)
+      }
+    }
+    this.wallRect = rect
+    return rect
+  }
   private pose: PopUpBookPoseController
   private turn: PopUpBookTurnController
   private zoom: PopUpBookCardZoomController
@@ -127,9 +176,9 @@ export class PopUpBookMain extends BaseScriptComponent {
         texture: this.wallTexture || null,
         tint: this.wallTint || new vec4(1, 0.82, 0.59, 1),
         intensity: this.wallIntensity === undefined ? 0.2 : this.wallIntensity,
-        width: this.wallWidth || 130,
-        height: this.wallHeight || 64,
-        centerY: this.wallCenterY === undefined ? 9 : this.wallCenterY,
+        width: this.getWallRect().width,
+        height: this.getWallRect().height,
+        centerY: this.getWallRect().centerY,
         softEdge: this.wallSoftEdge === undefined ? 14 : this.wallSoftEdge
       },
       stackTiltDeg: this.stackTiltDeg,

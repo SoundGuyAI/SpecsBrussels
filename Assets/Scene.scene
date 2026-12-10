@@ -930,6 +930,8 @@
     wallMaterial: true
     wallTexture: true
     wallTint: true
+    fitWallToView: true
+    wallBorder: true
     musicVolume: true
     stackTiltDeg: true
     defaultLeanDeg: true
@@ -953,6 +955,8 @@
       wallHeight: !<float> 58.000000
       wallCenterY: !<float> 2.000000
       wallSoftEdge: !<float> 8.000000
+      fitWallToView: true
+      wallBorder: !<float> 6.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000

@@ -31,6 +31,7 @@
   ScriptInputsHidden:
     baseMaterial: false
     defaultLeanDeg: false
+    fitWallToView: false
     music: false
     musicVolume: false
     pageTurnSfx: false
@@ -39,6 +40,7 @@
     profileTexture: false
     stackTiltDeg: false
     titleTexture: false
+    wallBorder: false
     wallCenterY: false
     wallHeight: false
     wallIntensity: false
@@ -73,6 +75,8 @@
       wallHeight: !<float> 64.000000
       wallCenterY: !<float> 9.000000
       wallSoftEdge: !<float> 14.000000
+      fitWallToView: true
+      wallBorder: !<float> 6.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000
@@ -96,6 +100,8 @@
     - '// @input float wallHeight = 64 {"hint":"Wall panel height in cm."}'
     - '// @input float wallCenterY = 9 {"hint":"Wall panel centre height in cm (world Y)."}'
     - '// @input float wallSoftEdge = 14 {"hint":"Soft edge size in cm (0 = hard edge)."}'
+    - '// @input bool fitWallToView = true {"hint":"Size the wall to fill the Specs display frame (minus Wall Border) instead of Wall Width / Height / Centre Y."}'
+    - "// @input float wallBorder = 6 {\"hint\":\"Fit To View: gap between the wall and the edge of the display frame, cm at the wall's distance.\"}"
     - '// @input float musicVolume = 0.3 {"hint":"Music volume."}'
     - '// @input float stackTiltDeg = 2.8 {"hint":"Stack tilt step in degrees (unread pages)."}'
     - '// @input float defaultLeanDeg = 15 {"hint":"Default pop-up lean toward the spine in degrees."}'

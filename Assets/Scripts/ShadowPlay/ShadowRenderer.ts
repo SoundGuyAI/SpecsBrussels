@@ -2,6 +2,7 @@ import {ShadowBoard} from "./ShadowBoard"
 import {ShadowLamp} from "./ShadowLamp"
 import {FINGER_STARTS, HandPoseSource, JOINT_COUNT, PALM_LOOP} from "./HandPoseSource"
 import {createFlatBuilder, FLOATS_PER_VERTEX} from "./FlatMesh"
+import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 
 /**
  * ShadowRenderer: draws the lamp's light pool on the real surface and the hands'
@@ -81,6 +82,10 @@ export class ShadowRenderer extends BaseScriptComponent {
   @input
   @hint("On the book's wall: patch centre in board cm (x right, y up from the wall centre).")
   patchCenter: vec2 = new vec2(0, 2)
+
+  @input
+  @hint("On the book's wall: width of the hand shadow's anti-aliased edge, cm. Small = crisp like the pop-up shadows.")
+  wallEdgeSoftness: number = 0.5
 
   /** Surface albedo tint, set by SurfaceTint from the camera image (1,1,1 = neutral). */
   surfaceTint: vec3 = new vec3(1, 1, 1)
@@ -271,6 +276,7 @@ export class ShadowRenderer extends BaseScriptComponent {
     const pu = this.pus[hand]
     const pa = this.pas[hand]
     if (!this.hands.getJoints(hand, this.joints[hand])) return false
+    if (this.board.isPinned) return this.projectHandLikeBook(hand)
     const L = this.lampLocal
     if (L.z <= 1) return false
     const bulb = this.lamp.bulbSize
@@ -298,6 +304,32 @@ export class ShadowRenderer extends BaseScriptComponent {
       any = true
     }
     return any
+  }
+
+  /**
+   * Book's wall: the same straight-back projection the pop-up shadows use (PopUpBookShadowQuad):
+   * x = (worldX - bookX) * k, y = shadowBottomY + (height above the book) * k, with k = SHADOW.factor * SHADOW.magnify.
+   * Hands and pop-ups therefore share one scale and baseline. Sharp edge, full coverage.
+   */
+  private projectHandLikeBook(hand: number): boolean {
+    const px = this.pxs[hand]
+    const py = this.pys[hand]
+    const pr = this.prs[hand]
+    const pu = this.pus[hand]
+    const pa = this.pas[hand]
+    const k = SHADOW.factor * SHADOW.magnify
+    const c = this.board.center()
+    const soft = Math.max(0.05, this.wallEdgeSoftness)
+    for (let j = 0; j < JOINT_COUNT; j++) {
+      const W = this.joints[hand][j]
+      px[j] = (W.x - LAYOUT.bookPosition.x) * k - c.x
+      py[j] = LAYOUT.shadowBottomY + (W.y - LAYOUT.bookPosition.y) * k - c.y
+      const r = this.jointRadius(j) * k
+      pu[j] = Math.max(0, r - soft * 0.5)
+      pr[j] = r + soft * 0.5
+      pa[j] = 1
+    }
+    return true
   }
 
   private writeVertex(
@@ -336,11 +368,12 @@ export class ShadowRenderer extends BaseScriptComponent {
     const cy = Math.max(-hh, Math.min(hh, y))
     this.poolAt(cx, cy)
     const k = 1 - c * this.shadowStrength
-    // Min blending: outside the lamp patch (spot 0) the shadow is white = no change to the wall.
+    // Min blending. Inside the lamp patch the shadow removes the lamp's light; outside it, it darkens the
+    // book's wall like the pop-up shadows do (k ~ 0 in the core). The anti-aliased rim (k = 1) leaves both as they are.
     const s = this.poolSpot
-    const r = this.poolRgb.x * k * s + (1 - s)
-    const g = this.poolRgb.y * k * s + (1 - s)
-    const b = this.poolRgb.z * k * s + (1 - s)
+    const r = k * (this.poolRgb.x * s + (1 - s))
+    const g = k * (this.poolRgb.y * s + (1 - s))
+    const b = k * (this.poolRgb.z * s + (1 - s))
     return this.writeVertex(this.shadowVerts, o, cx, cy, 0.05, 0, 0, r, g, b, 1)
   }
 

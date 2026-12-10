@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/1d1c9aee-c80e-441f-b560-419bec33019d>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> de231a3c-c822-4af9-aa05-01b3dbf7b4ad
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> de231a3c-c822-4af9-aa05-01b3dbf7b4ad
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 552944c5-10a3-4b35-a192-3ba08855e610
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/552944c5-10a3-4b35-a192-3ba08855e610>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 62807fce-60a0-4bd7-a41e-a17022c92502
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    board: false
+    handleMaterial: false
+    maxSnapDistance: false
+    startDistance: false
+    startDrop: false
+    surfaceLift: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      handleMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      startDistance: !<float> 55.000000
+      startDrop: !<float> 22.000000
+      maxSnapDistance: !<float> 35.000000
+      surfaceLift: 0.300000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - '// @input Asset.Material handleMaterial {"hint":"Material for the move handle (unlit, light colour)."}'
+    - '// @input float startDistance = 75 {"hint":"Start distance in front of the head, cm."}'
+    - '// @input float startDrop = 28 {"hint":"Start height below eye level, cm."}'
+    - '// @input float maxSnapDistance = 35 {"hint":"Snap to a surface hit within this distance of the board centre, cm."}'
+    - '// @input float surfaceLift = 0.3 {"hint":"Lift above the surface to avoid z-fighting with the real-world mesh, cm."}'

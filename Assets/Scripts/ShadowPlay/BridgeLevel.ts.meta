@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     board: false
+    bridgeIntroTracks: false
     cliffHeight: false
     cloudShade: false
     cloudSpeed: false
@@ -53,13 +54,18 @@
     nearWaterDepth: false
     page: false
     pinchGrab: false
+    playIntroNarration: false
     popUpBook: false
     seaHeight: false
+    sfx: false
     shadowMaterial: false
     shadows: false
+    sharkFin: false
+    sharkSpeed: false
     splashSize: false
     squishTime: false
     stuckLimit: false
+    subtitles: false
     tissueFade: false
     tyreGrip: false
   ScriptTypesHidden:
@@ -74,6 +80,11 @@
     - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      subtitles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      bridgeIntroTracks: !<reference.AudioTrackAsset[]>
+        []
+      playIntroNarration: true
       shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       page: !<float> 1.000000
       gapWidth: !<float> 44.000000
@@ -98,6 +109,8 @@
       edgeSoftness: 0.600000
       debugColliders: false
       flagPosition: 0.400000
+      sharkFin: true
+      sharkSpeed: !<float> 18.000000
       levelTime: !<float> 30.000000
       stuckLimit: !<float> 4.000000
       squishTime: 0.500000
@@ -112,6 +125,9 @@
     - // @input AssignableType_2 shadows
     - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
     - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (lorry engine, splash, success, countdown)."}'
+    - '// @input AssignableType_5 subtitles {"hint":"Floating shadow subtitles during Bridge intro narration (cleared when the lorry countdown starts)."}'
+    - '// @input Asset.AudioTrackAsset[] bridgeIntroTracks {"hint":"Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown."}'
+    - '// @input bool playIntroNarration = true {"hint":"Play Bridge intro narration once on chapter entry before the 3-2-1 countdown."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
     - '// @input float page = 1 {"hint":"Book spread the level lives on (1 = first page)."}'
     - '// @input float gapWidth = 44 {"hint":"Gap between the cliffs, cm on the screen."}'
@@ -136,6 +152,8 @@
     - '// @input float edgeSoftness = 0.6 {"hint":"Soft drop-off at the edge of the shadows on the play paper, cm. Each sheet further back is softer."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'
     - "// @input float flagPosition = 0.4 {\"hint\":\"Where the flag (the finish) stands on the right cliff: 0 = at the gap, 1 = at the screen's right edge.\"}"
+    - '// @input bool sharkFin = true {"hint":"A shark fin crosses the sea, right to left, once the lorry is halfway to the flag."}'
+    - '// @input float sharkSpeed = 18 {"hint":"Shark fin speed, cm per second."}'
     - '// @input float levelTime = 30 {"hint":"Seconds of driving before time runs out and the lorry blows up."}'
     - '// @input float stuckLimit = 4 {"hint":"Seconds the lorry can sit stuck (not moving) before it blows up."}'
     - '// @input float squishTime = 0.5 {"hint":"Squish: seconds of pressing the lorry (onto a cliff, or between both hands) before it blows up."}'

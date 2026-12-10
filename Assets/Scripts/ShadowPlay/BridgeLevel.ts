@@ -49,7 +49,9 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: numbe
 const GLYPHS: {[d: number]: number[][][]} = {
   1: [[[0.14, 0.8], [0.36, 1.0], [0.36, 0.0]]],
   2: [arc(0.3, 0.73, 0.23, 165, -35).concat([[0.06, 0.0], [0.56, 0.0]])],
-  3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))]
+  3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))],
+  4: [[[0.42, 0.0], [0.42, 1.0], [0.06, 0.3], [0.56, 0.3]]],
+  5: [[[0.5, 1.0], [0.13, 1.0], [0.09, 0.56]].concat(arc(0.3, 0.32, 0.29, 136, -150))]
 }
 
 /**
@@ -117,6 +119,9 @@ interface HangingLetter {
   /** Time it starts to fall (the letters drop one after another). */
   release: number
 }
+
+/** Seconds after a fail before the RETRY sign comes up (its countdown starts then). */
+const RETRY_DELAY = 1.0
 
 /** One sheet of tissue paper with shadows on it. */
 interface Layer {
@@ -233,7 +238,7 @@ export class BridgeLevel extends BaseScriptComponent {
   failLetterSize: number = 0.16
 
   @input
-  @hint("How long the FAIL sign hangs before the level restarts, seconds.")
+  @hint("The RETRY sign counts down from this (1 to 5); the level restarts when it ends.")
   failTime: number = 5
 
   @input
@@ -708,6 +713,7 @@ export class BridgeLevel extends BaseScriptComponent {
         break
       }
       case "fell":
+        this.sink(dt)
         this.timer -= dt
         if (this.timer <= 0) this.startCountdown()
         break
@@ -781,7 +787,7 @@ export class BridgeLevel extends BaseScriptComponent {
   private fall(p: vec3): void {
     this.release()
     this.state = "fell"
-    this.timer = Math.max(2.2, this.failTime)
+    this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
     this.splash(p)
     if (this.sfx) {
       this.sfx.stopLorryEngine()
@@ -801,7 +807,7 @@ export class BridgeLevel extends BaseScriptComponent {
   private lost(): void {
     this.release()
     this.state = "fell"
-    this.timer = Math.max(2.2, this.failTime)
+    this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
     this.dropFailSign()
     this.raiseRetrySign()
     if (this.sfx) {
@@ -991,7 +997,8 @@ export class BridgeLevel extends BaseScriptComponent {
     const reach = this.lorryLength * 1.5 + 10
     for (let h = 0; h < 2; h++) {
       this.handNear[h] = false
-      if (this.lorryGone || !this.shadows.isHandShown(h)) continue
+      // After a fail (in the sea, off the screen, blown up) the hands leave the lorry alone.
+      if (this.lorryGone || this.state === "fell" || !this.shadows.isHandShown(h)) continue
       let minX = 1e9
       let maxX = -1e9
       let minY = 1e9
@@ -1116,6 +1123,23 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorry.velocity = new vec3(vx, vy, 0)
   }
 
+  /**
+   * In the water the lorry sinks slowly: strong water drag, a gentle sinking speed and a little rocking,
+   * instead of carrying on at full fall speed.
+   */
+  private sink(dt: number): void {
+    if (this.lorryGone) return
+    const p = this.lorryTr.getLocalPosition()
+    if (p.y > -this.halfH + this.board.height * this.seaHeight) return
+    const v = this.lorry.velocity
+    const k = Math.min(1, 4 * dt)
+    const vx = v.x * (1 - k)
+    const vy = v.y + (-6 - v.y) * k // settle to sinking at 6 cm/s
+    this.lorry.velocity = new vec3(vx, vy, 0)
+    const w = this.lorry.angularVelocity.z
+    this.lorry.angularVelocity = new vec3(0, 0, w * (1 - k) + Math.sin(this.time * 2.3) * 0.15 * k)
+  }
+
   // ---------- shark ----------
 
   /** Sends the fin once per try when the lorry passes halfway to the flag; it swims right to left. */
@@ -1133,7 +1157,10 @@ export class BridgeLevel extends BaseScriptComponent {
     if (this.finX < -this.halfW - 8) this.finActive = false
   }
 
-  /** A curved dorsal fin at the waterline (swept back: it's swimming left), bobbing, with a little ripple. */
+  /**
+   * A curved dorsal fin at the waterline (swept back: it's swimming left), bobbing, with a little ripple.
+   * Drawn on the far water sheet, behind the near water.
+   */
   private drawShark(): void {
     if (!this.finActive) return
     const s = this.lorryLength * 0.32 // fin height, about a third of the lorry
@@ -1150,7 +1177,7 @@ export class BridgeLevel extends BaseScriptComponent {
       [0.29, 0.26],
       [0.44, 0]
     ].map((q) => [x + (q[0] + q[1] * tilt) * s, y + q[1] * s])
-    this.poly(pts, 0.15)
+    this.poly(pts, 0)
     // Ripple: a thin wake streaming back (to the right) from the fin.
     for (let i = 0; i < 3; i++) {
       const wx = x + s * (0.5 + i * 0.45)
@@ -1250,7 +1277,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorry.dynamic = false
     this.lorryTr.setLocalPosition(new vec3(0, -this.halfH - 400, 0))
     this.state = "fell"
-    this.timer = Math.max(2.2, this.failTime)
+    this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
     this.dropFailSign()
     this.raiseRetrySign()
     if (this.sfx) {
@@ -1429,8 +1456,6 @@ export class BridgeLevel extends BaseScriptComponent {
 
     this.drawGulls()
 
-    this.drawShark()
-
     this.drawLorry()
 
     this.drawSplash()
@@ -1482,7 +1507,11 @@ export class BridgeLevel extends BaseScriptComponent {
         this.strip(xs, ys, n + 1, bottom, W.shade)
         l++
       }
-      if (sheet.layer === this.farLayer) this.drawClouds()
+      if (sheet.layer === this.farLayer) {
+        this.drawClouds()
+        // The shark swims on the far sheet: the near water in front hides its base, only the fin shows.
+        this.drawShark()
+      }
     }
   }
 
@@ -1656,7 +1685,7 @@ export class BridgeLevel extends BaseScriptComponent {
   // ---------- the WAIT TO RETRY sign ----------
 
   private raiseRetrySign(): void {
-    this.signUp = this.time + 1.0 // after the splash and the FAIL letters
+    this.signUp = this.time + RETRY_DELAY // after the splash and the FAIL letters
     this.signDown = -1
   }
 
@@ -1682,7 +1711,8 @@ export class BridgeLevel extends BaseScriptComponent {
     // Letter height: big, but the sign (about 5.2 letter heights wide) still fits in the gap.
     const h = Math.min(this.board.height * 0.06, Math.max(2, this.gapWidth - 2) / 5.2)
     const word = "RETRY"
-    const showDigit = this.state === "fell" && Math.ceil(this.timer) <= 3
+    // Counts down from the moment it comes up: it rises when the timer reaches the count (5, 4, ... 1).
+    const showDigit = this.state === "fell"
     const unitsOf = (txt: string): number => {
       let u = 0
       for (const ch of txt) u += ch === " " ? 0.45 : 0.72
@@ -1733,7 +1763,7 @@ export class BridgeLevel extends BaseScriptComponent {
     const blockBottom = bottom + (signH - (2 * h + lineGap)) / 2
     drawLine(word, -(unitsOf(word) * h) / 2, blockBottom + h + lineGap)
     if (showDigit) {
-      const d = Math.max(1, Math.ceil(this.timer))
+      const d = Math.max(1, Math.min(5, Math.ceil(this.timer)))
       const gl = GLYPHS[d]
       if (gl) this.strokes(gl, -0.3 * h, blockBottom, h, 0)
     }

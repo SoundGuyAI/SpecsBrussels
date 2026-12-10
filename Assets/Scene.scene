@@ -5,6 +5,8 @@
     - !<own> 00000000-0000-0065-0000-000000000064
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
+    - !<own> 8b619bd2-da33-44f6-a01c-0dbfbfb7de54
+    - !<own> 4d69df7e-40cd-480a-a742-937817320601
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -177,6 +179,28 @@
   FalloffType: None
   FalloffRange: .inf
   ShadowType: None
+- !<ScriptComponent/00e180c5-2601-48eb-a561-be60b5fa2f99>
+  PrefabRemaps:
+    []
+  Name: BoardPlacement
+  Enabled: true
+  ScriptAsset: !<reference> de231a3c-c822-4af9-aa05-01b3dbf7b4ad
+  ScriptInputsDefault:
+    maxSnapDistance: true
+    surfaceLift: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      handleMaterial: !<reference.Material> f96ae0ea-0093-4efe-9c51-8706a3db12c6
+      startDistance: !<float> 75.000000
+      startDrop: !<float> 28.000000
+      maxSnapDistance: !<float> 35.000000
+      surfaceLift: 0.300000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/012a3973-9507-4230-a6ff-2b8dfd2154fe>
   PrefabRemaps:
     []
@@ -237,6 +261,44 @@
     []
   Components:
     []
+- !<SceneObject/053f4550-f185-4ba3-9905-dff6b67942a9>
+  PrefabRemaps:
+    []
+  Name: ShadowBoard
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+- !<ScriptComponent/07c89193-3524-46f9-a45b-b6f81b65f74d>
+  PrefabRemaps:
+    []
+  Name: ShadowLamp
+  Enabled: true
+  ScriptAsset: !<reference> fd57802d-19ae-499f-926b-089ccb49fb17
+  ScriptInputsDefault:
+    backOffset: true
+    downOffset: true
+    followSpeed: true
+    bulbSize: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      backOffset: !<float> 15.000000
+      downOffset: !<float> 10.000000
+      followSpeed: !<float> 6.000000
+      bulbSize: !<float> 4.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/0847d2bb-a13f-4c4a-a404-169f67308f6f>
   PrefabRemaps:
     []
@@ -244,14 +306,13 @@
   Enabled: true
   ScriptAsset: !<reference> f9b29b39-ec8c-41bd-8b53-769ae9b818b8
   ScriptInputsDefault:
-    _meshType: true
     _fullHandMaterial: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       handType: right
-      _meshType: None
+      _meshType: Full
       _fullHandMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
@@ -881,6 +942,21 @@
     []
   Components:
     - !<own> 5f153ad7-2baa-4fd9-a298-0dcfad86da3b
+- !<SceneObject/4d69df7e-40cd-480a-a742-937817320601>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 96cb446c-9111-476d-ba45-6afcf9097c03
 - !<SceneObject/52ecefe4-5642-445a-ad16-52ce818076bc>
   PrefabRemaps:
     []
@@ -926,6 +1002,25 @@
     - !<own> bf2095b6-c6f8-48c8-b840-e0a6cec0dc99
   Components:
     []
+- !<ScriptComponent/5b957063-366a-401c-96fd-cbafe415bee2>
+  PrefabRemaps:
+    []
+  Name: HandPoseSource
+  Enabled: true
+  ScriptAsset: !<reference> 565648fc-afdb-4a3c-bb6e-0441306b2904
+  ScriptInputsDefault:
+    ghostHandsInEditor: true
+    forceGhostHands: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      ghostHandsInEditor: true
+      forceGhostHands: false
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/5f153ad7-2baa-4fd9-a298-0dcfad86da3b>
   PrefabRemaps:
     []
@@ -981,14 +1076,13 @@
   Enabled: true
   ScriptAsset: !<reference> f9b29b39-ec8c-41bd-8b53-769ae9b818b8
   ScriptInputsDefault:
-    _meshType: true
     _fullHandMaterial: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       handType: left
-      _meshType: None
+      _meshType: Full
       _fullHandMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
@@ -1364,6 +1458,22 @@
     - !<own> 1fc7fa3e-6910-4741-b8a7-1b6660a39a9d
   Components:
     - !<own> 28e05826-1521-46fa-a54c-80f2957ec80c
+- !<SceneObject/8b619bd2-da33-44f6-a01c-0dbfbfb7de54>
+  PrefabRemaps:
+    []
+  Name: ShadowPlay
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 053f4550-f185-4ba3-9905-dff6b67942a9
+    - !<own> a76d576b-e559-4afa-b8ec-b297742c5998
+  Components:
+    []
 - !<SceneObject/8b877074-7eee-4be1-b669-714f8d5a1da3>
   PrefabRemaps:
     []
@@ -1402,6 +1512,24 @@
     Fingers_length: 0.000000
     Thumb_inflate: 0.000000
     Thumb_length: 0.000000
+- !<ScriptComponent/8c6892c1-e708-4f53-ba04-34b3dd630fea>
+  PrefabRemaps:
+    []
+  Name: ShadowBoard
+  Enabled: true
+  ScriptAsset: !<reference> 3a6c6d78-294e-4fc6-895c-3539681dca9a
+  ScriptInputsDefault:
+    width: true
+    height: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      width: !<float> 40.000000
+      height: !<float> 26.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8cb3dd13-6ebf-41e6-9a23-94a69dd96f87>
   PrefabRemaps:
     []
@@ -1448,6 +1576,22 @@
     - !<own> e9454e66-5d09-4a8a-bcd7-dea762326a48
   Components:
     []
+- !<ScriptComponent/96cb446c-9111-476d-ba45-6afcf9097c03>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/988c408a-99dc-47e6-b7c4-efbf4bf8dc3c>
   PrefabRemaps:
     []
@@ -1603,6 +1747,24 @@
     - !<own> b22d97e6-4c06-4135-af29-d26adb2b9d86
   Components:
     []
+- !<SceneObject/a76d576b-e559-4afa-b8ec-b297742c5998>
+  PrefabRemaps:
+    []
+  Name: ShadowSystems
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 07c89193-3524-46f9-a45b-b6f81b65f74d
+    - !<own> 5b957063-366a-401c-96fd-cbafe415bee2
+    - !<own> cc926c4a-45f0-4140-b85c-013f76d512d3
+    - !<own> 00e180c5-2601-48eb-a561-be60b5fa2f99
 - !<SceneObject/a7da4af4-3d84-4acd-a31e-920a56b4c5c8>
   PrefabRemaps:
     []
@@ -1886,6 +2048,33 @@
     - !<own> 0a0e1d78-8246-4f5b-ab1a-fdc51837956d
   Components:
     []
+- !<ScriptComponent/cc926c4a-45f0-4140-b85c-013f76d512d3>
+  PrefabRemaps:
+    []
+  Name: ShadowRenderer
+  Enabled: true
+  ScriptAsset: !<reference> bc433460-e685-4bee-b58b-e09d16d45efd
+  ScriptInputsDefault:
+    lampColor: true
+    intensity: true
+    shadowStrength: true
+    edgeFade: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      lamp: !<MappingBased.AssignableType_2> 07c89193-3524-46f9-a45b-b6f81b65f74d
+      hands: !<MappingBased.AssignableType_3> 5b957063-366a-401c-96fd-cbafe415bee2
+      poolMaterial: !<reference.Material> f2042735-9db8-4464-bb9c-3d6c3d4d4f92
+      shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
+      lampColor: !<Vec3> {x: 1.000000, y: 0.820000, z: 0.580000}
+      intensity: 0.750000
+      shadowStrength: 0.920000
+      edgeFade: 2.500000
+  ScriptTypes:
+    "":
+      {}
 - !<Skin/ccf4d3bc-d3c2-4580-b9c5-62f164ef7eef>
   PrefabRemaps:
     []

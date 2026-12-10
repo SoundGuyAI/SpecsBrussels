@@ -1,6 +1,7 @@
 /**
  * PopUpBookMain: entry point. Attach to ONE scene object named "PopUpBook" at world identity.
  * Builds the book at runtime (PopUpBookBuilder), creates controllers, wires events in OnStart.
+ * Spreads are Shadow Play levels (see PopUpBookSpreadData). Publishes wall/spread state via PopUpBookRuntime.
  * @inputs: baseMaterial (required); textures and audio are optional and null-safe.
  */
 import {buildPopUpBook, BuiltBook} from "./PopUpBookBuilder"
@@ -9,14 +10,10 @@ import {PopUpBookTurnController} from "./PopUpBookTurnController"
 import {PopUpBookCardZoomController} from "./PopUpBookCardZoomController"
 import {PopUpBookAudioController} from "./PopUpBookAudioController"
 import {LAYOUT} from "./PopUpBookSceneContracts"
+import {setSpreadIndex, setWallRect, WallRect} from "./PopUpBookRuntime"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 
-/** The wall panel ("screen") rectangle in world cm: centred at x = 0, z = LAYOUT.wallZ. */
-export interface WallRect {
-  width: number
-  height: number
-  centerY: number
-}
+export type {WallRect}
 
 @component
 export class PopUpBookMain extends BaseScriptComponent {
@@ -26,17 +23,17 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Optional art for the Intro title card (placeholder colour when empty).")
+  @hint("Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads).")
   titleTexture: Texture
 
   @input
   @allowUndefined
-  @hint("Optional art for the Intro portal card.")
+  @hint("Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads).")
   portalTexture: Texture
 
   @input
   @allowUndefined
-  @hint("Optional art for the Intro profile photo card.")
+  @hint("Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads).")
   profileTexture: Texture
 
   @input
@@ -116,13 +113,16 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   private built: BuiltBook | null = null
   private wallRect: WallRect | null = null
+  private pose!: PopUpBookPoseController
+  private turn!: PopUpBookTurnController
+  private zoom!: PopUpBookCardZoomController
+  private audio!: PopUpBookAudioController
 
   /**
-   * The wall panel rectangle. Shared by the builder and Shadow Play's board so the screen, the hand
-   * shadows and the lamp patch all use one size. Fit To View measures the display frame at the
-   * wall's distance through the camera, so it matches the Specs display (and the Preview's device).
+   * The wall panel rectangle. Published to PopUpBookRuntime so ShadowBoard can pin without calling
+   * methods on this component. Fit To View measures the display frame at the wall's distance.
    */
-  getWallRect(): WallRect {
+  private resolveWallRect(): WallRect {
     if (this.wallRect) return this.wallRect
     let rect: WallRect = {
       width: this.wallWidth || 130,
@@ -145,12 +145,9 @@ export class PopUpBookMain extends BaseScriptComponent {
       }
     }
     this.wallRect = rect
+    setWallRect(rect)
     return rect
   }
-  private pose: PopUpBookPoseController
-  private turn: PopUpBookTurnController
-  private zoom: PopUpBookCardZoomController
-  private audio: PopUpBookAudioController
 
   onAwake(): void {
     if (!this.baseMaterial) {
@@ -176,9 +173,9 @@ export class PopUpBookMain extends BaseScriptComponent {
         texture: this.wallTexture || null,
         tint: this.wallTint || new vec4(1, 0.82, 0.59, 1),
         intensity: this.wallIntensity === undefined ? 0.2 : this.wallIntensity,
-        width: this.getWallRect().width,
-        height: this.getWallRect().height,
-        centerY: this.getWallRect().centerY,
+        width: this.resolveWallRect().width,
+        height: this.resolveWallRect().height,
+        centerY: this.resolveWallRect().centerY,
         softEdge: this.wallSoftEdge === undefined ? 14 : this.wallSoftEdge
       },
       stackTiltDeg: this.stackTiltDeg,
@@ -209,7 +206,9 @@ export class PopUpBookMain extends BaseScriptComponent {
       this.audio.playPageTurn()
     })
     this.turn.onTurnFinished.add((spread) => {
+      // Level spreads are 1..5 (Cover=0, The End=6); they raise title cards.
       if (spread >= 1 && spread <= 5) this.audio.playPopUp()
+      setSpreadIndex(spread)
     })
     this.zoom.onZoom.add((zoomedIn) => {
       if (zoomedIn) this.audio.playZoom()

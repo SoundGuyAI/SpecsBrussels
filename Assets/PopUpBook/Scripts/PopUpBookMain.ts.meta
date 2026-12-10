@@ -85,9 +85,9 @@
       {}
   InputLines:
     - '// @input Asset.Material baseMaterial {"hint":"Unlit, alpha-blended, double-sided material that multiplies vertex colour x baseColor x baseTex. Cloned at runtime for pages, cards, shadows, wall."}'
-    - '// @input Asset.Texture titleTexture {"hint":"Optional art for the Intro title card (placeholder colour when empty)."}'
-    - '// @input Asset.Texture portalTexture {"hint":"Optional art for the Intro portal card."}'
-    - '// @input Asset.Texture profileTexture {"hint":"Optional art for the Intro profile photo card."}'
+    - '// @input Asset.Texture titleTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
+    - '// @input Asset.Texture portalTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
+    - '// @input Asset.Texture profileTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
     - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'

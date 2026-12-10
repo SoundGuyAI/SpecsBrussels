@@ -1,7 +1,10 @@
 /**
- * PopUpBookSpreadData: pure data for the 7 spreads and their pop-ups.
+ * PopUpBookSpreadData: pure data for the 7 Shadow Play spreads and their pop-ups.
  * Leaf k has front = SPREADS[k].right and back = SPREADS[k+1].left (6 leaves, 7 spreads).
  * Owns: data + colour helpers. Must not: touch the scene.
+ *
+ * Spread map: Cover → Bridge → Umbrella → Catch → Puppet → Goal → The End.
+ * Spreads with `levelId` are playable levels; Cover / The End are bookends only.
  */
 export type Side = "left" | "right"
 
@@ -36,18 +39,24 @@ export interface CardDef {
   anchor: "bottom" | "top"
   color: string
   label?: string
-  textureSlot?: "title" | "portal" | "profile"
+  /** When set, the wall shadow uses this text silhouette instead of a blank card shape. */
+  shadowLabel?: string
+  textureSlot?: string
   zoomTarget?: boolean
 }
 
 export interface SpreadDef {
   name: string
+  /** Playable level id when this spread is a level; undefined for Cover / The End. */
+  levelId?: string
   left: FaceStyle | null
   right: FaceStyle | null
   cards: CardDef[]
 }
 
-const tan: FaceStyle = {a: "#d4a574", b: "#a8794d", axis: "z"}
+const paper: FaceStyle = {a: "#e8d4b8", b: "#c9a87a", axis: "z"}
+const cover: FaceStyle = {a: "#d4a574", b: "#a8794d", axis: "z"}
+const ink = "#3b2a1f"
 const flat = (c: string): FaceStyle => ({a: c, b: c, axis: "z"})
 
 function card(
@@ -71,80 +80,131 @@ function card(
   }
 }
 
+/** Title pop-up that rises on a level spread and casts its name as a wall shadow. */
+function levelTitleCard(levelId: string, title: string, color: string): CardDef {
+  return card(levelId + "Title", "right", 260, color, {
+    lean: 0,
+    scale: 0.95,
+    label: title,
+    shadowLabel: title
+  })
+}
+
 export const SPREADS: SpreadDef[] = [
   {
     name: "Cover",
     left: null,
     right: {
-      ...tan,
+      ...cover,
       texts: [
-        {text: "SASHA", size: 110, z: -2, color: "#3b2a1f"},
-        {text: "PORTFOLIO · 2026", size: 36, z: 3, color: "#3b2a1f"}
+        {text: "SHADOW PLAY", size: 72, z: -2, color: ink},
+        {text: "TURN THE PAGE", size: 32, z: 4, color: ink}
       ]
     },
     cards: []
   },
   {
-    name: "Intro",
-    left: {a: "#27404f", b: "#c98a4b", axis: "spreadX"},
-    right: {a: "#27404f", b: "#c98a4b", axis: "spreadX"},
+    name: "Bridge",
+    levelId: "bridge",
+    left: flat("#f0e2cc"),
+    right: flat("#f0e2cc"),
     cards: [
-      card("IntroTitle", "left", 280, "#e8c27a", {
-        lean: 0, scale: 0.8, anchor: "bottom", label: "DESIGN\nENGINEER", textureSlot: "title"
-      }),
-      card("IntroPortal", "right", 40, "#6b8fb3", {
-        lean: 0, scale: 0.75, anchor: "top", label: "PORTAL", textureSlot: "portal"
-      }),
-      card("IntroProfile", "right", 100, "#d9b8a0", {
-        lean: 0, scale: 0.5, label: "ME", textureSlot: "profile"
+      levelTitleCard("bridge", "BRIDGE", "#c98a4b"),
+      card("BridgeHint", "left", 280, "#e8c27a", {
+        lean: 0,
+        scale: 0.7,
+        label: "MAKE A\nBRIDGE"
       })
     ]
   },
   {
-    name: "About",
-    left: flat("#f4e8d0"),
-    right: flat("#f4e8d0"),
+    name: "Umbrella",
+    levelId: "umbrella",
+    left: flat("#dce6ef"),
+    right: flat("#dce6ef"),
     cards: [
-      card("AboutText", "left", 300, "#7a5a3a", {label: "ABOUT ME\n(tap)", zoomTarget: true}),
-      card("AboutA", "right", 200, "#a8794d", {scale: 0.8}),
-      card("AboutB", "right", 330, "#c98a4b", {scale: 0.6, xOffset: 3})
+      levelTitleCard("umbrella", "UMBRELLA", "#6b8fb3"),
+      card("UmbrellaHint", "left", 280, "#a8c4d8", {
+        lean: 0,
+        scale: 0.7,
+        label: "SHELTER\nFROM RAIN"
+      })
     ]
   },
   {
-    name: "Projects",
-    left: flat("#152238"),
-    right: flat("#152238"),
+    name: "Catch",
+    levelId: "catch",
+    left: flat("#e8f0e4"),
+    right: flat("#e8f0e4"),
     cards: [
-      card("ProjectsLead", "left", 300, "#4f7cac", {scale: 0.9}),
-      card("ProjectFan1", "right", 250, "#e0a458", {turn: -60, scale: 0.7}),
-      card("ProjectFan2", "right", 250, "#c97b63", {turn: -30, scale: 0.7}),
-      card("ProjectFan3", "right", 250, "#8fb8a8", {turn: 0, scale: 0.7}),
-      card("ProjectFan4", "right", 250, "#a58fc9", {turn: 30, scale: 0.7}),
-      card("ProjectFan5", "right", 250, "#e8c27a", {turn: 60, scale: 0.7})
+      levelTitleCard("catch", "CATCH", "#7a9e6e"),
+      card("CatchHint", "left", 280, "#b5cda8", {
+        lean: 0,
+        scale: 0.7,
+        label: "CUP THE\nFALLING"
+      })
     ]
   },
   {
-    name: "Skills",
-    left: flat("#2d1a42"),
-    right: flat("#2d1a42"),
+    name: "Puppet",
+    levelId: "puppet",
+    left: flat("#efe6f4"),
+    right: flat("#efe6f4"),
     cards: [
-      card("SkillsA", "left", 200, "#9b7ed1", {scale: 0.6, xOffset: -4}),
-      card("SkillsB", "left", 330, "#c9b3ee", {scale: 0.6, xOffset: 4}),
-      card("SkillsC", "right", 260, "#7ed1b5", {scale: 0.85})
+      levelTitleCard("puppet", "PUPPET", "#9b7ed1"),
+      card("PuppetHint", "left", 280, "#c9b3ee", {
+        lean: 0,
+        scale: 0.7,
+        label: "MAKE A\nSHAPE"
+      })
     ]
   },
   {
-    name: "Contact",
-    left: flat("#421a2d"),
-    right: flat("#421a2d"),
+    name: "Goal",
+    levelId: "goal",
+    left: flat("#f4e8e0"),
+    right: flat("#f4e8e0"),
     cards: [
-      card("ContactA", "left", 280, "#d17e9b", {scale: 0.9}),
-      card("ContactB", "right", 200, "#eeb3c9", {scale: 0.6, xOffset: -4}),
-      card("ContactC", "right", 330, "#d17e9b", {scale: 0.6, xOffset: 4})
+      levelTitleCard("goal", "GOAL", "#d17e5a"),
+      card("GoalHint", "left", 280, "#e8b39a", {
+        lean: 0,
+        scale: 0.7,
+        label: "BLOCK\nTHE SHOT"
+      })
     ]
   },
-  {name: "BackCover", left: tan, right: null, cards: []}
+  {
+    name: "The End",
+    left: {
+      ...paper,
+      texts: [
+        {text: "THE END", size: 90, z: -1, color: ink},
+        {text: "TURN BACK TO REPLAY", size: 28, z: 5, color: ink}
+      ]
+    },
+    right: null,
+    cards: []
+  }
 ]
+
+/** Playable levels in book order (excludes Cover / The End). */
+export function levelSpreads(): SpreadDef[] {
+  return SPREADS.filter((s) => !!s.levelId)
+}
+
+export function spreadByLevelId(levelId: string): SpreadDef | null {
+  for (let i = 0; i < SPREADS.length; i++) {
+    if (SPREADS[i].levelId === levelId) return SPREADS[i]
+  }
+  return null
+}
+
+export function spreadIndexForLevel(levelId: string): number {
+  for (let i = 0; i < SPREADS.length; i++) {
+    if (SPREADS[i].levelId === levelId) return i
+  }
+  return -1
+}
 
 export function hexColor(h: string, a: number = 1): vec4 {
   const n = parseInt(h.slice(1), 16)

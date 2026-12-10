@@ -8,6 +8,7 @@
     - !<own> 8b619bd2-da33-44f6-a01c-0dbfbfb7de54
     - !<own> b3b66b8a-7766-4a72-89d5-5ef74254630d
     - !<own> 6ba530b7-3c9f-403c-ac6b-229681a73c74
+    - !<own> ff678176-8e18-44af-908f-c635e63846c9
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -823,6 +824,22 @@
     - !<own> 54130007-65c1-48d3-b9df-0866d8112e01
   Components:
     []
+- !<ScriptComponent/3c8ef90e-413a-436d-9de9-9cf91695879c>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  ScriptAsset: !<reference> aee8e378-fba6-437d-9f21-fb890af33a70
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/3de2c7ea-1525-465a-9056-68565a4014a7>
   PrefabRemaps:
     []
@@ -1527,6 +1544,7 @@
   Children:
     - !<own> 053f4550-f185-4ba3-9905-dff6b67942a9
     - !<own> a76d576b-e559-4afa-b8ec-b297742c5998
+    - !<own> f8755b20-c999-4c34-8b74-1c0a085c39a7
   Components:
     []
 - !<SceneObject/8b877074-7eee-4be1-b669-714f8d5a1da3>
@@ -1636,6 +1654,22 @@
     - !<own> e9454e66-5d09-4a8a-bcd7-dea762326a48
   Components:
     []
+- !<ScriptComponent/946a8716-61ce-442c-87aa-30b17760b69c>
+  PrefabRemaps:
+    []
+  Name: BookLevels
+  Enabled: true
+  ScriptAsset: !<reference> 537a416e-2857-45f1-842e-a09ff65bd9e4
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/9503f263-a8bb-4619-b4a5-318dfda2b063>
   PrefabRemaps:
     []
@@ -2651,6 +2685,21 @@
     - !<own> a7526b33-fca3-4f28-8e32-b0e9aa13c4b4
   Components:
     []
+- !<SceneObject/f8755b20-c999-4c34-8b74-1c0a085c39a7>
+  PrefabRemaps:
+    []
+  Name: BookLevels
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 946a8716-61ce-442c-87aa-30b17760b69c
 - !<SceneObject/fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed>
   PrefabRemaps:
     []
@@ -2681,3 +2730,18 @@
     - !<own> bb75b5ea-8baf-4d8d-bcf8-49bd79873881
   Components:
     []
+- !<SceneObject/ff678176-8e18-44af-908f-c635e63846c9>
+  PrefabRemaps:
+    []
+  Name: LeafIndex
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3c8ef90e-413a-436d-9de9-9cf91695879c

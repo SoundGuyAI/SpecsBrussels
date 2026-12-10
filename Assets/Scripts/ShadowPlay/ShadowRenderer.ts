@@ -83,10 +83,13 @@ export class ShadowRenderer extends BaseScriptComponent {
   @hint("On the book's wall: patch centre in board cm (x right, y up from the wall centre).")
   patchCenter: vec2 = new vec2(0, 2)
 
+<<<<<<< HEAD
   @input
   @hint("On the book's wall: width of the hand shadow's anti-aliased edge, cm. Small = crisp like the pop-up shadows.")
   wallEdgeSoftness: number = 0.5
 
+=======
+>>>>>>> origin/main
   /** Surface albedo tint, set by SurfaceTint from the camera image (1,1,1 = neutral). */
   surfaceTint: vec3 = new vec3(1, 1, 1)
   /** Brightness compensation for the room's ambient light (set by SurfaceTint). */
@@ -368,12 +371,20 @@ export class ShadowRenderer extends BaseScriptComponent {
     const cy = Math.max(-hh, Math.min(hh, y))
     this.poolAt(cx, cy)
     const k = 1 - c * this.shadowStrength
+<<<<<<< HEAD
     // Min blending. Inside the lamp patch the shadow removes the lamp's light; outside it, it darkens the
     // book's wall like the pop-up shadows do (k ~ 0 in the core). The anti-aliased rim (k = 1) leaves both as they are.
     const s = this.poolSpot
     const r = k * (this.poolRgb.x * s + (1 - s))
     const g = k * (this.poolRgb.y * s + (1 - s))
     const b = k * (this.poolRgb.z * s + (1 - s))
+=======
+    // Min blending: outside the lamp patch (spot 0) the shadow is white = no change to the wall.
+    const s = this.poolSpot
+    const r = this.poolRgb.x * k * s + (1 - s)
+    const g = this.poolRgb.y * k * s + (1 - s)
+    const b = this.poolRgb.z * k * s + (1 - s)
+>>>>>>> origin/main
     return this.writeVertex(this.shadowVerts, o, cx, cy, 0.05, 0, 0, r, g, b, 1)
   }
 

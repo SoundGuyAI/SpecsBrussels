@@ -35,4 +35,8 @@ levels. Theme fit: "Ceci n'est pas une Lens: bend reality". The shadow is not ju
   **Hands-On**, **Most Impossible**, **Most Grounded**.
 
 ## Status log
-- Thu 10 Dec: brief drafted, API research started, M1 build next.
+- Thu 10 Dec: brief drafted and API research done.
+- Thu 10 Dec: **M1 built and verified in Preview.** The board places 75 cm ahead with a move handle
+  and Place button. Lamp light pool with physically based soft hand shadows (Ghost Hands in the
+  editor). Hand occluders are on. No runtime errors. Next: on-device check of real hands,
+  snapping and feel, then M2 (Bridge).

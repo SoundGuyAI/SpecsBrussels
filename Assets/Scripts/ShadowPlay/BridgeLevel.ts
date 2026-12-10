@@ -343,6 +343,8 @@ export class BridgeLevel extends BaseScriptComponent {
   private curJY = [new Float32Array(26), new Float32Array(26)]
   private curJR = [new Float32Array(26), new Float32Array(26)]
   private prevValid: boolean[] = [false, false]
+  /** Per hand: anywhere near the lorry this frame (else its colliders and sweep are skipped). */
+  private handNear: boolean[] = [false, false]
   /** Closest points between two segments (scratch): parameters along each. */
   private segS = 0
   private segT = 0
@@ -566,6 +568,7 @@ export class BridgeLevel extends BaseScriptComponent {
       this.startCountdown()
     }
     this.layoutCliffs()
+    this.updateHandNear()
     this.updateGrab(dt)
     if (this.state !== "fell" && !this.lorryGone) {
       this.sweepHands(dt)
@@ -728,6 +731,24 @@ export class BridgeLevel extends BaseScriptComponent {
       }
       const ox = this.prevValid[h] ? this.prevJX[h] : cx
       const oy = this.prevValid[h] ? this.prevJY[h] : cy
+      // Skip the sweep when the hand (where it was and where it is) isn't near the lorry at all.
+      let minX = 1e9
+      let maxX = -1e9
+      let minY = 1e9
+      let maxY = -1e9
+      for (let j = 0; j < 26; j++) {
+        minX = Math.min(minX, cx[j], ox[j])
+        maxX = Math.max(maxX, cx[j], ox[j])
+        minY = Math.min(minY, cy[j], oy[j])
+        maxY = Math.max(maxY, cy[j], oy[j])
+      }
+      const reach = this.lorryLength * 0.5 + R + 4
+      if (minX > px + reach || maxX < px - reach || minY > py + reach || maxY < py - reach) {
+        this.prevJX[h].set(cx)
+        this.prevJY[h].set(cy)
+        this.prevValid[h] = true
+        continue
+      }
       // Enough steps that no joint moves more than half the lorry's radius per step.
       let move = 0
       for (let j = 0; j < 26; j++) move = Math.max(move, Math.abs(cx[j] - ox[j]) + Math.abs(cy[j] - oy[j]))
@@ -810,6 +831,28 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorryTr.setLocalPosition(new vec3(px, py, 0))
     this.lorry.velocity = new vec3(vx, vy, 0)
     this.lorry.angularVelocity = new vec3(0, 0, spin)
+  }
+
+  /** Whether each hand's shadow is within about a lorry length of the lorry (a quick box test). */
+  private updateHandNear(): void {
+    const p = this.lorryTr.getLocalPosition()
+    const reach = this.lorryLength * 1.5 + 10
+    for (let h = 0; h < 2; h++) {
+      this.handNear[h] = false
+      if (this.lorryGone || !this.shadows.isHandShown(h)) continue
+      let minX = 1e9
+      let maxX = -1e9
+      let minY = 1e9
+      let maxY = -1e9
+      for (let j = 0; j < 26; j++) {
+        const q = this.shadows.getShadowJoint(h, j)
+        minX = Math.min(minX, q[0])
+        maxX = Math.max(maxX, q[0])
+        minY = Math.min(minY, q[1])
+        maxY = Math.max(maxY, q[1])
+      }
+      this.handNear[h] = !(minX > p.x + reach || maxX < p.x - reach || minY > p.y + reach || maxY < p.y - reach)
+    }
   }
 
   /** Closest points between segments p0-p1 and q0-q1; leaves the parameters in segS (on p) and segT (on q). */
@@ -1124,7 +1167,8 @@ export class BridgeLevel extends BaseScriptComponent {
   private updateHandColliders(): void {
     for (const bone of this.bones) {
       // The hand holding the lorry doesn't also push it.
-      const shown = this.shadows.isHandShown(bone.hand) && bone.hand !== this.heldBy
+      // Far hands' colliders are off: nothing for them to touch, and ~35 bodies a hand to move each frame.
+      const shown = this.shadows.isHandShown(bone.hand) && bone.hand !== this.heldBy && this.handNear[bone.hand]
       if (bone.body.enabled !== shown) bone.body.enabled = shown
       if (!shown) continue
       const a = this.shadows.getShadowJoint(bone.hand, bone.a)

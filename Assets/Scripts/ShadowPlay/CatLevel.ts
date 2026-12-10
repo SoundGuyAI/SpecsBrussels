@@ -291,15 +291,34 @@ export class CatLevel extends BaseScriptComponent {
   private lg = 1
   private lb = 1
 
+  private setupStarted = false
+
   onAwake(): void {
-    this.createEvent("OnStartEvent").bind(() => this.setup())
+    // ShadowBoard / ShadowRenderer can still be pre-awake when this host's OnStart
+    // fires (hierarchy order). Defer until those script components are ready.
+    this.createEvent("OnStartEvent").bind(() => this.setupWhenReady())
   }
 
-  private setup(): void {
+  private setupWhenReady(): void {
+    if (this.setupStarted) return
     if (!this.board || !this.shadows || !this.artMaterial || !this.shadowMaterial) {
       print("[CatLevel] Missing board, shadows or materials: the level is off.")
       return
     }
+    try {
+      this.board.getSceneObject()
+      this.shadows.getSceneObject()
+    } catch (e) {
+      const ev = this.createEvent("DelayedCallbackEvent") as DelayedCallbackEvent
+      ev.bind(() => this.setupWhenReady())
+      ev.reset(0.05)
+      return
+    }
+    this.setupStarted = true
+    this.setup()
+  }
+
+  private setup(): void {
     const boardObj = this.board.getSceneObject()
     this.far = this.makeArtLayer("CatFar", this.distantTexture, this.farDepth)
     this.near = this.makeArtLayer("CatNear", this.midTexture, this.nearDepth)

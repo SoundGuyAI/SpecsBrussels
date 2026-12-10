@@ -907,12 +907,38 @@
   Enabled: true
   ScriptAsset: !<reference> e0176318-19a1-49f5-aae0-6a5476982694
   ScriptInputsDefault:
-    {}
+    page: true
+    gapWidth: true
+    cliffHeight: true
+    lorrySpeed: true
+    enginePower: true
+    tyreGrip: true
+    lorryLength: true
+    lorryMass: true
+    frontWeight: true
+    seaHeight: true
+    digitHeight: true
+    debugColliders: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      {}
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
+      popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
+      page: !<float> 1.000000
+      gapWidth: !<float> 44.000000
+      cliffHeight: 0.500000
+      lorrySpeed: !<float> 16.000000
+      enginePower: !<float> 60000.000000
+      tyreGrip: 1.200000
+      lorryLength: !<float> 16.000000
+      lorryMass: !<float> 4.000000
+      frontWeight: 0.450000
+      seaHeight: 0.200000
+      digitHeight: !<float> 8.000000
+      debugColliders: false
   ScriptTypes:
     "":
       {}
@@ -964,6 +990,7 @@
     wallTexture: true
     wallTint: true
     fitWallToView: true
+    wallAspect: true
     musicVolume: true
     stackTiltDeg: true
     defaultLeanDeg: true
@@ -989,6 +1016,7 @@
       wallSoftEdge: !<float> 8.000000
       fitWallToView: true
       wallBorder: !<float> 0.000000
+      wallAspect: 1.400000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000
@@ -2201,7 +2229,11 @@
     intensity: true
     edgeFade: true
     wallEdgeSoftness: true
-    handScale: true
+    lightFillsScreen: true
+    lightMargin: true
+    lightSoftness: true
+    lightCornerRadius: true
+    fingerWidth: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -2219,7 +2251,11 @@
       patchSoftness: !<float> 22.000000
       patchCenter: !<Vec2> {x: 0.000000, y: 3.000000}
       wallEdgeSoftness: 0.500000
-      handScale: 0.600000
+      lightFillsScreen: true
+      lightMargin: !<float> 0.000000
+      lightSoftness: !<float> 45.000000
+      lightCornerRadius: !<float> 28.000000
+      fingerWidth: 1.120000
   ScriptTypes:
     "":
       {}

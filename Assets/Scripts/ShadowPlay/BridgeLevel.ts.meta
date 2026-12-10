@@ -29,7 +29,22 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    {}
+    board: false
+    cliffHeight: false
+    debugColliders: false
+    digitHeight: false
+    enginePower: false
+    frontWeight: false
+    gapWidth: false
+    lorryLength: false
+    lorryMass: false
+    lorrySpeed: false
+    page: false
+    popUpBook: false
+    seaHeight: false
+    shadowMaterial: false
+    shadows: false
+    tyreGrip: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -39,10 +54,39 @@
   Attachments:
     []
   DefaultScriptInputs:
-    -
-      {}
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      page: !<float> 1.000000
+      gapWidth: !<float> 44.000000
+      cliffHeight: 0.500000
+      lorrySpeed: !<float> 16.000000
+      enginePower: !<float> 60000.000000
+      tyreGrip: 1.200000
+      lorryLength: !<float> 16.000000
+      lorryMass: !<float> 4.000000
+      frontWeight: 0.450000
+      seaHeight: 0.200000
+      digitHeight: !<float> 8.000000
+      debugColliders: false
   ScriptTypes:
     -
       {}
   InputLines:
-    []
+    - // @input AssignableType_1 board
+    - // @input AssignableType_2 shadows
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = always running."}'
+    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
+    - '// @input float page = 1 {"hint":"Book spread the level lives on (1 = first page)."}'
+    - '// @input float gapWidth = 44 {"hint":"Gap between the cliffs, cm on the screen."}'
+    - '// @input float cliffHeight = 0.5 {"hint":"Cliff top height above the bottom of the screen, as a fraction of the screen height."}'
+    - '// @input float lorrySpeed = 16 {"hint":"Lorry cruising speed, cm per second on the screen."}'
+    - '// @input float enginePower = 60000 {"hint":"Engine power (kg cm^2/s^3). Drive force = power / speed, so it pulls hard from standstill and less as it speeds up. Friction stays real."}'
+    - "// @input float tyreGrip = 1.2 {\"hint\":\"Tyre grip: the most drive force the wheels can put down, as a multiple of the lorry's weight.\"}"
+    - '// @input float lorryLength = 16 {"hint":"Lorry length, cm on the screen."}'
+    - '// @input float lorryMass = 4 {"hint":"Lorry mass, kg (heavier = pushed around less by the hand colliders)."}'
+    - "// @input float frontWeight = 0.45 {\"hint\":\"How far forward the lorry's centre of mass sits (engine and cab), as a fraction of half its length. 0 = balanced; higher = dives nose-first off the edge.\"}"
+    - '// @input float seaHeight = 0.2 {"hint":"Sea level above the bottom of the screen, as a fraction of the screen height (kept inside the light)."}'
+    - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'

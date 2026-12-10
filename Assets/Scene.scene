@@ -930,7 +930,6 @@
     wallMaterial: true
     wallTexture: true
     wallTint: true
-    fitWallToView: true
     wallBorder: true
     musicVolume: true
     stackTiltDeg: true
@@ -951,11 +950,11 @@
       wallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       wallTint: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.590000, w: 1.000000}
       wallIntensity: 0.700000
-      wallWidth: !<float> 110.000000
-      wallHeight: !<float> 58.000000
-      wallCenterY: !<float> 2.000000
+      wallWidth: !<float> 300.000000
+      wallHeight: !<float> 140.000000
+      wallCenterY: !<float> 0.000000
       wallSoftEdge: !<float> 8.000000
-      fitWallToView: true
+      fitWallToView: false
       wallBorder: !<float> 6.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
@@ -1530,7 +1529,7 @@
   PrefabRemaps:
     []
   Name: ShadowPlay
-  Enabled: false
+  Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}

@@ -45,8 +45,12 @@ export class HandPoseSource extends BaseScriptComponent {
   ghostHandsInEditor: boolean = true
 
   @input
-  @hint("Force Ghost Hands everywhere, including on device (debug).")
+  @hint("Debug: use Ghost Hands for untracked hands everywhere, including on device. Tracked hands always win.")
   forceGhostHands: boolean = false
+
+  @input
+  @hint("Editor only: show the Ghost Hands when the Preview starts. Press H in the Preview to show / hide them. Real tracked hands always show.")
+  ghostHandsStartVisible: boolean = false
 
   @input
   @hint("Board pinned to the book's wall: where Ghost Hands rest above the book when the mouse isn't pointing, cm.")
@@ -57,10 +61,20 @@ export class HandPoseSource extends BaseScriptComponent {
   private ghostAnchor: vec3 | null = null
   private isEditor = false
   private ghostTime = 0
+  /** Editor: Ghost Hands shown right now (H toggles). Hidden by default so they don't get in the way. */
+  private ghostShown = false
 
   onAwake(): void {
     this.hands = [IK.HandInputData.getHand("left"), IK.HandInputData.getHand("right")]
     this.isEditor = global.deviceInfoSystem.isEditor()
+    this.ghostShown = this.ghostHandsStartVisible
+    if (this.isEditor && this.ghostHandsInEditor) {
+      this.createEvent("KeyPressEvent").bind((e: KeyPressEvent) => {
+        if (e.key !== Keys.H) return
+        this.ghostShown = !this.ghostShown
+        print("[HandPoseSource] Ghost Hands " + (this.ghostShown ? "shown" : "hidden") + " (press H to toggle)")
+      })
+    }
     this.camera = WorldCameraFinderProvider.getInstance()
     this.createEvent("UpdateEvent").bind(() => {
       this.ghostTime += getDeltaTime()
@@ -98,8 +112,11 @@ export class HandPoseSource extends BaseScriptComponent {
 
   /** True when this hand's shadow comes from the Ghost Hands stand-in. */
   isGhost(handIndex: number): boolean {
+    // A really tracked hand always casts its own shadow: never hidden, never replaced by a Ghost Hand
+    // (the H toggle and Force Ghost Hands only affect untracked hands).
+    if (this.hands[handIndex].isTracked()) return false
     if (this.forceGhostHands) return true
-    return this.isEditor && this.ghostHandsInEditor && !this.hands[handIndex].isTracked()
+    return this.isEditor && this.ghostHandsInEditor && this.ghostShown
   }
 
   /**

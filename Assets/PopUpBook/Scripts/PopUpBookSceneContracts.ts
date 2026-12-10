@@ -33,15 +33,23 @@ export const CARD_H_CM = 10
 export const LEAF_COUNT = 6
 export const SPREAD_COUNT = 7
 
+/**
+ * Distance from the eyes to the shadow screen (wall), cm. Everything on the screen scales with it
+ * (baseline height, shadow magnification), so moving the screen back keeps the shadows' look in view.
+ * The original layout was designed at 160 cm.
+ */
+export const SCREEN_DISTANCE_CM = 220
+const SCREEN_SCALE = SCREEN_DISTANCE_CM / 160
+
 /** World-space layout (cm), from the frozen plan. TODO: verify with live preview. */
 export const LAYOUT = {
   tableCenter: new vec3(0, -33.5, -60),
   tableSize: new vec3(90, 3, 60),
   bookPosition: new vec3(0, -32, -60),
-  wallZ: -160,
-  wallSize: new vec2(160, 100),
-  bandZ: -159,
-  shadowBottomY: -18,
+  wallZ: -SCREEN_DISTANCE_CM,
+  wallSize: new vec2(160 * SCREEN_SCALE, 100 * SCREEN_SCALE),
+  bandZ: -SCREEN_DISTANCE_CM + 1,
+  shadowBottomY: -18 * SCREEN_SCALE,
   zoomPosition: new vec3(0, -15, -35),
   zoomSize: new vec2(24, 20)
 }
@@ -49,7 +57,7 @@ export const LAYOUT = {
 /** Shadow projection: shadow = pop-up * 1.15 (spec) * magnification onto the wall. */
 export const SHADOW = {
   factor: 1.15,
-  magnify: 1.9
+  magnify: 1.9 * SCREEN_SCALE
 }
 
 /** Closed-book pose: the closed book stands tilted up toward the viewer by this many degrees. */

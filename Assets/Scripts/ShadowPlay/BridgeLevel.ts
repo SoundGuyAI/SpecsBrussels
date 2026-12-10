@@ -464,7 +464,8 @@ export class BridgeLevel extends BaseScriptComponent {
     // Countdown: small shadow digit at the top middle.
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      this.digit(d, 0, hh - 6 - this.digitHeight, this.digitHeight)
+      // Below the light's soft top edge, in the lit part of the screen.
+      this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
     }
     replaceMesh(this.builder, this.verts, this.idx)
   }
@@ -542,8 +543,8 @@ export class BridgeLevel extends BaseScriptComponent {
         const x = x0 + stroke[i][0] * h
         const y = y0 + stroke[i][1] * h
         // Round joins and caps, so curves and corners have no steps.
-        this.disc(x, y, t * 0.5, 0)
-        if (i > 0) this.line(x0 + stroke[i - 1][0] * h, y0 + stroke[i - 1][1] * h, x, y, t, 0)
+        this.disc(x, y, t * 0.5, 0.5)
+        if (i > 0) this.line(x0 + stroke[i - 1][0] * h, y0 + stroke[i - 1][1] * h, x, y, t, 0.5)
       }
     }
   }

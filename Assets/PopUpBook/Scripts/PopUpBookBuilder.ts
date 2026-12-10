@@ -12,6 +12,7 @@ import {boxMesh, gridQuad, toRenderMesh} from "./PopUpBookMeshBuilder"
 import {PopUpBookPage} from "./PopUpBookPage"
 import {PopUpBookPopUpCard} from "./PopUpBookPopUpCard"
 import {PopUpBookShadowQuad} from "./PopUpBookShadowQuad"
+import {makeEspressoWallTexture} from "./PopUpBookWallGradient"
 
 export interface BuildOptions {
   material: Material
@@ -79,7 +80,9 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
   const poolH = w.height
   const soft = Math.max(0.001, w.softEdge)
   const wallMat = (w.material || flatMat).clone()
+  // Default wall look = the Espresso two-layer gradient; your own wallTexture / wallMaterial overrides it.
   if (w.texture) wallMat.mainPass.baseTex = w.texture
+  else if (!w.material) wallMat.mainPass.baseTex = makeEspressoWallTexture(poolW / poolH)
   wallMat.mainPass.baseColor = new vec4(1, 1, 1, 1)
   // Draw the wall light over the real room regardless of room depth, always behind the book (order 4 < 10).
   wallMat.mainPass.depthTest = false

@@ -63,11 +63,11 @@ export class PopUpBookMain extends BaseScriptComponent {
   @input
   @widget(new ColorWidget())
   @hint("Wall light colour.")
-  wallTint: vec4 = new vec4(1, 0.82, 0.59, 1)
+  wallTint: vec4 = new vec4(1, 1, 1, 1)
 
   @input
   @hint("Wall brightness / opacity, 0 = invisible, 1 = full.")
-  wallIntensity: number = 0.7
+  wallIntensity: number = 1
 
   @input
   @hint("Wall panel width in cm.")

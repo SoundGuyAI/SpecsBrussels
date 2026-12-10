@@ -73,8 +73,15 @@ export class PopUpBookMain extends BaseScriptComponent {
       print("[PopUpBook] baseMaterial is not wired; nothing will be built")
       return
     }
+    // Runtime-safe default texture: an unbound baseTex renders the pink/black missing-texture checker.
+    const mat = this.baseMaterial.clone()
+    const white = ProceduralTextureProvider.create(2, 2, Colorspace.RGBA)
+    const px = new Uint8Array(2 * 2 * 4)
+    px.fill(255)
+    ;(white.control as ProceduralTextureProvider).setPixels(0, 0, 2, 2, px)
+    mat.mainPass.baseTex = white
     const b = buildPopUpBook(this.getSceneObject(), {
-      material: this.baseMaterial,
+      material: mat,
       textures: {
         title: this.titleTexture || null,
         portal: this.portalTexture || null,

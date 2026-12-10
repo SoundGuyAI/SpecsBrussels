@@ -883,6 +883,22 @@
     []
   Components:
     []
+- !<ScriptComponent/4465e8ba-5775-4a44-a651-2e5826a79044>
+  PrefabRemaps:
+    []
+  Name: BridgeLevel
+  Enabled: true
+  ScriptAsset: !<reference> e0176318-19a1-49f5-aae0-6a5476982694
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/46b79537-a269-46f1-9483-500d7a4170d6>
   PrefabRemaps:
     []
@@ -930,7 +946,7 @@
     wallMaterial: true
     wallTexture: true
     wallTint: true
-    wallBorder: true
+    fitWallToView: true
     musicVolume: true
     stackTiltDeg: true
     defaultLeanDeg: true
@@ -954,8 +970,8 @@
       wallHeight: !<float> 140.000000
       wallCenterY: !<float> 0.000000
       wallSoftEdge: !<float> 8.000000
-      fitWallToView: false
-      wallBorder: !<float> 6.000000
+      fitWallToView: true
+      wallBorder: !<float> 0.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000
@@ -1816,6 +1832,7 @@
     - !<own> 5b957063-366a-401c-96fd-cbafe415bee2
     - !<own> cc926c4a-45f0-4140-b85c-013f76d512d3
     - !<own> 00e180c5-2601-48eb-a561-be60b5fa2f99
+    - !<own> 4465e8ba-5775-4a44-a651-2e5826a79044
 - !<SceneObject/a7da4af4-3d84-4acd-a31e-920a56b4c5c8>
   PrefabRemaps:
     []
@@ -2139,7 +2156,6 @@
   ScriptInputsDefault:
     lampColor: true
     intensity: true
-    shadowStrength: true
     edgeFade: true
   ScriptTypesDefault:
     {}
@@ -2152,7 +2168,7 @@
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       lampColor: !<Vec3> {x: 1.000000, y: 0.820000, z: 0.580000}
       intensity: 0.750000
-      shadowStrength: 0.920000
+      shadowStrength: !<float> 1.000000
       edgeFade: 2.500000
   ScriptTypes:
     "":

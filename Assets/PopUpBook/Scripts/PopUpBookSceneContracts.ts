@@ -54,10 +54,15 @@ export const LAYOUT = {
   zoomSize: new vec2(24, 20)
 }
 
-/** Shadow projection: shadow = pop-up * 1.15 (spec) * magnification onto the wall. */
+/**
+ * Shadow projection: shadow = object * 1.15 (spec) * magnification onto the wall.
+ * Shared by the pop-up shadows AND the Shadow Play hand shadows, so both are cast by the same light at the
+ * same scale. The last factor (0.6) sets the overall shadow size: hand shadows at a natural size, and
+ * pop-ups scaled identically.
+ */
 export const SHADOW = {
   factor: 1.15,
-  magnify: 1.9 * SCREEN_SCALE
+  magnify: 1.9 * SCREEN_SCALE * 0.6
 }
 
 /** Closed-book pose: the closed book stands tilted up toward the viewer by this many degrees. */

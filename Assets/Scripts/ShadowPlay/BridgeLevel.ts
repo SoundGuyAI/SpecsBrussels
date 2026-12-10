@@ -1,0 +1,512 @@
+/**
+ * BridgeLevel: test build of GDD Level 1 "Bridge" on the Shadow Play screen.
+ *
+ * Everything is drawn as shadow (black, Min blending, like the hand shadows): two cliffs with a gap,
+ * a rough sea, an exit flag, a lorry, and a small 3-2-1 countdown at the top middle.
+ * When the book opens on `page` (default the first page), the scene shows, counts down from three,
+ * and the lorry drives right.
+ *
+ * Physics (Lens Studio rigid bodies, real gravity, in board cm on the screen plane):
+ *  - Lorry: a dynamic body (a capsule under the chassis acts like the wheels). Its engine pushes the
+ *    velocity toward cruising speed only while the wheels touch something; in the air it just flies.
+ *  - Cliffs: static box colliders.
+ *  - Hands: one kinematic capsule per finger bone and palm edge, following the projected hand shadows
+ *    with the shadow's own radius, so what you see is what is solid (GDD 4.2).
+ *  - Everything is kept on the screen plane each frame (no z motion, rotation about z only).
+ * Win: the lorry reaches the flag. Fail: it falls into the sea. Either way it resets and counts down.
+ */
+import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
+import {FINGER_STARTS, PALM_LOOP} from "./HandPoseSource"
+import {ShadowBoard} from "./ShadowBoard"
+import {ShadowRenderer} from "./ShadowRenderer"
+import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
+
+type State = "hidden" | "countdown" | "driving" | "won" | "fell"
+
+/** 7-segment layout: [x, y, horizontal] for segments a..g in a 1 x 2 cell (origin bottom-left). */
+const SEGMENTS: number[][] = [
+  [0.5, 2, 1], [1, 1.5, 0], [1, 0.5, 0], [0.5, 0, 1], [0, 0.5, 0], [0, 1.5, 0], [0.5, 1, 1]
+]
+const DIGITS: {[d: number]: string} = {3: "abcdg", 2: "abdeg", 1: "bc"}
+
+interface BoneCollider {
+  hand: number
+  a: number
+  b: number
+  tr: Transform
+  shape: CapsuleShape
+  body: BodyComponent
+}
+
+@component
+export class BridgeLevel extends BaseScriptComponent {
+  @input board: ShadowBoard
+  @input shadows: ShadowRenderer
+
+  @input
+  @allowUndefined
+  @hint("The pop-up book. The level only runs while the book is open on Page. Empty = always running.")
+  popUpBook: PopUpBookMain
+
+  @input
+  @hint("Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast).")
+  shadowMaterial: Material
+
+  @input
+  @hint("Book spread the level lives on (1 = first page).")
+  page: number = 1
+
+  @input
+  @hint("Gap between the cliffs, cm on the screen.")
+  gapWidth: number = 44
+
+  @input
+  @hint("Cliff top height above the bottom of the screen, as a fraction of the screen height.")
+  cliffHeight: number = 0.24
+
+  @input
+  @hint("Lorry cruising speed, cm per second on the screen.")
+  lorrySpeed: number = 16
+
+  @input
+  @hint("Lorry engine: how quickly it gets up to speed, cm/s per second (only with wheels on the ground).")
+  lorryAcceleration: number = 30
+
+  @input
+  @hint("Lorry length, cm on the screen.")
+  lorryLength: number = 16
+
+  @input
+  @hint("Lorry mass, kg (heavier = pushed around less by the hand colliders).")
+  lorryMass: number = 4
+
+  @input
+  @hint("Countdown digit height, cm on the screen.")
+  digitHeight: number = 8
+
+  @input
+  @hint("Show the physics colliders (debug).")
+  debugColliders: boolean = false
+
+  private builder: MeshBuilder
+  private visual: RenderMeshVisual
+  private physicsRoot: SceneObject
+  private lorryTr: Transform
+  private lorry: BodyComponent
+  private lorryRadius = 2.5
+  private leftCliff: ColliderComponent
+  private rightCliff: ColliderComponent
+  private cliffKey = ""
+  private bones: BoneCollider[] = []
+  private verts: number[] = []
+  private idx: number[] = []
+  private state: State = "hidden"
+  private timer = 0
+  private time = 0
+  private groundedAt = -1
+
+  onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => this.setup())
+  }
+
+  private setup(): void {
+    const boardObj = this.board.getSceneObject()
+    const obj = global.scene.createSceneObject("BridgeLevel")
+    obj.setParent(boardObj)
+    obj.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
+    this.builder = createFlatBuilder()
+    const visual = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    visual.mesh = this.builder.getMesh()
+    if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
+    // Same layer as the hand shadows (Min blending: order between them doesn't matter).
+    visual.setRenderOrder(this.board.isPinned ? 7 : 2)
+    visual.enabled = false
+    this.visual = visual
+
+    // Physics lives in board space (x right, y up, the screen plane at z = 0).
+    this.physicsRoot = global.scene.createSceneObject("BridgePhysics")
+    this.physicsRoot.setParent(boardObj)
+    this.physicsRoot.enabled = false
+
+    this.leftCliff = this.makeStatic("LeftCliff")
+    this.rightCliff = this.makeStatic("RightCliff")
+    this.makeLorry()
+    this.makeHandColliders()
+
+    this.createEvent("UpdateEvent").bind(() => this.tick())
+  }
+
+  private makeStatic(name: string): ColliderComponent {
+    const o = global.scene.createSceneObject(name)
+    o.setParent(this.physicsRoot)
+    const col = o.createComponent("Physics.ColliderComponent") as ColliderComponent
+    col.fitVisual = false
+    col.shape = Shape.createBoxShape()
+    col.debugDrawEnabled = this.debugColliders
+    return col
+  }
+
+  private makeLorry(): void {
+    const o = global.scene.createSceneObject("Lorry")
+    o.setParent(this.physicsRoot)
+    this.lorryTr = o.getTransform()
+    const body = o.createComponent("Physics.BodyComponent") as BodyComponent
+    body.fitVisual = false
+    // A capsule along the chassis: rolls over bumps and joints like wheels, tips when unsupported.
+    this.lorryRadius = this.lorryLength * 0.16
+    const shape = Shape.createCapsuleShape()
+    shape.axis = Axis.X
+    shape.radius = this.lorryRadius
+    shape.length = Math.max(0.1, this.lorryLength - 2 * this.lorryRadius)
+    body.shape = shape
+    body.mass = this.lorryMass
+    body.damping = 0.05
+    body.angularDamping = 0.6
+    body.dynamic = false
+    body.debugDrawEnabled = this.debugColliders
+    body.onCollisionEnter.add(() => (this.groundedAt = this.time))
+    body.onCollisionStay.add(() => (this.groundedAt = this.time))
+    this.lorry = body
+  }
+
+  private makeHandColliders(): void {
+    const pairs: number[][] = []
+    for (const s of FINGER_STARTS) {
+      const chain = [0, s, s + 1, s + 2, s + 3, s + 4]
+      for (let i = 0; i < chain.length - 1; i++) pairs.push([chain[i], chain[i + 1]])
+    }
+    for (let i = 0; i < PALM_LOOP.length; i++) pairs.push([PALM_LOOP[i], PALM_LOOP[(i + 1) % PALM_LOOP.length]])
+    for (let hand = 0; hand < 2; hand++) {
+      for (const [a, b] of pairs) {
+        const o = global.scene.createSceneObject("HandBone" + hand + "_" + a + "_" + b)
+        o.setParent(this.physicsRoot)
+        const body = o.createComponent("Physics.BodyComponent") as BodyComponent
+        body.fitVisual = false
+        body.dynamic = false // kinematic: moved by the hand, pushes the lorry
+        const shape = Shape.createCapsuleShape()
+        shape.axis = Axis.X
+        shape.radius = 1
+        shape.length = 1
+        body.shape = shape
+        body.debugDrawEnabled = this.debugColliders
+        this.bones.push({hand, a, b, tr: o.getTransform(), shape, body})
+      }
+    }
+  }
+
+  // ---------- layout (board cm) ----------
+
+  private get halfW(): number {
+    return this.board.width * 0.5
+  }
+  private get halfH(): number {
+    return this.board.height * 0.5
+  }
+  private get cliffTop(): number {
+    return -this.halfH + this.board.height * this.cliffHeight
+  }
+  private get startX(): number {
+    return -this.halfW + 6 + this.lorryLength * 0.5
+  }
+  private get exitX(): number {
+    return this.halfW - 12
+  }
+
+  /** Sizes the cliff boxes to the current screen (it is only known once the board has pinned). */
+  private layoutCliffs(): void {
+    const key = this.board.width.toFixed(1) + "x" + this.board.height.toFixed(1) + "/" + this.gapWidth
+    if (key === this.cliffKey) return
+    this.cliffKey = key
+    const hw = this.halfW
+    const g = this.gapWidth * 0.5
+    const bottom = -this.halfH - 30
+    const top = this.cliffTop
+    const w = hw + 10 - g
+    for (const [col, sign] of [[this.leftCliff, -1], [this.rightCliff, 1]] as [ColliderComponent, number][]) {
+      const box = Shape.createBoxShape()
+      box.size = new vec3(w, top - bottom, 20)
+      col.shape = box
+      col.getSceneObject().getTransform().setLocalPosition(new vec3(sign * (g + w / 2), (top + bottom) / 2, 0))
+    }
+  }
+
+  // ---------- game loop ----------
+
+  private isActive(): boolean {
+    if (!this.board || !this.shadows) return false
+    if (!this.popUpBook) return true
+    return this.popUpBook.getSpreadIndex() === this.page
+  }
+
+  private parkLorry(): void {
+    this.lorry.dynamic = false
+    this.lorryTr.setLocalPosition(new vec3(this.startX, this.cliffTop + this.lorryRadius + 0.05, 0))
+    this.lorryTr.setLocalRotation(quat.quatIdentity())
+    this.lorry.clearMotion()
+  }
+
+  private startCountdown(): void {
+    this.parkLorry()
+    this.state = "countdown"
+    this.timer = 3
+  }
+
+  private tick(): void {
+    const dt = Math.min(0.05, getDeltaTime())
+    this.time += dt
+    if (!this.isActive()) {
+      if (this.state !== "hidden") {
+        this.state = "hidden"
+        this.visual.enabled = false
+        this.physicsRoot.enabled = false
+      }
+      return
+    }
+    if (this.state === "hidden") {
+      this.layoutCliffs()
+      this.visual.enabled = true
+      this.physicsRoot.enabled = true
+      print("[BridgeLevel] Bridge: 3, 2, 1...")
+      this.startCountdown()
+    }
+    this.layoutCliffs()
+    this.updateHandColliders()
+
+    switch (this.state) {
+      case "countdown":
+        this.timer -= dt
+        if (this.timer <= 0) {
+          this.state = "driving"
+          this.lorry.dynamic = true
+          this.groundedAt = this.time
+          print("[BridgeLevel] Go!")
+        }
+        break
+      case "driving":
+        this.drive(dt)
+        break
+      case "won":
+        this.brake(dt)
+        this.timer -= dt
+        if (this.timer <= 0) this.startCountdown()
+        break
+      case "fell":
+        this.timer -= dt
+        if (this.timer <= 0) this.startCountdown()
+        break
+    }
+    if (this.lorry.dynamic) this.keepOnPlane()
+    this.draw()
+  }
+
+  private get grounded(): boolean {
+    return this.time - this.groundedAt < 0.12
+  }
+
+  private drive(dt: number): void {
+    const v = this.lorry.velocity
+    let vx = v.x
+    if (this.grounded) {
+      // Engine and brakes act through the wheels: only with ground contact.
+      const dv = this.lorrySpeed - vx
+      const step = this.lorryAcceleration * dt
+      vx += Math.max(-step, Math.min(step, dv))
+    }
+    this.lorry.velocity = new vec3(vx, v.y, 0)
+
+    const p = this.lorryTr.getLocalPosition()
+    if (p.x >= this.exitX && p.y >= this.cliffTop - 1) {
+      this.state = "won"
+      this.timer = 2.2
+      print("[BridgeLevel] The lorry made it across!")
+    } else if (p.y < -this.halfH - 6) {
+      this.state = "fell"
+      this.timer = 1.4
+      print("[BridgeLevel] Splash! The lorry fell into the sea.")
+    }
+  }
+
+  private brake(dt: number): void {
+    if (!this.grounded) return
+    const v = this.lorry.velocity
+    const step = this.lorryAcceleration * 2 * dt
+    const vx = Math.abs(v.x) <= step ? 0 : v.x - Math.sign(v.x) * step
+    this.lorry.velocity = new vec3(vx, v.y, 0)
+  }
+
+  /** 2D on the screen: no motion out of the plane, rotation about the screen normal only. */
+  private keepOnPlane(): void {
+    const v = this.lorry.velocity
+    if (v.z !== 0) this.lorry.velocity = new vec3(v.x, v.y, 0)
+    const w = this.lorry.angularVelocity
+    if (w.x !== 0 || w.y !== 0) this.lorry.angularVelocity = new vec3(0, 0, w.z)
+    const p = this.lorryTr.getLocalPosition()
+    if (Math.abs(p.z) > 0.05) this.lorryTr.setLocalPosition(new vec3(p.x, p.y, 0))
+    const e = this.lorryTr.getLocalRotation().toEulerAngles()
+    if (Math.abs(e.x) > 0.01 || Math.abs(e.y) > 0.01) {
+      this.lorryTr.setLocalRotation(quat.angleAxis(this.lorryAngle(), vec3.forward()))
+    }
+  }
+
+  /** Lorry rotation about the screen normal, radians (from its forward axis). */
+  private lorryAngle(): number {
+    const r = this.lorryTr.getLocalRotation().multiplyVec3(vec3.right())
+    return Math.atan2(r.y, r.x)
+  }
+
+  /** Moves the kinematic bone capsules onto the projected hand shadows. */
+  private updateHandColliders(): void {
+    for (const bone of this.bones) {
+      const shown = this.shadows.isHandShown(bone.hand)
+      if (bone.body.enabled !== shown) bone.body.enabled = shown
+      if (!shown) continue
+      const a = this.shadows.getShadowJoint(bone.hand, bone.a)
+      const b = this.shadows.getShadowJoint(bone.hand, bone.b)
+      const dx = b[0] - a[0]
+      const dy = b[1] - a[1]
+      const len = Math.sqrt(dx * dx + dy * dy)
+      const r = Math.max(0.3, Math.min(a[2], b[2]))
+      // Reassign the shape only when its size really changes (cheap otherwise).
+      if (Math.abs(bone.shape.length - len) > 0.15 || Math.abs(bone.shape.radius - r) > 0.1) {
+        bone.shape.length = Math.max(0.01, len)
+        bone.shape.radius = r
+        bone.body.shape = bone.shape
+      }
+      bone.tr.setLocalPosition(new vec3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0))
+      bone.tr.setLocalRotation(quat.angleAxis(Math.atan2(dy, dx), vec3.forward()))
+    }
+  }
+
+  // ---------- drawing (all shadow-black) ----------
+
+  private draw(): void {
+    this.verts.length = 0
+    this.idx.length = 0
+    const hw = this.halfW
+    const hh = this.halfH
+    const top = this.cliffTop
+    const g = this.gapWidth * 0.5
+    const bottom = -hh - 2
+
+    // Cliffs, with a ragged rock face on the gap side.
+    this.poly([[-hw - 2, bottom], [-g - 3, bottom], [-g - 1, top - 14], [-g + 0.6, top - 7], [-g, top], [-hw - 2, top]], 0)
+    this.poly([[g + 3, bottom], [hw + 2, bottom], [hw + 2, top], [g, top], [g - 0.6, top - 7], [g + 1, top - 14]], 0)
+
+    // Exit flag on the right cliff.
+    const fx = this.exitX + 4
+    this.rect(fx - 0.4, top, fx + 0.4, top + 14, 0)
+    const wave = Math.sin(this.time * 4) * 0.8
+    this.poly([[fx + 0.4, top + 14], [fx + 7, top + 11.5 + wave], [fx + 0.4, top + 9]], 0)
+
+    // Sea: three layered waves sliding at different speeds (lighter shades = further back).
+    const shades = [0.62, 0.45, 0.25]
+    for (let l = 0; l < 3; l++) {
+      const base = bottom + 4 + l * 3.2
+      const speed = [0.9, -1.3, 1.7][l]
+      const pts: number[][] = []
+      const n = 24
+      for (let i = 0; i <= n; i++) {
+        const x = -g - 4 + ((2 * g + 8) * i) / n
+        pts.push([x, base + 1.6 * Math.sin(x * 0.35 + this.time * speed + l * 1.7)])
+      }
+      this.strip(pts, bottom, shades[l])
+    }
+
+    this.drawLorry()
+
+    // Countdown: small shadow digit at the top middle.
+    if (this.state === "countdown") {
+      const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
+      this.digit(d, 0, hh - 6 - this.digitHeight, this.digitHeight)
+    }
+    replaceMesh(this.builder, this.verts, this.idx)
+  }
+
+  private drawLorry(): void {
+    const L = this.lorryLength
+    const p = this.lorryTr.getLocalPosition()
+    const ang = this.lorryAngle()
+    const c = Math.cos(ang)
+    const s = Math.sin(ang)
+    const wr = L * 0.11
+    const g0 = -this.lorryRadius // ground line under the wheels, in the body frame
+    const xf = (px: number, py: number): number[] => [p.x + px * c - (py + g0) * s, p.y + px * s + (py + g0) * c]
+    const box = (x0: number, y0: number, x1: number, y1: number): void => {
+      this.poly([xf(x0, y0), xf(x1, y0), xf(x1, y1), xf(x0, y1)], 0)
+    }
+    box(-L * 0.5, wr * 1.1, L * 0.18, wr * 1.1 + L * 0.36) // cargo box
+    box(L * 0.2, wr * 1.1, L * 0.46, wr * 1.1 + L * 0.26) // cab
+    this.poly([xf(L * 0.2, wr * 1.1 + L * 0.26), xf(L * 0.4, wr * 1.1 + L * 0.26), xf(L * 0.2, wr * 1.1 + L * 0.33)], 0)
+    box(-L * 0.5, wr * 0.9, L * 0.5, wr * 1.4) // chassis
+    for (const wx of [-L * 0.3, L * 0.3]) {
+      const q = xf(wx, wr)
+      this.disc(q[0], q[1], wr, 0)
+    }
+  }
+
+  private digit(d: number, cx: number, y0: number, h: number): void {
+    const cell = h / 2
+    const w = cell
+    const t = h * 0.13
+    const x0 = cx - w / 2
+    for (const ch of DIGITS[d]) {
+      const [sx, sy, horiz] = SEGMENTS["abcdefg".indexOf(ch)]
+      const px = x0 + sx * w
+      const py = y0 + sy * cell
+      if (horiz) this.rect(px - w / 2 + t * 0.3, py - t / 2, px + w / 2 - t * 0.3, py + t / 2, 0)
+      else this.rect(px - t / 2, py - cell / 2 + t * 0.3, px + t / 2, py + cell / 2 - t * 0.3, 0)
+    }
+  }
+
+  // ---------- mesh helpers ----------
+
+  private vertex(x: number, y: number, shade: number): number {
+    const i = this.verts.length / FLOATS_PER_VERTEX
+    pushVertex(this.verts, x, y, 0, 0, 0, shade, shade, shade, 1)
+    return i
+  }
+
+  /** Polygon as a fan from its first point (points in order). */
+  private poly(pts: number[][], shade: number): void {
+    const first = this.vertex(pts[0][0], pts[0][1], shade)
+    let prev = this.vertex(pts[1][0], pts[1][1], shade)
+    for (let i = 2; i < pts.length; i++) {
+      const cur = this.vertex(pts[i][0], pts[i][1], shade)
+      this.tri(first, prev, cur)
+      prev = cur
+    }
+  }
+
+  private rect(x0: number, y0: number, x1: number, y1: number, shade: number): void {
+    this.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], shade)
+  }
+
+  private disc(cx: number, cy: number, r: number, shade: number): void {
+    const pts: number[][] = []
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
+    }
+    this.poly(pts, shade)
+  }
+
+  /** Filled area between a curve (left to right) and a flat bottom. */
+  private strip(pts: number[][], bottom: number, shade: number): void {
+    for (let i = 0; i < pts.length - 1; i++) {
+      this.poly([[pts[i][0], bottom], [pts[i + 1][0], bottom], pts[i + 1], pts[i]], shade)
+    }
+  }
+
+  /** Adds a triangle, wound counter-clockwise seen from +Z (front of the board). */
+  private tri(a: number, b: number, c: number): void {
+    const ax = this.verts[a * FLOATS_PER_VERTEX]
+    const ay = this.verts[a * FLOATS_PER_VERTEX + 1]
+    const bx = this.verts[b * FLOATS_PER_VERTEX]
+    const by = this.verts[b * FLOATS_PER_VERTEX + 1]
+    const cx = this.verts[c * FLOATS_PER_VERTEX]
+    const cy = this.verts[c * FLOATS_PER_VERTEX + 1]
+    const cross = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    if (cross >= 0) this.idx.push(a, b, c)
+    else this.idx.push(a, c, b)
+  }
+}

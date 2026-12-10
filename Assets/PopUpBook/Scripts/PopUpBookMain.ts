@@ -202,6 +202,11 @@ export class PopUpBookMain extends BaseScriptComponent {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
   }
 
+  /** Index of the open spread (0 = closed cover, 1 = first page). Used by Shadow Play levels. */
+  getSpreadIndex(): number {
+    return this.pose ? this.pose.getSpreadIndex() : 0
+  }
+
   private onStart(): void {
     if (!this.built) return
     this.turn.onTurnStart.add(() => {

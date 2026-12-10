@@ -103,8 +103,8 @@ export class PopUpBookMain extends BaseScriptComponent {
   wallBorder: number = 6
 
   @input
-  @hint("Fit To View: width / height of the screen (1.78 = 16:9 widescreen). Keeps the full frame width and trims the height, centred. 0 = use the whole frame height.")
-  wallAspect: number = 1.78
+  @hint("Fit To View: width / height of the screen (1.4 = wide screen, 1.78 = 16:9). Keeps the full frame width and trims the height, centred. 0 = use the whole frame height.")
+  wallAspect: number = 1.4
 
   @input
   @hint("Music volume.")

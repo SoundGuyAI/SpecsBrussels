@@ -108,3 +108,4 @@ export class ShadowBoard extends BaseScriptComponent {
     return new vec2(Math.max(-hw, Math.min(hw, x)), Math.max(-hh, Math.min(hh, y)))
   }
 }
+

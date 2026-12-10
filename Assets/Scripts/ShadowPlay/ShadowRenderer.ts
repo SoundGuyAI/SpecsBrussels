@@ -562,3 +562,4 @@ export class ShadowRenderer extends BaseScriptComponent {
     return [this.pxs[hand][j], this.pys[hand][j], this.pus[hand][j], this.pas[hand][j]]
   }
 }
+

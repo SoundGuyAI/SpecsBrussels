@@ -23,11 +23,25 @@ import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
 type State = "hidden" | "countdown" | "driving" | "won" | "fell"
 
-/** 7-segment layout: [x, y, horizontal] for segments a..g in a 1 x 2 cell (origin bottom-left). */
-const SEGMENTS: number[][] = [
-  [0.5, 2, 1], [1, 1.5, 0], [1, 0.5, 0], [0.5, 0, 1], [0, 0.5, 0], [0, 1.5, 0], [0.5, 1, 1]
-]
-const DIGITS: {[d: number]: string} = {3: "abcdg", 2: "abdeg", 1: "bc"}
+/** Points along a circular arc, angles in degrees (y up), in digit units (1 = digit height). */
+function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
+  const pts: number[][] = []
+  for (let i = 0; i <= n; i++) {
+    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
+  }
+  return pts
+}
+
+/**
+ * Smooth countdown numerals: each is a list of strokes (polylines) in digit units, origin at the
+ * bottom-left, height 1, width about 0.6. Drawn as round-capped lines, like a clean sans-serif.
+ */
+const GLYPHS: {[d: number]: number[][][]} = {
+  1: [[[0.14, 0.8], [0.36, 1.0], [0.36, 0.0]]],
+  2: [arc(0.3, 0.73, 0.23, 165, -35).concat([[0.06, 0.0], [0.56, 0.0]])],
+  3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))]
+}
 
 interface BoneCollider {
   hand: number
@@ -83,6 +97,10 @@ export class BridgeLevel extends BaseScriptComponent {
   @input
   @hint("Lorry mass, kg (heavier = pushed around less by the hand colliders).")
   lorryMass: number = 4
+
+  @input
+  @hint("How far forward the lorry's centre of mass sits (engine and cab), as a fraction of half its length. 0 = balanced; higher = dives nose-first off the edge.")
+  frontWeight: number = 0.45
 
   @input
   @hint("Sea level above the bottom of the screen, as a fraction of the screen height (kept inside the light).")
@@ -316,6 +334,14 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private drive(dt: number): void {
+    // Front-heavy: the physics body's centre of mass is its middle, so add the turning effect of the
+    // weight sitting forward of it (weight x offset, x cos(tilt)). On the ground the road pushes back;
+    // once the front is over the edge, the nose drops first.
+    if (this.frontWeight > 0) {
+      const offset = this.frontWeight * this.lorryLength * 0.5
+      const torque = this.lorryMass * 980 * offset * Math.cos(this.lorryAngle())
+      this.lorry.addTorque(new vec3(0, 0, -torque), Physics.ForceMode.Force)
+    }
     if (this.grounded) {
       // Constant engine power through the wheels (only with ground contact): F = P / v, limited by tyre
       // grip, and a governor cuts the power at cruising speed. Friction, gravity and momentum are all
@@ -471,9 +497,9 @@ export class BridgeLevel extends BaseScriptComponent {
     const skyLow = this.cliffTop + 14
     const skyHigh = this.halfH - 22
     const gulls = [
-      {speed: 7, height: 0.75, phase: 0.0, size: 4.8, flap: 5.5},
-      {speed: 5, height: 0.45, phase: 0.37, size: 3.9, flap: 6.5},
-      {speed: 9, height: 0.9, phase: 0.71, size: 3.3, flap: 7.5}
+      {speed: 7, height: 0.75, phase: 0.0, size: 2.6, flap: 5.5},
+      {speed: 5, height: 0.45, phase: 0.37, size: 2.1, flap: 6.5},
+      {speed: 9, height: 0.9, phase: 0.71, size: 1.8, flap: 7.5}
     ]
     const span = this.board.width + 40
     for (const gull of gulls) {
@@ -486,11 +512,11 @@ export class BridgeLevel extends BaseScriptComponent {
       const s = gull.size
       const tipY = y + s * (0.45 + 0.55 * beat)
       const elbowY = y + s * (0.35 - 0.25 * beat)
-      const t = Math.max(0.35, s * 0.16)
+      const t = Math.max(0.25, s * 0.14)
       // "M" silhouette: body - elbow - tip on each side.
       for (const side of [-1, 1]) {
-        this.line(x, y, x + side * s * 0.5, elbowY, t, 0.3)
-        this.line(x + side * s * 0.5, elbowY, x + side * s * 1.05, tipY, t * 0.8, 0.3)
+        this.line(x, y, x + side * s * 0.5, elbowY, t, 0.7)
+        this.line(x + side * s * 0.5, elbowY, x + side * s * 1.05, tipY, t * 0.8, 0.7)
       }
     }
   }
@@ -505,19 +531,23 @@ export class BridgeLevel extends BaseScriptComponent {
     this.poly([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], shade)
   }
 
+  /** A smooth numeral of height h, centred on cx, bottom at y0. */
   private digit(d: number, cx: number, y0: number, h: number): void {
-    const cell = h / 2
-    const w = cell
-    const t = h * 0.13
-    const x0 = cx - w / 2
-    for (const ch of DIGITS[d]) {
-      const [sx, sy, horiz] = SEGMENTS["abcdefg".indexOf(ch)]
-      const px = x0 + sx * w
-      const py = y0 + sy * cell
-      if (horiz) this.rect(px - w / 2 + t * 0.3, py - t / 2, px + w / 2 - t * 0.3, py + t / 2, 0)
-      else this.rect(px - t / 2, py - cell / 2 + t * 0.3, px + t / 2, py + cell / 2 - t * 0.3, 0)
+    const strokes = GLYPHS[d]
+    if (!strokes) return
+    const t = h * 0.12
+    const x0 = cx - 0.3 * h
+    for (const stroke of strokes) {
+      for (let i = 0; i < stroke.length; i++) {
+        const x = x0 + stroke[i][0] * h
+        const y = y0 + stroke[i][1] * h
+        // Round joins and caps, so curves and corners have no steps.
+        this.disc(x, y, t * 0.5, 0)
+        if (i > 0) this.line(x0 + stroke[i - 1][0] * h, y0 + stroke[i - 1][1] * h, x, y, t, 0)
+      }
     }
   }
+
 
   // ---------- mesh helpers ----------
 

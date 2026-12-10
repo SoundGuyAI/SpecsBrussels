@@ -31,8 +31,10 @@ import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 
 const RING = 24 // segments per joint disc (high enough that magnified discs stay round)
 const BONE_VERTS = 8 // 4 across x 2 ends
-const POOL_COLS = 40 // fine enough for smooth rounded corners and edge drop-off
-const POOL_ROWS = 40
+// Fine grid: the light's fade is drawn by vertex colours, so a coarse grid shows as blocks and bands.
+// It is only rebuilt when the lamp or the screen moves (see render()).
+const POOL_COLS = 72
+const POOL_ROWS = 72
 
 /** Finger radius (cm) per joint slot in a finger: [toWrist, knuckle, mid, upper, tip]. */
 // Real adult finger widths (~2.2 cm at the knuckle, ~1.7 cm at the tip), so neighbouring fingers that touch
@@ -103,7 +105,7 @@ export class ShadowRenderer extends BaseScriptComponent {
 
   @input
   @hint("Light fills the screen: how far in from the edge the light drops off to dark, cm.")
-  lightSoftness: number = 24
+  lightSoftness: number = 45
 
   @input
   @hint("Light fills the screen: corner rounding of the light, cm.")
@@ -128,6 +130,8 @@ export class ShadowRenderer extends BaseScriptComponent {
   /** Light-patch coverage at the last poolAt() point: 1 inside, 0 outside (always 1 when not pinned). */
   private poolSpot = 1
   private handShown: boolean[] = [false, false]
+  private poolKey = ""
+  private poolLamp: vec3 | null = null
 
   // Per hand (index 0 = left, 1 = right), per joint, in board cm.
   private pxs = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)]
@@ -229,7 +233,8 @@ export class ShadowRenderer extends BaseScriptComponent {
       const oy = Math.max(qy, 0)
       const d = Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - cr
       const f = Math.min(1, Math.max(0, -d / soft))
-      return f * f * (3 - 2 * f)
+      // Smootherstep: eases in and out more gently than smoothstep (no visible start or end of the fade).
+      return f * f * f * (f * (f * 6 - 15) + 10)
     }
     const dx = x - this.patchCenter.x
     const dy = y - this.patchCenter.y
@@ -515,8 +520,18 @@ export class ShadowRenderer extends BaseScriptComponent {
 
   private render(): void {
     this.lampLocal = this.board.worldToLocal(this.lamp.position)
-    this.fillPool()
-    this.replaceVertices(this.poolBuilder, this.poolVerts)
+    // The big, fine light grid only changes when the lamp moves noticeably or the screen resizes.
+    const key = this.board.width.toFixed(1) + "x" + this.board.height.toFixed(1)
+    if (
+      key !== this.poolKey ||
+      !this.poolLamp ||
+      this.poolLamp.distance(this.lampLocal) > 1.5
+    ) {
+      this.poolKey = key
+      this.poolLamp = this.lampLocal
+      this.fillPool()
+      this.replaceVertices(this.poolBuilder, this.poolVerts)
+    }
     for (let hand = 0; hand < 2; hand++) {
       const visible = this.projectHand(hand)
       this.handShown[hand] = visible

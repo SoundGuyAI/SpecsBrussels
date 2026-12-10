@@ -108,6 +108,9 @@ export class BridgeLevel extends BaseScriptComponent {
   private timer = 0
   private time = 0
   private groundedAt = -1
+  /** Wheel speed the engine drives at (cm/s); rolling wheels don't slide, so friction can't scrub it off. */
+  private wheelSpeed = 0
+  private lastSetVx = 0
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.setup())
@@ -249,6 +252,8 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorry.clearMotion()
     this.lorry.velocity = vec3.zero()
     this.lorry.angularVelocity = vec3.zero()
+    this.wheelSpeed = 0
+    this.lastSetVx = 0
   }
 
   private startCountdown(): void {
@@ -313,14 +318,20 @@ export class BridgeLevel extends BaseScriptComponent {
 
   private drive(dt: number): void {
     const v = this.lorry.velocity
-    let vx = v.x
+    // Something pushed or blocked the lorry (a hand, a cliff face, a landing): the wheels take that speed.
+    if (Math.abs(v.x - this.lastSetVx) > 2) this.wheelSpeed = v.x
     if (this.grounded) {
-      // Engine and brakes act through the wheels: only with ground contact.
-      const dv = this.lorrySpeed - vx
+      // Engine acts through the rolling wheels, only with ground contact: ramp up to cruising speed.
+      const dv = this.lorrySpeed - this.wheelSpeed
       const step = this.lorryAcceleration * dt
-      vx += Math.max(-step, Math.min(step, dv))
+      this.wheelSpeed += Math.max(-step, Math.min(step, dv))
+      this.lorry.velocity = new vec3(this.wheelSpeed, v.y, 0)
+      this.lastSetVx = this.wheelSpeed
+    } else {
+      // In the air: momentum only.
+      this.wheelSpeed = v.x
+      this.lastSetVx = v.x
     }
-    this.lorry.velocity = new vec3(vx, v.y, 0)
 
     const p = this.lorryTr.getLocalPosition()
     if (p.x >= this.exitX && p.y >= this.cliffTop - 1) {

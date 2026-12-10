@@ -46,6 +46,7 @@
     frontWeight: false
     gapWidth: false
     grabReach: false
+    levelTime: false
     lorryLength: false
     lorryMass: false
     lorrySpeed: false
@@ -57,6 +58,8 @@
     shadowMaterial: false
     shadows: false
     splashSize: false
+    squishTime: false
+    stuckLimit: false
     tissueFade: false
     tyreGrip: false
   ScriptTypesHidden:
@@ -95,6 +98,9 @@
       edgeSoftness: 0.600000
       debugColliders: false
       flagPosition: 0.400000
+      levelTime: !<float> 30.000000
+      stuckLimit: !<float> 4.000000
+      squishTime: 0.500000
       pinchGrab: true
       flickStrength: 1.200000
       grabReach: !<float> 6.000000
@@ -129,6 +135,9 @@
     - '// @input float edgeSoftness = 0.6 {"hint":"Soft drop-off at the edge of the shadows on the play paper, cm. Each sheet further back is softer."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'
     - "// @input float flagPosition = 0.4 {\"hint\":\"Where the flag (the finish) stands on the right cliff: 0 = at the gap, 1 = at the screen's right edge.\"}"
+    - '// @input float levelTime = 30 {"hint":"Seconds of driving before time runs out and the lorry blows up."}'
+    - '// @input float stuckLimit = 4 {"hint":"Seconds the lorry can sit stuck (not moving) before it blows up."}'
+    - '// @input float squishTime = 0.5 {"hint":"Squish: seconds of pressing the lorry (onto a cliff, or between both hands) before it blows up."}'
     - "// @input bool pinchGrab = true {\"hint\":\"Pinch near the lorry's shadow to pick it up; open your fingers to drop (or throw) it.\"}"
     - "// @input float flickStrength = 1.2 {\"hint\":\"Hand hits: how much of the hand's speed a flick gives the lorry (1 = moves with the hand, more = livelier).\"}"
-    - "// @input float grabReach = 6 {\"hint\":\"Pinch grab: how far beyond the lorry's body a pinch still catches it, cm.\"}"
+    - "// @input float grabReach = 1.5 {\"hint\":\"Pinch grab: allowance around the lorry's outline for finger thickness, cm (the pinch must be on the lorry).\"}"

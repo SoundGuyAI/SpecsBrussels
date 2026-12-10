@@ -78,6 +78,8 @@ interface Confetti {
   shade: number
   ph: number
   age: number
+  /** Heavy debris (explosion chunks) rather than paper: little drag, full gravity, no flutter. */
+  heavy?: boolean
 }
 
 /** Unit circles for disc(), by segment count: [cos[], sin[]] (computed once). */
@@ -244,6 +246,18 @@ export class BridgeLevel extends BaseScriptComponent {
   flagPosition: number = 0.4
 
   @input
+  @hint("Seconds of driving before time runs out and the lorry blows up.")
+  levelTime: number = 30
+
+  @input
+  @hint("Seconds the lorry can sit stuck (not moving) before it blows up.")
+  stuckLimit: number = 4
+
+  @input
+  @hint("Squish: seconds of pressing the lorry (onto a cliff, or between both hands) before it blows up.")
+  squishTime: number = 0.5
+
+  @input
   @hint("Pinch near the lorry's shadow to pick it up; open your fingers to drop (or throw) it.")
   pinchGrab: boolean = true
 
@@ -252,8 +266,8 @@ export class BridgeLevel extends BaseScriptComponent {
   flickStrength: number = 1.2
 
   @input
-  @hint("Pinch grab: how far beyond the lorry's body a pinch still catches it, cm.")
-  grabReach: number = 6
+  @hint("Pinch grab: allowance around the lorry's outline for finger thickness, cm (the pinch must be on the lorry).")
+  grabReach: number = 1.5
 
   private playLayer: Layer
   private nearLayer: Layer
@@ -300,8 +314,28 @@ export class BridgeLevel extends BaseScriptComponent {
   /** Pinch grab: the hand holding the lorry (-1 = none), last frame's pinch per hand, grip offset (cm). */
   private heldBy = -1
   private wasPinching: boolean[] = [false, false]
+  /** The pinched point, in the lorry's own frame (x along it, y up from the wheels' bottom), and its swing. */
   private holdX = 0
   private holdY = 0
+  private holdSpin = 0
+  /** Squish (0..1, flattens the lorry), whether it is being pressed this frame, and contacts per hand. */
+  private squash = 0
+  private pressDown = false
+  private handNX: number[] = [0, 0]
+  private handNY: number[] = [0, 0]
+  private handHit: boolean[] = [false, false]
+  /** The lorry has blown up (hidden, body parked) until the next try. */
+  private lorryGone = false
+  /** Time-out: seconds driving, seconds stuck, and the warning fuse (s left, < 0 = not lit). */
+  private driveTime = 0
+  private stuckFor = 0
+  private fuse = -1
+  /** Explosion: smoke puffs, and the dark burst (centre, age; age < 0 = none). */
+  private puffs: {x: number; y: number; vx: number; vy: number; r: number; age: number}[] = []
+  private burstX = 0
+  private burstY = 0
+  private burstAge = -1
+  private burstRot = 0
   /** Hand sweep: last frame's shadow joints per hand (board cm), and whether they are valid. */
   private prevJX = [new Float32Array(26), new Float32Array(26)]
   private prevJY = [new Float32Array(26), new Float32Array(26)]
@@ -487,6 +521,14 @@ export class BridgeLevel extends BaseScriptComponent {
   /** Puts the lorry back at the start of the left ledge, at rest. It stays a dynamic body throughout. */
   private parkLorry(): void {
     this.heldBy = -1
+    this.squash = 0
+    this.driveTime = 0
+    this.stuckFor = 0
+    this.fuse = -1
+    if (this.lorryGone) {
+      this.lorryGone = false
+      this.lorry.dynamic = true
+    }
     this.lorryTr.setLocalPosition(new vec3(this.startX, this.cliffTop + this.lorryRadius + 0.05, 0))
     this.lorryTr.setLocalRotation(quat.quatIdentity())
     this.lorry.clearMotion()
@@ -525,8 +567,12 @@ export class BridgeLevel extends BaseScriptComponent {
     }
     this.layoutCliffs()
     this.updateGrab(dt)
-    if (this.state !== "fell") this.sweepHands(dt)
-    else this.prevValid[0] = this.prevValid[1] = false
+    if (this.state !== "fell" && !this.lorryGone) {
+      this.sweepHands(dt)
+      this.updateSquash(dt)
+    } else {
+      this.prevValid[0] = this.prevValid[1] = false
+    }
     this.updateHandColliders()
 
     switch (this.state) {
@@ -549,6 +595,7 @@ export class BridgeLevel extends BaseScriptComponent {
         break
       case "driving":
         this.drive(dt)
+        if (this.state === "driving") this.updateTimeout(dt)
         break
       case "won":
         // Engine off: friction brings it to a stop.
@@ -563,6 +610,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.keepOnPlane()
     this.updateSplash(dt)
     this.updateConfetti(dt)
+    this.updateExplosion(dt)
     this.updateFailSign(dt)
     this.draw()
   }
@@ -660,6 +708,9 @@ export class BridgeLevel extends BaseScriptComponent {
     let vy = v.y
     let spin = this.lorry.angularVelocity.z
     let hit = false
+    this.pressDown = false
+    this.handNX[0] = this.handNX[1] = this.handNY[0] = this.handNY[1] = 0
+    this.handHit[0] = this.handHit[1] = false
     for (let h = 0; h < 2; h++) {
       const shown = this.shadows.isHandShown(h) && h !== this.heldBy
       if (!shown) {
@@ -737,6 +788,11 @@ export class BridgeLevel extends BaseScriptComponent {
             const ry = ly - py
             spin += ((rx * ny - ry * nx) * k * 3) / (this.lorryLength * this.lorryLength * 0.25)
           }
+          // For squishing: pushed down (onto something), and which way each hand pushes.
+          if (ny < -0.4) this.pressDown = true
+          this.handNX[h] += nx
+          this.handNY[h] += ny
+          this.handHit[h] = true
           hit = true
         }
       }
@@ -805,8 +861,9 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   /**
-   * Pinch near the lorry to pick it up; it follows the pinch (driven through its velocity, so it still
-   * collides and keeps its momentum), and opening the fingers drops it, or throws it if you were moving.
+   * Pinch on the lorry to pick it up by that point: the pinched spot stays under the fingers, and the lorry
+   * hangs and swings from it like a real thing held in the hand (driven through its velocity, so it still
+   * collides and keeps its momentum). Opening the fingers drops it, or throws it if you were moving.
    */
   private updateGrab(dt: number): void {
     if (!this.pinchGrab || !this.shadows.hands) return
@@ -819,13 +876,12 @@ export class BridgeLevel extends BaseScriptComponent {
         this.release()
       } else if (started && this.heldBy < 0 && canGrab) {
         const q = this.pinchPoint(h)
-        const p = this.lorryTr.getLocalPosition()
-        const dx = p.x - q[0]
-        const dy = p.y - q[1]
-        if (Math.sqrt(dx * dx + dy * dy) < this.lorryLength * 0.5 + this.grabReach) {
+        const local = this.toLorryFrame(q[0], q[1])
+        if (this.onLorry(local[0], local[1])) {
           this.heldBy = h
-          this.holdX = dx
-          this.holdY = dy
+          this.holdX = local[0]
+          this.holdY = local[1]
+          this.holdSpin = this.lorry.angularVelocity.z
           print("[BridgeLevel] Picked up the lorry.")
         }
       }
@@ -837,18 +893,201 @@ export class BridgeLevel extends BaseScriptComponent {
     }
     const q = this.pinchPoint(this.heldBy)
     const p = this.lorryTr.getLocalPosition()
-    // Close most of the gap each frame (smooth, no jitter), capped so it can't be yanked through a cliff.
-    const k = Math.min(1, 18 * dt) / Math.max(0.001, dt)
-    let vx = (q[0] + this.holdX - p.x) * k
-    let vy = (q[1] + this.holdY - p.y) * k
+    const ang = this.lorryAngle()
+    const c = Math.cos(ang)
+    const sn = Math.sin(ang)
+    // The held point relative to the lorry's centre (same frame as drawLorry: wheels' bottom at -radius).
+    const ly = this.holdY - this.lorryRadius
+    const ax = this.holdX * c - ly * sn
+    const ay = this.holdX * sn + ly * c
+    // Swing: gravity turns the lorry about the held point (a pendulum), damped so it settles.
+    const rx = -ax // centre relative to the held point
+    const ry = -ay
+    const inertia = (this.lorryLength * this.lorryLength) / 12 + rx * rx + ry * ry
+    this.holdSpin += ((-rx * 980) / Math.max(1, inertia)) * dt
+    this.holdSpin *= Math.max(0, 1 - 2.5 * dt)
+    this.holdSpin = Math.max(-12, Math.min(12, this.holdSpin))
+    this.lorry.angularVelocity = new vec3(0, 0, this.holdSpin)
+    // Move the centre so the held point lands on the pinch (most of the gap each frame: no jitter).
+    const k = Math.min(1, 25 * dt) / Math.max(0.001, dt)
+    let vx = (q[0] - ax - p.x) * k
+    let vy = (q[1] - ay - p.y) * k
     const sp = Math.sqrt(vx * vx + vy * vy)
-    if (sp > 600) {
-      vx *= 600 / sp
-      vy *= 600 / sp
+    if (sp > 800) {
+      vx *= 800 / sp
+      vy *= 800 / sp
     }
     this.lorry.velocity = new vec3(vx, vy, 0)
-    // Level itself out while held.
-    this.lorry.angularVelocity = new vec3(0, 0, -this.lorryAngle() * 8)
+  }
+
+  // ---------- squish, time-out, explosion ----------
+
+  /**
+   * Pressing the lorry down onto a cliff, or squeezing it between both hands, squishes it flat; it springs
+   * back when let go, and pops if squished for long enough.
+   */
+  private updateSquash(dt: number): void {
+    // Only while playing (a won lorry can't be squished into a fail).
+    if (this.state !== "countdown" && this.state !== "driving") {
+      this.squash = Math.max(0, this.squash - dt * 2)
+      return
+    }
+    const p = this.lorryTr.getLocalPosition()
+    const onCliff = Math.abs(p.x) > this.gapWidth * 0.5 && p.y - this.lorryRadius <= this.cliffTop + 1.5
+    let squeezed = false
+    if (this.handHit[0] && this.handHit[1]) {
+      const l0 = Math.max(0.0001, Math.sqrt(this.handNX[0] ** 2 + this.handNY[0] ** 2))
+      const l1 = Math.max(0.0001, Math.sqrt(this.handNX[1] ** 2 + this.handNY[1] ** 2))
+      squeezed = (this.handNX[0] * this.handNX[1] + this.handNY[0] * this.handNY[1]) / (l0 * l1) < -0.3
+    }
+    const pressed = (this.pressDown && onCliff) || squeezed
+    if (pressed) this.squash += dt / Math.max(0.05, this.squishTime)
+    else this.squash = Math.max(0, this.squash - dt * 2)
+    if (this.squash >= 1) this.explode("squished")
+  }
+
+  /** Too long driving, or stuck in one place: the fuse lights (it shakes), then it blows up. */
+  private updateTimeout(dt: number): void {
+    if (this.fuse > 0) {
+      this.fuse -= dt
+      if (this.fuse <= 0) this.explode(this.driveTime >= this.levelTime ? "time ran out" : "stuck")
+      return
+    }
+    this.driveTime += dt
+    const v = this.lorry.velocity
+    const moving = Math.sqrt(v.x * v.x + v.y * v.y) > 3 || this.heldBy >= 0
+    this.stuckFor = moving ? 0 : this.stuckFor + dt
+    if (this.driveTime >= this.levelTime || this.stuckFor >= this.stuckLimit) {
+      this.fuse = 1.5
+      print("[BridgeLevel] Fuse lit (" + (this.driveTime >= this.levelTime ? "out of time" : "stuck") + ")")
+    }
+  }
+
+  /** Blows the lorry up: a dark burst, flying chunks and smoke; it's gone until the next try (a fail). */
+  private explode(why: string): void {
+    if (this.lorryGone) return
+    this.release()
+    const p = this.lorryTr.getLocalPosition()
+    const L = this.lorryLength
+    const cy = p.y + L * 0.1
+    this.burstX = p.x
+    this.burstY = cy
+    this.burstAge = 0
+    this.burstRot = Math.random() * Math.PI
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2
+      const sp = 150 + Math.random() * 300
+      this.confetti.push({
+        x: p.x + (Math.random() - 0.5) * L * 0.5,
+        y: cy + (Math.random() - 0.5) * L * 0.2,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp + 150,
+        a: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 20,
+        s: L * (0.04 + Math.random() * 0.07),
+        shade: 0,
+        ph: 0,
+        age: 0,
+        heavy: true
+      })
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = Math.random() * Math.PI * 2
+      this.puffs.push({
+        x: p.x + Math.cos(a) * L * 0.2,
+        y: cy + Math.sin(a) * L * 0.15,
+        vx: Math.cos(a) * (20 + Math.random() * 40),
+        vy: Math.sin(a) * (20 + Math.random() * 40) + 25,
+        r: L * (0.12 + Math.random() * 0.12),
+        age: 0
+      })
+    }
+    // Park the body out of the way, frozen, until the next try.
+    this.lorryGone = true
+    this.squash = 0
+    this.fuse = -1
+    this.lorry.velocity = vec3.zero()
+    this.lorry.angularVelocity = vec3.zero()
+    this.lorry.dynamic = false
+    this.lorryTr.setLocalPosition(new vec3(0, -this.halfH - 400, 0))
+    this.state = "fell"
+    this.timer = Math.max(2.2, this.failTime)
+    this.dropFailSign()
+    this.raiseRetrySign()
+    print("[BridgeLevel] Boom! The lorry blew up (" + why + ").")
+  }
+
+  private updateExplosion(dt: number): void {
+    if (this.burstAge >= 0) {
+      this.burstAge += dt
+      if (this.burstAge > 0.35) this.burstAge = -1
+    }
+    if (this.puffs.length === 0) return
+    const next: {x: number; y: number; vx: number; vy: number; r: number; age: number}[] = []
+    for (const q of this.puffs) {
+      q.age += dt
+      q.vx *= 1 - Math.min(0.8, 1.5 * dt)
+      q.vy *= 1 - Math.min(0.8, 1.5 * dt)
+      q.x += q.vx * dt
+      q.y += q.vy * dt
+      if (q.age < 1.4) next.push(q)
+    }
+    this.puffs = next
+  }
+
+  /** The dark burst (a spiky star that grows and fades fast) and the smoke puffs (grow and fade). */
+  private drawExplosion(): void {
+    for (const q of this.puffs) {
+      const t = q.age / 1.4
+      this.disc(q.x, q.y, q.r * (1 + 1.6 * t), 0.35 + 0.65 * t)
+    }
+    if (this.burstAge < 0) return
+    const t = this.burstAge / 0.35
+    const R = this.lorryLength * (0.5 + 1.3 * t)
+    const inner = R * 0.45
+    const shade = 0.1 + 0.85 * t
+    const spikes = 11
+    const c0 = this.verts.length / FLOATS_PER_VERTEX
+    this.vertex(this.burstX, this.burstY, shade)
+    for (let i = 0; i < spikes * 2; i++) {
+      const a = this.burstRot + (i / (spikes * 2)) * Math.PI * 2
+      // Uneven spikes (fixed per burst by the angle).
+      const r = i % 2 === 0 ? R * (0.75 + 0.25 * this.noise(i, 13)) : inner
+      this.vertex(this.burstX + Math.cos(a) * r, this.burstY + Math.sin(a) * r, shade)
+    }
+    for (let i = 0; i < spikes * 2; i++) {
+      const j = (i + 1) % (spikes * 2)
+      this.tri(c0, c0 + 1 + i, c0 + 1 + j)
+    }
+  }
+
+  /** A board point in the lorry's own frame: x along the lorry from its middle, y up from the wheels' bottom. */
+  private toLorryFrame(x: number, y: number): number[] {
+    const p = this.lorryTr.getLocalPosition()
+    const ang = this.lorryAngle()
+    const c = Math.cos(ang)
+    const sn = Math.sin(ang)
+    const dx = x - p.x
+    const dy = y - p.y
+    return [dx * c + dy * sn, -dx * sn + dy * c + this.lorryRadius]
+  }
+
+  /** Whether a lorry-frame point is on the lorry's outline (cargo box, cab, chassis, wheels), within the allowance. */
+  private onLorry(x: number, y: number): boolean {
+    const L = this.lorryLength
+    const wr = L * 0.11
+    const m = Math.max(0, this.grabReach)
+    const inBox = (x0: number, y0: number, x1: number, y1: number): boolean =>
+      x >= x0 - m && x <= x1 + m && y >= y0 - m && y <= y1 + m
+    if (inBox(-L * 0.5, wr * 1.1, L * 0.18, wr * 1.1 + L * 0.36)) return true // cargo box
+    if (inBox(L * 0.2, wr * 1.1, L * 0.46, wr * 1.1 + L * 0.33)) return true // cab
+    if (inBox(-L * 0.5, wr * 0.9, L * 0.5, wr * 1.4)) return true // chassis
+    for (const wx of [-L * 0.3, L * 0.3]) {
+      const dx = x - wx
+      const dy = y - wr
+      if (Math.sqrt(dx * dx + dy * dy) <= wr + m) return true // wheels
+    }
+    return false
   }
 
   /** Lets go of the lorry: it keeps its motion (a throw), within reason. */
@@ -952,6 +1191,8 @@ export class BridgeLevel extends BaseScriptComponent {
 
     this.drawConfetti()
 
+    this.drawExplosion()
+
     this.drawFailSign()
 
     this.drawRetrySign()
@@ -1000,14 +1241,26 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private drawLorry(): void {
+    if (this.lorryGone) return
     const L = this.lorryLength
-    const p = this.lorryTr.getLocalPosition()
+    let p = this.lorryTr.getLocalPosition()
+    // The fuse is lit: it shakes, harder as it runs down.
+    if (this.fuse > 0) {
+      const j = (1 - this.fuse / 1.5) * 0.9 + 0.2
+      p = new vec3(p.x + (Math.random() - 0.5) * j, p.y + (Math.random() - 0.5) * j, 0)
+    }
     const ang = this.lorryAngle()
     const c = Math.cos(ang)
     const s = Math.sin(ang)
+    // Squished: flatter and a little longer, sitting on its wheels' line.
+    const sx = 1 + 0.3 * this.squash
+    const sy = 1 - 0.6 * this.squash
     const wr = L * 0.11
     const g0 = -this.lorryRadius // ground line under the wheels, in the body frame
-    const xf = (px: number, py: number): number[] => [p.x + px * c - (py + g0) * s, p.y + px * s + (py + g0) * c]
+    const xf = (px: number, py: number): number[] => [
+      p.x + px * sx * c - (py * sy + g0) * s,
+      p.y + px * sx * s + (py * sy + g0) * c
+    ]
     const box = (x0: number, y0: number, x1: number, y1: number): void => {
       this.poly([xf(x0, y0), xf(x1, y0), xf(x1, y1), xf(x0, y1)], 0)
     }
@@ -1017,7 +1270,7 @@ export class BridgeLevel extends BaseScriptComponent {
     box(-L * 0.5, wr * 0.9, L * 0.5, wr * 1.4) // chassis
     for (const wx of [-L * 0.3, L * 0.3]) {
       const q = xf(wx, wr)
-      this.disc(q[0], q[1], wr, 0)
+      this.disc(q[0], q[1], wr * (1 - 0.35 * this.squash), 0)
     }
   }
 
@@ -1123,10 +1376,16 @@ export class BridgeLevel extends BaseScriptComponent {
         next.push(c)
         continue
       }
-      // Paper: strong air drag, gentle gravity, and a side-to-side flutter as it falls.
-      const drag = 1 - Math.min(0.9, 2.4 * dt)
-      c.vx = c.vx * drag + Math.sin(c.age * 5 + c.ph) * 60 * dt
-      c.vy = c.vy * drag - 320 * dt
+      if (c.heavy) {
+        // Debris: a little drag, full gravity.
+        c.vx *= 1 - Math.min(0.5, 0.6 * dt)
+        c.vy -= 900 * dt
+      } else {
+        // Paper: strong air drag, gentle gravity, and a side-to-side flutter as it falls.
+        const drag = 1 - Math.min(0.9, 2.4 * dt)
+        c.vx = c.vx * drag + Math.sin(c.age * 5 + c.ph) * 60 * dt
+        c.vy = c.vy * drag - 320 * dt
+      }
       c.x += c.vx * dt
       c.y += c.vy * dt
       c.a += c.spin * dt
@@ -1156,7 +1415,7 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   /**
-   * A small wooden sign at the bottom of the screen, pushed up from below like a stage prop: three rough
+   * A wooden sign in the gap between the cliffs, pushed up from below like a stage prop: three rough
    * planks (chipped, uneven edges) on two posts, "RETRY" with the seconds left below it. Pale planks
    * (light shadow) so the dark lettering reads.
    */
@@ -1174,7 +1433,8 @@ export class BridgeLevel extends BaseScriptComponent {
         return
       }
     }
-    const h = this.board.height * 0.03 // letter height
+    // Letter height: big, but the sign (about 5.2 letter heights wide) still fits in the gap.
+    const h = Math.min(this.board.height * 0.06, Math.max(2, this.gapWidth - 2) / 5.2)
     const word = "RETRY"
     const showDigit = this.state === "fell" && Math.ceil(this.timer) <= 3
     const unitsOf = (txt: string): number => {
@@ -1187,8 +1447,9 @@ export class BridgeLevel extends BaseScriptComponent {
     const plankH = h * 1.0
     const gap = h * 0.1
     const signH = plankH * 3 + gap * 2
-    // Resting just above the bottom edge; hidden fully below it.
-    const restBottom = -this.halfH + this.board.height * 0.05
+    // Resting in the gap just above the sea, against the lit sky: the pale planks only show where nothing
+    // darker is behind them (shadows keep the darker of the two), so not down in the water.
+    const restBottom = -this.halfH + this.board.height * this.seaHeight + 3
     const hidden = -this.halfH - signH - 3
     const bottom = hidden + (restBottom - hidden) * r
     // Posts, then the planks (bottom to top), each its own rough shape.

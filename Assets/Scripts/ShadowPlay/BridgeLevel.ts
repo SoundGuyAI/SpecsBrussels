@@ -246,6 +246,14 @@ export class BridgeLevel extends BaseScriptComponent {
   flagPosition: number = 0.4
 
   @input
+  @hint("A shark fin crosses the sea, right to left, once the lorry is halfway to the flag.")
+  sharkFin: boolean = true
+
+  @input
+  @hint("Shark fin speed, cm per second.")
+  sharkSpeed: number = 18
+
+  @input
   @hint("Seconds of driving before time runs out and the lorry blows up.")
   levelTime: number = 30
 
@@ -343,6 +351,15 @@ export class BridgeLevel extends BaseScriptComponent {
   private curJY = [new Float32Array(26), new Float32Array(26)]
   private curJR = [new Float32Array(26), new Float32Array(26)]
   private prevValid: boolean[] = [false, false]
+  /**
+   * Per hand: not pushing the lorry. Set for both hands when the lorry is picked up; after it's let go,
+   * each hand starts pushing again only once the lorry is clear of it (no shove on release).
+   */
+  private handGhost: boolean[] = [false, false]
+  /** Shark fin: x (board cm), swimming now, and already sent this try. */
+  private finX = 0
+  private finActive = false
+  private finSent = false
   /** Per hand: anywhere near the lorry this frame (else its colliders and sweep are skipped). */
   private handNear: boolean[] = [false, false]
   /** Closest points between two segments (scratch): parameters along each. */
@@ -523,6 +540,7 @@ export class BridgeLevel extends BaseScriptComponent {
   /** Puts the lorry back at the start of the left ledge, at rest. It stays a dynamic body throughout. */
   private parkLorry(): void {
     this.heldBy = -1
+    this.handGhost[0] = this.handGhost[1] = false
     this.squash = 0
     this.driveTime = 0
     this.stuckFor = 0
@@ -539,6 +557,7 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private startCountdown(): void {
+    this.finSent = false
     // Haul the FAIL sign back up out of the way.
     if (this.failSign.length > 0) this.failLifting = true
     // And the retry sign sinks away.
@@ -570,6 +589,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.layoutCliffs()
     this.updateHandNear()
     this.updateGrab(dt)
+    this.updateHandGhosts()
     if (this.state !== "fell" && !this.lorryGone) {
       this.sweepHands(dt)
       this.updateSquash(dt)
@@ -600,11 +620,16 @@ export class BridgeLevel extends BaseScriptComponent {
         this.drive(dt)
         if (this.state === "driving") this.updateTimeout(dt)
         break
-      case "won":
-        // Engine off: friction brings it to a stop.
+      case "won": {
+        // Keep driving, off the right of the screen; the next try starts once it's gone (or at the latest
+        // when the timer runs out).
+        if (this.heldBy < 0 && !this.lorryGone) this.engine()
         this.timer -= dt
+        const p = this.lorryTr.getLocalPosition()
+        if (p.x > this.halfW + this.lorryLength) this.timer = Math.min(this.timer, 0.4)
         if (this.timer <= 0) this.startCountdown()
         break
+      }
       case "fell":
         this.timer -= dt
         if (this.timer <= 0) this.startCountdown()
@@ -614,6 +639,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.updateSplash(dt)
     this.updateConfetti(dt)
     this.updateExplosion(dt)
+    this.updateShark(dt)
     this.updateFailSign(dt)
     this.draw()
   }
@@ -624,6 +650,12 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private drive(dt: number): void {
+    this.engine()
+    this.checkFinish()
+  }
+
+  /** Engine and front-heavy weight: the physics side of driving (also used to drive off after a win). */
+  private engine(): void {
     // Front-heavy: the physics body's centre of mass is its middle, so add the turning effect of the
     // weight sitting forward of it (weight x offset, x cos(tilt)). On the ground the road pushes back;
     // once the front is over the edge, the nose drops first.
@@ -647,10 +679,14 @@ export class BridgeLevel extends BaseScriptComponent {
       }
     }
 
+  }
+
+  /** Reached the flag, fell in the sea, or left the screen. */
+  private checkFinish(): void {
     const p = this.lorryTr.getLocalPosition()
     if (this.heldBy < 0 && p.x >= this.exitX && p.y >= this.cliffTop - 1) {
       this.state = "won"
-      this.timer = 3.5
+      this.timer = 8 // at most: the next try starts once it has driven off the screen
       this.fireConfetti(this.exitX + 4, this.cliffTop)
       print("[BridgeLevel] The lorry made it across!")
     } else if (this.inSea(p)) {
@@ -715,7 +751,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.handNX[0] = this.handNX[1] = this.handNY[0] = this.handNY[1] = 0
     this.handHit[0] = this.handHit[1] = false
     for (let h = 0; h < 2; h++) {
-      const shown = this.shadows.isHandShown(h) && h !== this.heldBy
+      const shown = this.shadows.isHandShown(h) && !this.handGhost[h]
       if (!shown) {
         this.prevValid[h] = false
         continue
@@ -833,6 +869,36 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorry.angularVelocity = new vec3(0, 0, spin)
   }
 
+  /** After a drop: a hand that was holding off starts pushing again once the lorry no longer touches it. */
+  private updateHandGhosts(): void {
+    if (this.heldBy >= 0) return
+    for (let h = 0; h < 2; h++) {
+      if (this.handGhost[h] && !this.handTouchesLorry(h)) this.handGhost[h] = false
+    }
+  }
+
+  /** Whether any of a hand's bones overlaps the lorry (its capsule), with a small margin. */
+  private handTouchesLorry(h: number): boolean {
+    if (this.lorryGone || !this.shadows.isHandShown(h) || !this.handNear[h]) return false
+    const R = this.lorryRadius
+    const half = Math.max(0.05, (this.lorryLength - 2 * R) / 2)
+    const p = this.lorryTr.getLocalPosition()
+    const ang = this.lorryAngle()
+    const ux = Math.cos(ang) * half
+    const uy = Math.sin(ang) * half
+    for (const bone of this.bones) {
+      if (bone.hand !== h) continue
+      const a = this.shadows.getShadowJoint(h, bone.a)
+      const b = this.shadows.getShadowJoint(h, bone.b)
+      this.closestSegSeg(p.x - ux, p.y - uy, p.x + ux, p.y + uy, a[0], a[1], b[0], b[1])
+      const dx = p.x - ux + 2 * ux * this.segS - (a[0] + (b[0] - a[0]) * this.segT)
+      const dy = p.y - uy + 2 * uy * this.segS - (a[1] + (b[1] - a[1]) * this.segT)
+      const rb = Math.max(0.3, Math.min(a[2], b[2]))
+      if (Math.sqrt(dx * dx + dy * dy) < R + rb + 0.5) return true
+    }
+    return false
+  }
+
   /** Whether each hand's shadow is within about a lorry length of the lorry (a quick box test). */
   private updateHandNear(): void {
     const p = this.lorryTr.getLocalPosition()
@@ -925,6 +991,7 @@ export class BridgeLevel extends BaseScriptComponent {
           this.holdX = local[0]
           this.holdY = local[1]
           this.holdSpin = this.lorry.angularVelocity.z
+          this.handGhost[0] = this.handGhost[1] = true
           print("[BridgeLevel] Picked up the lorry.")
         }
       }
@@ -961,6 +1028,49 @@ export class BridgeLevel extends BaseScriptComponent {
       vy *= 800 / sp
     }
     this.lorry.velocity = new vec3(vx, vy, 0)
+  }
+
+  // ---------- shark ----------
+
+  /** Sends the fin once per try when the lorry passes halfway to the flag; it swims right to left. */
+  private updateShark(dt: number): void {
+    if (this.sharkFin && !this.finSent && !this.lorryGone && this.state === "driving") {
+      const p = this.lorryTr.getLocalPosition()
+      if (p.x >= (this.startX + this.exitX) * 0.5) {
+        this.finSent = true
+        this.finActive = true
+        this.finX = this.halfW + 8
+      }
+    }
+    if (!this.finActive) return
+    this.finX -= Math.max(1, this.sharkSpeed) * dt
+    if (this.finX < -this.halfW - 8) this.finActive = false
+  }
+
+  /** A curved dorsal fin at the waterline (swept back: it's swimming left), bobbing, with a little ripple. */
+  private drawShark(): void {
+    if (!this.finActive) return
+    const s = this.lorryLength * 0.32 // fin height, about a third of the lorry
+    const x = this.finX
+    const sea = -this.halfH + this.board.height * this.seaHeight
+    const y = sea - 3.2 + Math.sin(this.time * 2.1) * 0.35
+    const tilt = Math.sin(this.time * 1.3) * 0.04
+    const pts = [
+      [-0.55, 0],
+      [-0.33, 0.45],
+      [-0.04, 0.82],
+      [0.26, 1.0], // tip, swept back
+      [0.2, 0.62],
+      [0.29, 0.26],
+      [0.44, 0]
+    ].map((q) => [x + (q[0] + q[1] * tilt) * s, y + q[1] * s])
+    this.poly(pts, 0.15)
+    // Ripple: a thin wake streaming back (to the right) from the fin.
+    for (let i = 0; i < 3; i++) {
+      const wx = x + s * (0.5 + i * 0.45)
+      const lift = Math.sin(this.time * 5 + i) * 0.15
+      this.line(wx, y + 0.2 + lift, wx + s * 0.32, y + 0.05 + lift, 0.3, 0.55 + i * 0.12)
+    }
   }
 
   // ---------- squish, time-out, explosion ----------
@@ -1168,7 +1278,7 @@ export class BridgeLevel extends BaseScriptComponent {
     for (const bone of this.bones) {
       // The hand holding the lorry doesn't also push it.
       // Far hands' colliders are off: nothing for them to touch, and ~35 bodies a hand to move each frame.
-      const shown = this.shadows.isHandShown(bone.hand) && bone.hand !== this.heldBy && this.handNear[bone.hand]
+      const shown = this.shadows.isHandShown(bone.hand) && !this.handGhost[bone.hand] && this.handNear[bone.hand]
       if (bone.body.enabled !== shown) bone.body.enabled = shown
       if (!shown) continue
       const a = this.shadows.getShadowJoint(bone.hand, bone.a)
@@ -1228,6 +1338,8 @@ export class BridgeLevel extends BaseScriptComponent {
     this.poly([[fx + 0.4, top + 14], [fx + 7, top + 11.5 + wave], [fx + 0.4, top + 9]], 0)
 
     this.drawGulls()
+
+    this.drawShark()
 
     this.drawLorry()
 
@@ -1498,7 +1610,15 @@ export class BridgeLevel extends BaseScriptComponent {
     const bottom = hidden + (restBottom - hidden) * r
     // Posts, then the planks (bottom to top), each its own rough shape.
     const postW = h * 0.45
-    for (const sx of [-w * 0.3, w * 0.3]) this.rect(sx - postW / 2, -this.halfH - 30, sx + postW / 2, bottom + signH * 0.8, 0.25)
+    // Posts sit behind the planks: shadows keep the darker of two shapes, so a post is only drawn where no
+    // plank covers it (below the sign, and in the thin gaps between the planks).
+    for (const sx of [-w * 0.3, w * 0.3]) {
+      this.rect(sx - postW / 2, -this.halfH - 30, sx + postW / 2, bottom + plankH * 0.2, 0.25)
+      for (let k = 1; k < 3; k++) {
+        const gy = bottom + k * (plankH + gap)
+        this.rect(sx - postW / 2, gy - gap - plankH * 0.08, sx + postW / 2, gy + plankH * 0.08, 0.25)
+      }
+    }
     for (let k = 0; k < 3; k++) {
       const y0 = bottom + k * (plankH + gap)
       // Each plank is a little offset and a different length, like hand-cut wood.
@@ -1506,7 +1626,7 @@ export class BridgeLevel extends BaseScriptComponent {
       const lw = w * (0.96 + 0.06 * this.noise(k, 2))
       this.plank(off - lw / 2, off + lw / 2, y0, y0 + plankH, k, 0.6)
     }
-    // RETRY across the upper planks, the countdown digit centred below it.
+    // RETRY with the countdown under it: the two lines centred, as a block, on the three planks.
     const drawLine = (txt: string, x: number, y: number): number => {
       for (const ch of txt) {
         if (ch === " ") {
@@ -1519,12 +1639,13 @@ export class BridgeLevel extends BaseScriptComponent {
       }
       return x
     }
-    const topY = bottom + signH - plankH * 0.5 - h * 0.5 - gap
-    drawLine(word, -(unitsOf(word) * h) / 2, topY + h * 0.05)
+    const lineGap = h * 0.4
+    const blockBottom = bottom + (signH - (2 * h + lineGap)) / 2
+    drawLine(word, -(unitsOf(word) * h) / 2, blockBottom + h + lineGap)
     if (showDigit) {
       const d = Math.max(1, Math.ceil(this.timer))
       const gl = GLYPHS[d]
-      if (gl) this.strokes(gl, -0.3 * h, topY - h * 1.35, h, 0)
+      if (gl) this.strokes(gl, -0.3 * h, blockBottom, h, 0)
     }
   }
 

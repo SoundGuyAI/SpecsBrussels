@@ -62,7 +62,7 @@ export class BridgeLevel extends BaseScriptComponent {
 
   @input
   @hint("Cliff top height above the bottom of the screen, as a fraction of the screen height.")
-  cliffHeight: number = 0.24
+  cliffHeight: number = 0.5
 
   @input
   @hint("Lorry cruising speed, cm per second on the screen.")
@@ -79,6 +79,10 @@ export class BridgeLevel extends BaseScriptComponent {
   @input
   @hint("Lorry mass, kg (heavier = pushed around less by the hand colliders).")
   lorryMass: number = 4
+
+  @input
+  @hint("Sea level above the bottom of the screen, as a fraction of the screen height (kept inside the light).")
+  seaHeight: number = 0.2
 
   @input
   @hint("Countdown digit height, cm on the screen.")
@@ -162,7 +166,7 @@ export class BridgeLevel extends BaseScriptComponent {
     body.mass = this.lorryMass
     body.damping = 0.05
     body.angularDamping = 0.6
-    body.dynamic = false
+    body.dynamic = true
     body.debugDrawEnabled = this.debugColliders
     body.onCollisionEnter.add(() => (this.groundedAt = this.time))
     body.onCollisionStay.add(() => (this.groundedAt = this.time))
@@ -238,11 +242,13 @@ export class BridgeLevel extends BaseScriptComponent {
     return this.popUpBook.getSpreadIndex() === this.page
   }
 
+  /** Puts the lorry back at the start of the left ledge, at rest. It stays a dynamic body throughout. */
   private parkLorry(): void {
-    this.lorry.dynamic = false
     this.lorryTr.setLocalPosition(new vec3(this.startX, this.cliffTop + this.lorryRadius + 0.05, 0))
     this.lorryTr.setLocalRotation(quat.quatIdentity())
     this.lorry.clearMotion()
+    this.lorry.velocity = vec3.zero()
+    this.lorry.angularVelocity = vec3.zero()
   }
 
   private startCountdown(): void {
@@ -274,10 +280,11 @@ export class BridgeLevel extends BaseScriptComponent {
 
     switch (this.state) {
       case "countdown":
+        // Parked on the ledge: gravity holds it down, the engine is off.
+        this.brake(dt)
         this.timer -= dt
         if (this.timer <= 0) {
           this.state = "driving"
-          this.lorry.dynamic = true
           this.groundedAt = this.time
           print("[BridgeLevel] Go!")
         }
@@ -295,12 +302,13 @@ export class BridgeLevel extends BaseScriptComponent {
         if (this.timer <= 0) this.startCountdown()
         break
     }
-    if (this.lorry.dynamic) this.keepOnPlane()
+    this.keepOnPlane()
     this.draw()
   }
 
+  /** Wheels on something: a recent contact, or resting (no vertical motion) as a fallback. */
   private get grounded(): boolean {
-    return this.time - this.groundedAt < 0.12
+    return this.time - this.groundedAt < 0.12 || Math.abs(this.lorry.velocity.y) < 1.5
   }
 
   private drive(dt: number): void {
@@ -319,7 +327,7 @@ export class BridgeLevel extends BaseScriptComponent {
       this.state = "won"
       this.timer = 2.2
       print("[BridgeLevel] The lorry made it across!")
-    } else if (p.y < -this.halfH - 6) {
+    } else if (p.y < -this.halfH + this.board.height * this.seaHeight - 4) {
       this.state = "fell"
       this.timer = 1.4
       print("[BridgeLevel] Splash! The lorry fell into the sea.")
@@ -329,7 +337,7 @@ export class BridgeLevel extends BaseScriptComponent {
   private brake(dt: number): void {
     if (!this.grounded) return
     const v = this.lorry.velocity
-    const step = this.lorryAcceleration * 2 * dt
+    const step = this.lorryAcceleration * 4 * dt
     const vx = Math.abs(v.x) <= step ? 0 : v.x - Math.sign(v.x) * step
     this.lorry.velocity = new vec3(vx, v.y, 0)
   }
@@ -398,15 +406,17 @@ export class BridgeLevel extends BaseScriptComponent {
     const wave = Math.sin(this.time * 4) * 0.8
     this.poly([[fx + 0.4, top + 14], [fx + 7, top + 11.5 + wave], [fx + 0.4, top + 9]], 0)
 
-    // Sea: three layered waves sliding at different speeds (lighter shades = further back).
+    // Sea: three layered waves sliding at different speeds (lighter shades = further back), washing
+    // against the foot of both cliffs, high enough to sit inside the light (not in its dark edge).
+    const sea = -hh + this.board.height * this.seaHeight
     const shades = [0.62, 0.45, 0.25]
     for (let l = 0; l < 3; l++) {
-      const base = bottom + 4 + l * 3.2
+      const base = sea - 6 + l * 3.2
       const speed = [0.9, -1.3, 1.7][l]
       const pts: number[][] = []
-      const n = 24
+      const n = 32
       for (let i = 0; i <= n; i++) {
-        const x = -g - 4 + ((2 * g + 8) * i) / n
+        const x = -g - 8 + ((2 * g + 16) * i) / n
         pts.push([x, base + 1.6 * Math.sin(x * 0.35 + this.time * speed + l * 1.7)])
       }
       this.strip(pts, bottom, shades[l])

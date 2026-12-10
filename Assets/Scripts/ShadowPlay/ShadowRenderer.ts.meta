@@ -31,11 +31,15 @@
   ScriptInputsHidden:
     board: false
     edgeFade: false
-    handScale: false
+    fingerWidth: false
     hands: false
     intensity: false
     lamp: false
     lampColor: false
+    lightCornerRadius: false
+    lightFillsScreen: false
+    lightMargin: false
+    lightSoftness: false
     patchCenter: false
     patchRadius: false
     patchSoftness: false
@@ -65,7 +69,11 @@
       patchSoftness: !<float> 16.000000
       patchCenter: !<Vec2> {x: 0.000000, y: 2.000000}
       wallEdgeSoftness: 0.500000
-      handScale: 0.600000
+      lightFillsScreen: true
+      lightMargin: !<float> 0.000000
+      lightSoftness: !<float> 45.000000
+      lightCornerRadius: !<float> 28.000000
+      fingerWidth: 1.120000
   ScriptTypes:
     -
       {}
@@ -83,4 +91,8 @@
     - "// @input float patchSoftness = 16 {\"hint\":\"On the book's wall: width of the patch's soft edge, cm.\"}"
     - "// @input vec2 patchCenter = {0,2} {\"hint\":\"On the book's wall: patch centre in board cm (x right, y up from the wall centre).\"}"
     - "// @input float wallEdgeSoftness = 0.5 {\"hint\":\"On the book's wall: width of the hand shadow's anti-aliased edge, cm. Small = crisp like the pop-up shadows.\"}"
-    - "// @input float handScale = 0.6 {\"hint\":\"On the book's wall: hand shadow size relative to the pop-up shadows' magnification (shrinks around the palm).\"}"
+    - "// @input bool lightFillsScreen = true {\"hint\":\"On the book's wall: the lamp lights the whole screen like a projector (clean rectangle of light). Off = a round patch (Patch Radius / Softness / Centre).\"}"
+    - '// @input float lightMargin {"hint":"Light fills the screen: gap between the lit area and the screen edge, cm."}'
+    - '// @input float lightSoftness = 45 {"hint":"Light fills the screen: how far in from the edge the light drops off to dark, cm."}'
+    - '// @input float lightCornerRadius = 28 {"hint":"Light fills the screen: corner rounding of the light, cm."}'
+    - '// @input float fingerWidth = 1.12 {"hint":"Finger and palm width multiplier on the wall. Above 1 closes the small gaps between touching fingers that tracking jitter opens."}'

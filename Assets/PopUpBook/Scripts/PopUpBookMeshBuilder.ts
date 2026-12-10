@@ -75,12 +75,13 @@ export function pageFace(
 }
 
 /** Upright card quad in XY, bottom-centre origin, facing +Z. */
-export function cardQuad(w: number, h: number, c: vec4): MeshData {
+export function cardQuad(w: number, h: number, c: vec4, uv: number[] = [0, 0, 1, 1]): MeshData {
   const v: number[] = []
-  pv(v, -w / 2, 0, 0, 0, 0, 1, 0, 0, c)
-  pv(v, w / 2, 0, 0, 0, 0, 1, 1, 0, c)
-  pv(v, w / 2, h, 0, 0, 0, 1, 1, 1, c)
-  pv(v, -w / 2, h, 0, 0, 0, 1, 0, 1, c)
+  const [u0, v0, u1, v1] = uv
+  pv(v, -w / 2, 0, 0, 0, 0, 1, u0, v0, c)
+  pv(v, w / 2, 0, 0, 0, 0, 1, u1, v0, c)
+  pv(v, w / 2, h, 0, 0, 0, 1, u1, v1, c)
+  pv(v, -w / 2, h, 0, 0, 0, 1, u0, v1, c)
   return {v, i: [0, 1, 2, 0, 2, 3]}
 }
 

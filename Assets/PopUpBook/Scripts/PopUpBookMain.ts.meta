@@ -31,6 +31,12 @@
   ScriptInputsHidden:
     baseMaterial: false
     bookShadows: false
+    catDistantTexture: false
+    catForegroundTexture: false
+    catGroundTexture: false
+    catKraftTexture: false
+    catMidTexture: false
+    catTexture: false
     defaultLeanDeg: false
     fitWallToView: false
     music: false
@@ -65,6 +71,12 @@
       titleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       portalTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       profileTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catDistantTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catMidTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catGroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catForegroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catKraftTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -92,6 +104,12 @@
     - '// @input Asset.Texture titleTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
     - '// @input Asset.Texture portalTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
     - '// @input Asset.Texture profileTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
+    - '// @input Asset.Texture catDistantTexture {"hint":"Cat page, layer 1 (furthest back): 01-distant.png"}'
+    - '// @input Asset.Texture catMidTexture {"hint":"Cat page, layer 2: 02-mid.png"}'
+    - '// @input Asset.Texture catGroundTexture {"hint":"Cat page, layer 3: 03-ground.png"}'
+    - '// @input Asset.Texture catTexture {"hint":"Cat page, layer 4: 04-cat.png (the grumpy wet cat)"}'
+    - '// @input Asset.Texture catForegroundTexture {"hint":"Cat page, layer 5 (nearest): 05-foreground.png"}'
+    - '// @input Asset.Texture catKraftTexture {"hint":"Spare: 04-cat-kraft.png (not used by the current two-page Cat layout)"}'
     - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'

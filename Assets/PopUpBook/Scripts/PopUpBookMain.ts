@@ -10,6 +10,7 @@ import {PopUpBookTurnController} from "./PopUpBookTurnController"
 import {PopUpBookCardZoomController} from "./PopUpBookCardZoomController"
 import {PopUpBookAudioController} from "./PopUpBookAudioController"
 import {LAYOUT, NAMES} from "./PopUpBookSceneContracts"
+import {SPREADS} from "./PopUpBookSpreadData"
 import {setSpreadIndex, setWallRect, WallRect} from "./PopUpBookRuntime"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 
@@ -35,6 +36,36 @@ export class PopUpBookMain extends BaseScriptComponent {
   @allowUndefined
   @hint("Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads).")
   profileTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Cat page, layer 1 (furthest back): 01-distant.png")
+  catDistantTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Cat page, layer 2: 02-mid.png")
+  catMidTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Cat page, layer 3: 03-ground.png")
+  catGroundTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Cat page, layer 4: 04-cat.png (the grumpy wet cat)")
+  catTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Cat page, layer 5 (nearest): 05-foreground.png")
+  catForegroundTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Spare: 04-cat-kraft.png (not used by the current two-page Cat layout)")
+  catKraftTexture: Texture
 
   @input
   @allowUndefined
@@ -131,10 +162,17 @@ export class PopUpBookMain extends BaseScriptComponent {
    * shows the Shadow Play meshes. The book itself still shows.
    */
   private hideBookShadows(): void {
+    // Cards marked castShadow (the Cat page artwork layers) keep their wall shadows.
+    const keep: {[name: string]: boolean} = {}
+    for (const s of SPREADS) for (const d of s.cards) if (d.castShadow) keep[d.id + "Shadow"] = true
     const root = this.getSceneObject()
     for (let i = 0; i < root.getChildrenCount(); i++) {
       const c = root.getChild(i)
-      if (c.name === NAMES.band) c.enabled = false
+      if (c.name !== NAMES.band) continue
+      for (let j = 0; j < c.getChildrenCount(); j++) {
+        const q = c.getChild(j)
+        if (!keep[q.name]) q.enabled = false
+      }
     }
   }
 
@@ -177,7 +215,7 @@ export class PopUpBookMain extends BaseScriptComponent {
     }
     // Runtime-safe default texture: an unbound baseTex renders the pink/black missing-texture checker.
     const mat = this.baseMaterial.clone()
-    const white = ProceduralTextureProvider.create(2, 2, Colorspace.RGBA)
+    const white = ProceduralTextureProvider.createWithFormat(2, 2, TextureFormat.RGBA8Unorm)
     const px = new Uint8Array(2 * 2 * 4)
     px.fill(255)
     ;(white.control as ProceduralTextureProvider).setPixels(0, 0, 2, 2, px)
@@ -187,7 +225,13 @@ export class PopUpBookMain extends BaseScriptComponent {
       textures: {
         title: this.titleTexture || null,
         portal: this.portalTexture || null,
-        profile: this.profileTexture || null
+        profile: this.profileTexture || null,
+        catDistant: this.catDistantTexture || null,
+        catMid: this.catMidTexture || null,
+        catGround: this.catGroundTexture || null,
+        catCat: this.catTexture || null,
+        catForeground: this.catForegroundTexture || null,
+        catKraft: this.catKraftTexture || null
       },
       wall: {
         material: this.wallMaterial || null,
@@ -233,8 +277,8 @@ export class PopUpBookMain extends BaseScriptComponent {
       this.audio.playPageTurn()
     })
     this.turn.onTurnFinished.add((spread) => {
-      // Level spreads are 1..5 (Cover=0, The End=6); they raise title cards.
-      if (spread >= 1 && spread <= 5) this.audio.playPopUp()
+      // Any spread with pop-ups (levels and the Cat page) plays the pop-up SFX; Cover / The End don't.
+      if (SPREADS[spread] && SPREADS[spread].cards.length > 0) this.audio.playPopUp()
       setSpreadIndex(spread)
     })
     this.zoom.onZoom.add((zoomedIn) => {

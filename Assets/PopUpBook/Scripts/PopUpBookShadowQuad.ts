@@ -49,7 +49,7 @@ const FONT: {[ch: string]: string[]} = {
 function makeSilhouette(id: string, shadowLabel?: string): Texture {
   if (shadowLabel && shadowLabel.trim().length > 0) return makeLabelSilhouette(shadowLabel)
   const n = 256
-  const tex = ProceduralTextureProvider.create(n, n, Colorspace.RGBA)
+  const tex = ProceduralTextureProvider.createWithFormat(n, n, TextureFormat.RGBA8Unorm)
   const px = new Uint8Array(n * n * 4)
   const key = id.toLowerCase()
   const isProfile = key.indexOf("profile") >= 0
@@ -97,7 +97,7 @@ function makeLabelSilhouette(label: string): Texture {
   const scale = 6
   const w = (cols + pad * 2) * scale
   const h = (rows + pad * 2) * scale
-  const tex = ProceduralTextureProvider.create(w, h, Colorspace.RGBA)
+  const tex = ProceduralTextureProvider.createWithFormat(w, h, TextureFormat.RGBA8Unorm)
   const px = new Uint8Array(w * h * 4)
   px.fill(255)
 
@@ -128,6 +128,48 @@ function makeLabelSilhouette(label: string): Texture {
   return tex
 }
 
+/**
+ * Silhouette from artwork: the texture's alpha becomes the shadow shape (black-ish inside, white outside).
+ * shade 0..1 = how dark the shape is, so far layers read as misty grey and near ones as solid black.
+ * Returns null when the texture can't be read back (e.g. GPU-compressed); the caller falls back.
+ */
+function makeTextureSilhouette(art: Texture, shade: number, uv: number[] = [0, 0, 1, 1]): Texture | null {
+  try {
+    const src = ProceduralTextureProvider.createFromTexture(art)
+    const sw = src.getWidth()
+    const sh = src.getHeight()
+    const srcPx = new Uint8Array(sw * sh * 4)
+    ;(src.control as ProceduralTextureProvider).getPixels(0, 0, sw, sh, srcPx)
+    // Only the card's part of the artwork (same uvRect as the card), so the shadow matches the card.
+    const [u0, v0, u1, v1] = uv
+    const cw = Math.max(1, (u1 - u0) * sw)
+    const ch = Math.max(1, (v1 - v0) * sh)
+    const w = 256
+    const h = Math.max(1, Math.min(1024, Math.round(w * ch / cw)))
+    const tex = ProceduralTextureProvider.createWithFormat(w, h, TextureFormat.RGBA8Unorm)
+    const px = new Uint8Array(w * h * 4)
+    const ink = Math.max(0, Math.min(1, shade)) * 255
+    for (let y = 0; y < h; y++) {
+      const syi = Math.min(sh - 1, Math.floor(v0 * sh + (y + 0.5) * ch / h))
+      for (let x = 0; x < w; x++) {
+        const sxi = Math.min(sw - 1, Math.floor(u0 * sw + (x + 0.5) * cw / w))
+        const a = srcPx[(syi * sw + sxi) * 4 + 3] / 255
+        const c = Math.round(255 - a * ink)
+        const i = (y * w + x) * 4
+        px[i] = c
+        px[i + 1] = c
+        px[i + 2] = c
+        px[i + 3] = 255
+      }
+    }
+    ;(tex.control as ProceduralTextureProvider).setPixels(0, 0, w, h, px)
+    return tex
+  } catch (e) {
+    print("[PopUpBook] artwork shadow unavailable, using a card shape: " + e)
+    return null
+  }
+}
+
 @component
 export class PopUpBookShadowQuad extends BaseScriptComponent {
   private card: PopUpBookPopUpCard
@@ -135,6 +177,7 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
   private obj: SceneObject
   private bookCenterX: number = 0
   private vis: RenderMeshVisual
+  private artShadow: boolean = false
 
   onAwake(): void {
     this.obj = this.getSceneObject()
@@ -154,7 +197,18 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     mat.mainPass.depthTest = false
     mat.mainPass.depthWrite = false
     mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
-    mat.mainPass.baseTex = makeSilhouette(card.def.id, card.def.shadowLabel)
+    const art = card.def.shadowShade !== undefined ? card.getShadowState().texture : null
+    this.artShadow = !!art
+    mat.mainPass.baseTex = (art && makeTextureSilhouette(art, card.def.shadowShade, card.def.uvRect)) ||
+      makeSilhouette(card.def.id, card.def.shadowLabel)
+    // Clamp, don't wrap: with repeat, filtering bleeds the opposite edge in (the dark cut column through the
+    // cat showed as a thin line on the far edge, and the opaque ground rows as a line along the top).
+    try {
+      const sampler = (mat.mainPass.samplers as any).baseTex as SamplerWrapper
+      if (sampler) sampler.wrap = WrapMode.ClampToEdge
+    } catch (e) {
+      // Older materials without a named baseTex sampler: keep the default.
+    }
     vis.mainMaterial = mat
     // Own layer: wall 4 < Shadow Play lamp patch 5 < pop-up shadows 6 < hand shadows 7 < cards 10.
     // Sharing an order with the lamp patch let the two swap draw order frame to frame (shadows flickering away).
@@ -166,7 +220,7 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
   private sync(): void {
     if (!this.card) return
     const s = this.card.getShadowState()
-    const k = SHADOW.factor * SHADOW.magnify
+    const k = SHADOW.factor * SHADOW.magnify * (this.card.def.shadowScale || 1)
     const standing = s.rise > 0.03
     if (this.vis.enabled !== standing) this.vis.enabled = standing
     if (!standing) return
@@ -174,9 +228,12 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     // Text labels read better a bit wider on the wall.
     const labelBoost = this.card.def.shadowLabel ? 1.35 : 1
     const w = Math.max(0.01, s.widthCm * Math.abs(Math.cos(s.turnRad)) * k * labelBoost)
-    const h = Math.max(0.01, s.heightCm * sinR * k * 0.55)
+    // Artwork layers keep their true proportions and stand on the baseline; block/label shadows are squashed.
+    const h = Math.max(0.01, s.heightCm * sinR * k * (this.artShadow ? 1 : 0.55))
     const x = (s.worldX - this.bookCenterX) * k
-    const y = LAYOUT.shadowBottomY + s.gapCm * sinR * k + h * 0.35
+    // The quad's pivot is its bottom edge (cardQuad spans y 0..h), so artwork silhouettes stand exactly on the
+    // baseline near the bottom of the light pool; block/label shadows keep their original lift.
+    const y = LAYOUT.shadowBottomY + s.gapCm * sinR * k + (this.artShadow ? 0 : h * 0.35)
     this.tr.setWorldPosition(new vec3(x, y, LAYOUT.bandZ))
     this.tr.setWorldScale(new vec3(w, h, 1))
   }

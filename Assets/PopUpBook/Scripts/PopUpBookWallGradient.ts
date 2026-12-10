@@ -21,7 +21,7 @@ function clamp01(x: number): number {
 }
 
 export function makeEspressoWallTexture(aspect: number, width: number = 256, height: number = 256): Texture {
-  const tex = ProceduralTextureProvider.create(width, height, Colorspace.RGBA)
+  const tex = ProceduralTextureProvider.createWithFormat(width, height, TextureFormat.RGBA8Unorm)
   const px = new Uint8Array(width * height * 4)
   const r1 = Math.sqrt(0.5 * aspect * (0.5 * aspect) + 0.55 * 0.55)
   for (let y = 0; y < height; y++) {

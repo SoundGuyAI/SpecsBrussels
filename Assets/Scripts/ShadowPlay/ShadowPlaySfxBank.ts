@@ -112,9 +112,9 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.breeze = this.make("GrassBreeze", this.grassBreeze, this.ambientVolume * 0.7, true)
     this.lamp = this.make("LampHum", this.lampHum, this.ambientVolume * 0.45, true)
     this.rainLoop = this.make("Rain", this.rain, this.ambientVolume * 0.8, true)
-    this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.7, true)
+    this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.45, true) // a subtle purr
     this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.8, false)
-    this.successOne = this.make("Success", this.success, this.sfxVolume * 0.7, false)
+    this.successOne = this.make("Success", this.success, this.sfxVolume * 0.175, false) // a quarter of before
     this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.6, false)
     this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume, false)
     this.popOne = this.make("PopUp", this.popUp, this.sfxVolume * 0.6, false)

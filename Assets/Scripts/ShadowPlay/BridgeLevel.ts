@@ -307,7 +307,7 @@ export class BridgeLevel extends BaseScriptComponent {
 
   @input
   @hint("The RETRY sign counts down from this (1 to 5); the level restarts when it ends.")
-  failTime: number = 5
+  failTime: number = 3
 
   @input
   @hint("Clouds on the far sheet: how dark they are before the tissue fades them (1 = none, lower = darker).")

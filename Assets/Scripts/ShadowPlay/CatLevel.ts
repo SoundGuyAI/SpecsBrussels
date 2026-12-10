@@ -12,8 +12,8 @@
  * its terminal speed; its overlaps with the cat's colliders and the hands' bone colliders (kinematic capsules
  * that follow the hand shadows) make it splat there; drops that reach the meadow splat on the grass.
  *
- * Rules (one clock): a drop on the cat makes it wet. 8 s with no drop on it (the dry clock above its head) =
- * success: the happy cat and confetti from the cat. 8 s of being rained on in total before that = the
+ * Rules (one clock): a drop on the cat makes it wet. 5 s with no drop on it (the dry clock above its head) =
+ * success: the happy cat and confetti from the cat. 5 s of being rained on in total before that = the
  * lightning strikes (the electric x-ray cat) and the level fails. Either way it counts down and restarts.
  */
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
@@ -163,11 +163,11 @@ export class CatLevel extends BaseScriptComponent {
 
   @input
   @hint("Seconds the cat must stay dry (no drop on it) to win.")
-  dryTime: number = 8
+  dryTime: number = 5
 
   @input
   @hint("Seconds of being rained on (in total) before the lightning strikes.")
-  wetTime: number = 8
+  wetTime: number = 5
 
   @input
   @hint("After a drop hits it, the cat counts as being rained on for this long, s.")
@@ -574,6 +574,7 @@ export class CatLevel extends BaseScriptComponent {
     this.lastHit = -100
     if (this.sfx) {
       this.sfx.resetCountdownTicks()
+      this.sfx.stopCatPurr()
       this.sfx.startUmbrellaAmbient()
     }
     this.state = "countdown"
@@ -590,7 +591,10 @@ export class CatLevel extends BaseScriptComponent {
         this.bits.length = 0
         for (const d of this.drops) this.killDrop(d)
         this.setShown(false)
-        if (this.sfx) this.sfx.stopUmbrellaAmbient()
+        if (this.sfx) {
+          this.sfx.stopUmbrellaAmbient()
+          this.sfx.stopCatPurr()
+        }
       }
       return
     }
@@ -705,6 +709,7 @@ export class CatLevel extends BaseScriptComponent {
         this.killDrop(d)
         continue
       }
+      if (!d.hit && this.touchesHand(p.x, p.y)) d.hit = 2
       if (d.hit === 2) {
         this.splat(p.x, p.y, 0.45)
         this.killDrop(d)
@@ -727,19 +732,48 @@ export class CatLevel extends BaseScriptComponent {
     }
   }
 
-  /** A raindrop bursts into a few droplets and a little flat splash. */
+  /**
+   * True when a drop at (x, y) is touching a hand shadow bone. Checked every frame alongside the physics overlap,
+   * so a drop splashes on the hand the frame it arrives rather than a frame or two later (inside the hand).
+   */
+  private touchesHand(x: number, y: number): boolean {
+    const dr = this.dropSize * 0.3
+    for (let hand = 0; hand < 2; hand++) {
+      if (!this.shadows.isHandShown(hand)) continue
+      for (const bone of this.bones) {
+        if (bone.hand !== hand) continue
+        const a = this.shadows.getShadowJoint(hand, bone.a)
+        const b = this.shadows.getShadowJoint(hand, bone.b)
+        const ex = b[0] - a[0]
+        const ey = b[1] - a[1]
+        const l2 = ex * ex + ey * ey
+        const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l2)) : 0
+        const qx = a[0] + ex * t - x
+        const qy = a[1] + ey * t - y
+        const r = Math.max(0.3, Math.min(a[2], b[2])) + dr
+        if (qx * qx + qy * qy <= r * r) return true
+      }
+    }
+    return false
+  }
+
+  /**
+   * A raindrop bursts into droplets that spring up and out, then shrink away near the top of their arc,
+   * before they can fall back down (through a hand), plus a little flat splash.
+   */
   private splat(x: number, y: number, shade: number): void {
     const n = 5 + Math.floor(Math.random() * 3)
     for (let i = 0; i < n; i++) {
-      const a = Math.PI * (0.1 + 0.8 * Math.random())
-      const sp = 12 + Math.random() * 16
+      // Mostly upward: 20°-160° from the horizontal.
+      const a = Math.PI * (0.11 + 0.78 * Math.random())
+      const sp = 22 + Math.random() * 16
       this.bits.push({
         x, y,
-        vx: Math.cos(a) * sp + this.wind * 0.3,
+        vx: Math.cos(a) * sp * 1.3 + this.wind * 0.3,
         vy: Math.sin(a) * sp,
         age: 0,
-        life: 0.25 + Math.random() * 0.2,
-        s: this.dropSize * (0.1 + Math.random() * 0.1),
+        life: 0.22 + Math.random() * 0.12,
+        s: this.dropSize * (0.12 + Math.random() * 0.1),
         shade, a: 0, spin: 0, ph: 0, confetti: false
       })
     }
@@ -780,8 +814,8 @@ export class CatLevel extends BaseScriptComponent {
     this.setCat(this.catHappyTexture)
     print("[CatLevel] The cat stayed dry: success!")
     if (this.sfx) {
+      // The cat's win is just a soft purr (no fanfare); it stops when the next try starts or the page leaves.
       this.sfx.stopUmbrellaAmbient()
-      this.sfx.playSuccess()
       this.sfx.playCatPurr()
     }
     this.confettiBurst()
@@ -842,7 +876,8 @@ export class CatLevel extends BaseScriptComponent {
         b.a += b.spin * dt
         if (b.y < -this.halfH - 2) continue
       } else {
-        b.vy -= 300 * dt
+        // Splash droplets: light gravity, so they are still rising or at their peak when they vanish.
+        b.vy -= 120 * dt
         b.x += b.vx * dt
         b.y += b.vy * dt
       }
@@ -907,7 +942,9 @@ export class CatLevel extends BaseScriptComponent {
         const r = -b.s * (0.6 + b.age / b.life)
         this.ellipse(b.x, b.y, r, r * 0.3, b.shade)
       } else {
-        this.disc(b.x, b.y, b.s, b.shade)
+        // Droplets shrink to nothing over their short life.
+        const k = 1 - b.age / b.life
+        this.disc(b.x, b.y, b.s * Math.sqrt(k), b.shade)
       }
     }
     this.drawDryClock()

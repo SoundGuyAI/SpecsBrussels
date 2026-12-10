@@ -770,8 +770,6 @@
   ScriptAsset: !<reference> 58b653dc-870f-447c-929f-1462f12eda7d
   ScriptInputsDefault:
     page: true
-    dryTime: true
-    wetTime: true
     wetHold: true
     rainRate: true
     rainOnCat: true
@@ -805,8 +803,8 @@
       catElectricTexture: !<reference.Texture> bab12b92-eae6-4190-b48c-e70317fb07c3
       raindropTexture: !<reference.Texture> b33e340e-849b-46c5-b61a-23696712489c
       page: !<float> 2.000000
-      dryTime: !<float> 8.000000
-      wetTime: !<float> 8.000000
+      dryTime: !<float> 5.000000
+      wetTime: !<float> 5.000000
       wetHold: 0.600000
       rainRate: !<float> 16.000000
       rainOnCat: 0.550000
@@ -1024,7 +1022,6 @@
     splashSize: true
     confettiSize: true
     failLetterSize: true
-    failTime: true
     cloudShade: true
     cloudSpeed: true
     nearWaterDepth: true
@@ -1080,7 +1077,7 @@
       splashSize: !<float> 1.000000
       confettiSize: !<float> 1.000000
       failLetterSize: 0.160000
-      failTime: !<float> 5.000000
+      failTime: !<float> 3.000000
       cloudShade: 0.600000
       cloudSpeed: 1.500000
       nearWaterDepth: !<float> 12.000000

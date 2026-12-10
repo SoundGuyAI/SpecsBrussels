@@ -70,6 +70,11 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   failThud: AudioTrackAsset
 
   @input
+  @allowUndefined
+  @hint("Electric strike (lightning hits the cat). Defaults to GeneratedSFX/electric_zap.wav.")
+  electricZap: AudioTrackAsset
+
+  @input
   @hint("Master volume for ambient beds (0–1).")
   ambientVolume: number = 0.2
 
@@ -95,6 +100,8 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private popOne: AudioComponent | null = null
   private balloonOne: AudioComponent | null = null
   private failOne: AudioComponent | null = null
+  private zapOne: AudioComponent | null = null
+  private successBase = 0
 
   private lastTickDigit = -1
   private activeLevel: string | null = null
@@ -114,12 +121,15 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.rainLoop = this.make("Rain", this.rain, this.ambientVolume * 0.8, true)
     this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.45, true) // a subtle purr
     this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.8, false)
-    this.successOne = this.make("Success", this.success, this.sfxVolume * 0.175, false) // a quarter of before
+    this.successBase = this.sfxVolume * 0.175 // a quarter of before
+    this.successOne = this.make("Success", this.success, this.successBase, false)
     this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.6, false)
     this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume, false)
     this.popOne = this.make("PopUp", this.popUp, this.sfxVolume * 0.6, false)
     this.balloonOne = this.make("BalloonPop", this.balloonPop, this.sfxVolume, false)
     this.failOne = this.make("FailThud", this.failThud, this.sfxVolume * 0.9, false)
+    const zap = this.electricZap || (requireAsset("../../GeneratedSFX/electric_zap.wav") as AudioTrackAsset)
+    this.zapOne = this.make("ElectricZap", zap, this.sfxVolume * 0.6, false)
 
     // Soft lamp hum is always on while the bank is enabled.
     this.loop(this.lamp)
@@ -222,9 +232,16 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.oneshot(this.splashOne)
   }
 
-  playSuccess(): void {
+  /** Success chime; `scale` makes it quieter for one level (1 = the bank's level). */
+  playSuccess(scale: number = 1): void {
     this.stopLorryEngine()
+    if (this.successOne) this.successOne.volume = this.successBase * Math.max(0, scale)
     this.oneshot(this.successOne)
+  }
+
+  /** Electric strike: lightning hits the cat. */
+  playZap(): void {
+    this.oneshot(this.zapOne)
   }
 
   /** Pass remaining countdown seconds (3..0); plays once per whole-second digit. */

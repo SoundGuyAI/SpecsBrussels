@@ -860,7 +860,7 @@ export class BridgeLevel extends BaseScriptComponent {
       this.state = "won"
       this.timer = 8 // at most: the next try starts once it has driven off the screen
       this.fireConfetti(this.exitX + 4, this.cliffTop)
-      if (this.sfx) this.sfx.playSuccess()
+      if (this.sfx) this.sfx.playSuccess(0.4) // the truck's win is quieter still
       print("[BridgeLevel] The lorry made it across!")
     } else if (this.inSea(p)) {
       this.fall(p)

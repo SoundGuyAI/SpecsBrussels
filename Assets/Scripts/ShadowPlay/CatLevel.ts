@@ -30,6 +30,11 @@ type State = "hidden" | "countdown" | "raining" | "won" | "zapped"
 const FRAME_ASPECT = 1.4
 /** The cat textures show this part of the frame: [u0, v0, u1, v1], v from the top. */
 const CAT_CROP = [0.315, 0.0, 0.64, 0.57]
+/**
+ * Frame v where the lightning bolt meets the electric cat (cat-electric-shadow.png row 168 of 400): above it the
+ * art is only the bolt, which is stretched up to the top of the screen so it strikes from above the level.
+ */
+const BOLT_V = 0.57 * (168 / 400)
 /** Frame pixel size the cat parts below are measured in (04-cat.png). */
 const CAT_PX_W = 1681
 const CAT_PX_H = 1200
@@ -237,6 +242,11 @@ export class CatLevel extends BaseScriptComponent {
   private near: ArtLayer
   private ground: ArtLayer
   private cat: ArtLayer
+  /** The electric cat's lightning bolt, stretched from the top of the screen down to the cat. */
+  private bolt: ArtLayer
+  /** The electric cat is showing (the cat sheet is cropped below the bolt, and the bolt sheet is on). */
+  private catElectric = false
+  private shown = false
   private catShowing: Texture = null
   private fxBuilder: MeshBuilder
   private fxVisual: RenderMeshVisual
@@ -289,6 +299,7 @@ export class CatLevel extends BaseScriptComponent {
     this.ground = this.makeArtLayer("CatMeadow", this.foregroundTexture, 0)
     this.cat = this.makeArtLayer("CatCat", this.catTexture, 0)
     this.catShowing = this.catTexture
+    this.bolt = this.makeArtLayer("CatBolt", this.catElectricTexture, 0)
 
     const dropObj = global.scene.createSceneObject("CatRain")
     dropObj.setParent(boardObj)
@@ -494,7 +505,7 @@ export class CatLevel extends BaseScriptComponent {
       const z = 0.06 - layer.depth * toward
       this.frameQuad(layer.builder, [0, 0, 1, 1], ox, oy, k, z, layer === this.ground ? "meadow" : "frame")
     }
-    this.frameQuad(this.cat.builder, CAT_CROP, 0, 0, 1, 0.07, "cat")
+    this.buildCat()
 
     // Cat colliders, from the art's pixels (at the cat's size).
     const sx = this.catK
@@ -536,9 +547,10 @@ export class CatLevel extends BaseScriptComponent {
     let x1 = mx(cu1)
     let y0 = my(cv1)
     let y1 = my(cv0)
-    // Texture uv (v up) at the crop's corners.
-    const tu = (x: number): number => (x - mx(cu0)) / Math.max(0.001, mx(cu1) - mx(cu0))
-    const tv = (y: number): number => (y - my(cv1)) / Math.max(0.001, my(cv0) - my(cv1))
+    // Texture uv (v up). The cat textures are the whole CAT_CROP, so a part of it maps into that image.
+    const [tu0, tv0, tu1, tv1] = cat ? CAT_CROP : crop
+    const tu = (x: number): number => (x - mx(tu0)) / Math.max(0.001, mx(tu1) - mx(tu0))
+    const tv = (y: number): number => (y - my(tv1)) / Math.max(0.001, my(tv0) - my(tv1))
     x0 = Math.max(x0, -this.halfW)
     x1 = Math.min(x1, this.halfW)
     y0 = Math.max(y0, -this.halfH)
@@ -551,6 +563,33 @@ export class CatLevel extends BaseScriptComponent {
     replaceMesh(builder, v, v.length > 0 ? [0, 1, 2, 0, 2, 3] : [])
   }
 
+  /**
+   * The cat sheet, and for the electric cat the bolt: the cat is cropped just below where the bolt meets it, and
+   * the bolt (the art above that line) is stretched up from there to the top of the screen.
+   */
+  private buildCat(): void {
+    const [cu0, cv0, cu1, cv1] = CAT_CROP
+    this.frameQuad(this.cat.builder, this.catElectric ? [cu0, BOLT_V, cu1, cv1] : CAT_CROP, 0, 0, 1, 0.07, "cat")
+    const v: number[] = []
+    if (this.catElectric) {
+      const xa = this.catX(cu0 * CAT_PX_W)
+      const xb = this.catX(cu1 * CAT_PX_W)
+      const yb = this.catY(BOLT_V * CAT_PX_H)
+      const yt = this.halfH
+      // Texture v (up) of the bolt's bottom in the electric image; its top is the image's top.
+      const vb = 1 - (BOLT_V - cv0) / (cv1 - cv0)
+      const x0 = Math.max(xa, -this.halfW)
+      const x1 = Math.min(xb, this.halfW)
+      const tu = (x: number): number => (x - xa) / Math.max(0.001, xb - xa)
+      if (x1 > x0 && yt > yb) {
+        const corners = [[x0, yb, vb], [x1, yb, vb], [x1, yt, 1], [x0, yt, 1]]
+        for (const [x, y, tv] of corners) pushVertex(v, x, y, 0.07, tu(x), tv, 1, 1, 1, 1)
+      }
+    }
+    replaceMesh(this.bolt.builder, v, v.length > 0 ? [0, 1, 2, 0, 2, 3] : [])
+    this.bolt.visual.enabled = this.shown && this.catElectric
+  }
+
   // ---------- game loop ----------
 
   private isActive(): boolean {
@@ -560,7 +599,9 @@ export class CatLevel extends BaseScriptComponent {
   }
 
   private setShown(on: boolean): void {
+    this.shown = on
     for (const l of [this.far, this.near, this.ground, this.cat]) l.visual.enabled = on
+    this.bolt.visual.enabled = on && this.catElectric
     this.fxVisual.enabled = on
     this.dropVisual.enabled = on
     this.physicsRoot.enabled = on
@@ -610,7 +651,7 @@ export class CatLevel extends BaseScriptComponent {
     this.lg = light.y
     this.lb = light.z
     const tint = new vec4(this.lr, this.lg, this.lb, 1)
-    for (const l of [this.far, this.near, this.ground, this.cat]) l.mat.mainPass.baseColor = tint
+    for (const l of [this.far, this.near, this.ground, this.cat, this.bolt]) l.mat.mainPass.baseColor = tint
     ;(this.dropVisual.mainMaterial as Material).mainPass.baseColor = tint
     this.updateHandColliders()
 
@@ -656,6 +697,11 @@ export class CatLevel extends BaseScriptComponent {
     if (!tex || this.catShowing === tex) return
     this.catShowing = tex
     this.cat.mat.mainPass.baseTex = tex
+    const electric = tex === this.catElectricTexture
+    if (electric !== this.catElectric) {
+      this.catElectric = electric
+      this.buildCat()
+    }
   }
 
   // ---------- rain ----------
@@ -827,7 +873,7 @@ export class CatLevel extends BaseScriptComponent {
     this.zapAt = this.time
     this.setCat(this.catElectricTexture)
     print("[CatLevel] Too wet for too long: ZAP! Fail.")
-    if (this.sfx) this.sfx.playFail()
+    if (this.sfx) this.sfx.playZap()
   }
 
   /** The lightning flickers between strike and no strike for a moment, then holds. */
@@ -950,9 +996,9 @@ export class CatLevel extends BaseScriptComponent {
     this.drawDryClock()
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      // In the sky, clear of the cat's head and the dry clock.
-      const headTop = this.catY(CAT_HEAD.y) + CAT_HEAD.r * this.catK + 4
-      this.digit(d, 0, Math.max(headTop, Math.min(this.halfH * 0.55, this.halfH - this.digitHeight - 6)), this.digitHeight)
+      // Just above the cat's head, low enough to sit in the full light (the top of the screen fades out).
+      const headTop = this.catY(CAT_HEAD.y) + CAT_HEAD.r * this.catK + 3
+      this.digit(d, this.catX(CAT_HEAD.x), headTop, this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
   }

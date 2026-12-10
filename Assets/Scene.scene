@@ -952,7 +952,7 @@
       wallIntensity: 0.500000
       wallWidth: !<float> 110.000000
       wallHeight: !<float> 44.000000
-      wallCenterY: !<float> 8.000000
+      wallCenterY: !<float> 0.000000
       wallSoftEdge: !<float> 14.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000

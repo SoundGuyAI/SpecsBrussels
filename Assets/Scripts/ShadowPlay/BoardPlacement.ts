@@ -70,6 +70,11 @@ export class BoardPlacement extends BaseScriptComponent {
   }
 
   onAwake(): void {
+    if (this.board.isPinned) {
+      // The board lives on the pop-up book's wall: no handle, no Place button, no snapping.
+      this.placed = true
+      return
+    }
     this.camera = WorldCameraFinderProvider.getInstance()
     this.startHitSession()
     this.createHandle()

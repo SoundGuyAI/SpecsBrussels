@@ -7,7 +7,7 @@
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
     - !<own> 8b619bd2-da33-44f6-a01c-0dbfbfb7de54
     - !<own> b3b66b8a-7766-4a72-89d5-5ef74254630d
-    - !<own> 9366a3ba-efec-4d08-a3e8-1b0052be6202
+    - !<own> c76131fe-331d-43e4-8daa-00f325fd1bf9
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -929,6 +929,7 @@
     music: true
     wallMaterial: true
     wallTexture: true
+    wallTint: true
     musicVolume: true
     stackTiltDeg: true
     defaultLeanDeg: true
@@ -946,8 +947,8 @@
       music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       wallMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       wallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      wallTint: !<Vec4> {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-      wallIntensity: !<float> 1.000000
+      wallTint: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.590000, w: 1.000000}
+      wallIntensity: 0.700000
       wallWidth: !<float> 110.000000
       wallHeight: !<float> 58.000000
       wallCenterY: !<float> 2.000000
@@ -1410,6 +1411,22 @@
     []
   Components:
     - !<own> 62967490-d66e-4479-8829-e5c9da5b5b57
+- !<ScriptComponent/831385dc-97b2-4d1b-b367-9223c2ff2446>
+  PrefabRemaps:
+    []
+  Name: AgentInteractScript
+  Enabled: true
+  ScriptAsset: !<reference> 29091811-e792-46be-bfa4-28ddec5f11be
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8363e9a6-cd83-4889-abd4-6521e394f244>
   PrefabRemaps:
     []
@@ -1440,6 +1457,22 @@
     - !<own> 08e3cc22-f2e1-49fb-9ddc-145fe6547ce3
   Components:
     []
+- !<ScriptComponent/85004873-17b6-4979-ba4e-3e1dd355b520>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/859e1ef3-3021-4825-8626-f1dc323b9252>
   PrefabRemaps:
     []
@@ -1493,7 +1526,7 @@
   PrefabRemaps:
     []
   Name: ShadowPlay
-  Enabled: false
+  Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}
@@ -1591,21 +1624,6 @@
     - !<own> 8cb3dd13-6ebf-41e6-9a23-94a69dd96f87
   Components:
     []
-- !<SceneObject/9366a3ba-efec-4d08-a3e8-1b0052be6202>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> ad4ce4bb-baf4-4773-b8a7-9803c530d002
 - !<SceneObject/9468c53c-f76f-49b7-8a49-b5ec6af1c5a3>
   PrefabRemaps:
     []
@@ -1855,22 +1873,6 @@
     - !<own> f6687ab7-52ac-408d-a892-8a9559125450
   Components:
     []
-- !<ScriptComponent/ad4ce4bb-baf4-4773-b8a7-9803c530d002>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/b22d97e6-4c06-4135-af29-d26adb2b9d86>
   PrefabRemaps:
     []
@@ -2066,6 +2068,22 @@
     []
   Components:
     []
+- !<SceneObject/c76131fe-331d-43e4-8daa-00f325fd1bf9>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 85004873-17b6-4979-ba4e-3e1dd355b520
+    - !<own> 831385dc-97b2-4d1b-b367-9223c2ff2446
 - !<ScriptComponent/c8e031d3-a8a1-468a-a419-427f8556de4c>
   PrefabRemaps:
     []

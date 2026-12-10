@@ -1,5 +1,12 @@
+import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
+import {LAYOUT} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
+
 /**
  * ShadowBoard: the fixed-size 2D play area ("window") that lies on a real surface.
+ *
+ * Pinned mode: with `pinToBookWall` on and `popUpBook` wired, the board takes the
+ * pop-up book's wall panel size and sits just in front of it, so hand shadows and
+ * gameplay play out on the book's wall. BoardPlacement and the light pool step aside.
  *
  * Board-local frame (cm, scale 1):
  *   +X = board right, +Y = board up (away from the player when on a table),
@@ -19,10 +26,43 @@ export class ShadowBoard extends BaseScriptComponent {
   @hint("Play area height in cm (fixed by design).")
   height: number = 26
 
+  @input
+  @hint("Pin the board onto the pop-up book's wall (size + position come from the book).")
+  pinToBookWall: boolean = true
+
+  @input
+  @allowUndefined
+  @hint("The PopUpBookMain whose wall this board pins to.")
+  popUpBook: PopUpBookMain
+
+  @input
+  @hint("Distance in front of the wall panel, cm (avoids z-fighting).")
+  wallOffset: number = 0.5
+
   private tr: Transform
+  private pinned = false
 
   onAwake(): void {
     this.tr = this.getTransform()
+    if (this.pinToBookWall && this.popUpBook) this.pinToWall()
+  }
+
+  /** True when the board follows the book's wall instead of being placed by the player. */
+  get isPinned(): boolean {
+    return this.pinned
+  }
+
+  private pinToWall(): void {
+    const b = this.popUpBook
+    // Same fallbacks PopUpBookMain uses when it builds the wall.
+    this.width = b.wallWidth || 130
+    this.height = b.wallHeight || 64
+    const centerY = b.wallCenterY === undefined ? 9 : b.wallCenterY
+    this.tr.setWorldPosition(new vec3(0, centerY, LAYOUT.wallZ + this.wallOffset))
+    this.tr.setWorldRotation(quat.quatIdentity())
+    this.tr.setWorldScale(vec3.one())
+    this.pinned = true
+    print("[ShadowBoard] Pinned to the pop-up book wall (" + this.width + " x " + this.height + " cm)")
   }
 
   get transform(): Transform {

@@ -1,5 +1,7 @@
 import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
+import {InteractorInputType} from "InteractionKit.lspkg/Core/Interactor/Interactor"
+import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {ShadowBoard} from "./ShadowBoard"
 
 /**
@@ -45,16 +47,45 @@ export class HandPoseSource extends BaseScriptComponent {
   @hint("Force Ghost Hands everywhere, including on device (debug).")
   forceGhostHands: boolean = false
 
+  @input
+  @hint("Board pinned to the book's wall: Ghost Hands float this far in front of your eyes, cm, and follow the mouse.")
+  ghostReach: number = 45
+
   private hands: TrackedHand[] = []
+  private camera: WorldCameraFinderProvider
+  private ghostAnchor: vec3 | null = null
   private isEditor = false
   private ghostTime = 0
 
   onAwake(): void {
     this.hands = [IK.HandInputData.getHand("left"), IK.HandInputData.getHand("right")]
     this.isEditor = global.deviceInfoSystem.isEditor()
+    this.camera = WorldCameraFinderProvider.getInstance()
     this.createEvent("UpdateEvent").bind(() => {
       this.ghostTime += getDeltaTime()
+      if (this.board.isPinned) this.updateGhostAnchor()
     })
+  }
+
+  /**
+   * Pinned mode: the Ghost Hands sit at arm's length in front of the eyes, where real hands would be,
+   * and follow the Preview mouse pointer (IK mouse interactor ray) so you can steer the shadows.
+   */
+  private updateGhostAnchor(): void {
+    const head = this.camera.getWorldPosition()
+    // Camera transform +Z points behind the viewer; the view direction is -Z.
+    let dir = this.camera.forward().uniformScale(-1)
+    try {
+      const mouse = IK.InteractionManager.getInteractorsByType(InteractorInputType.Mouse)[0]
+      const d = mouse ? mouse.direction : null
+      if (d && d.length > 0.001) dir = d.normalize()
+    } catch (e) {
+      // No mouse interactor (device): keep looking straight ahead.
+    }
+    const target = head.add(dir.uniformScale(this.ghostReach))
+    if (!this.ghostAnchor) this.ghostAnchor = target
+    const k = 1 - Math.exp(-12 * getDeltaTime())
+    this.ghostAnchor = vec3.lerp(this.ghostAnchor, target, k)
   }
 
   /** True when this hand's shadow comes from the Ghost Hands stand-in. */
@@ -90,10 +121,12 @@ export class HandPoseSource extends BaseScriptComponent {
     const up = this.board.up()
 
     // Hover 3..13 cm above the board so the shadow visibly grows and softens.
-    const height = 8 + 5 * Math.sin(0.7 * t + (isRight ? 0 : 1.3))
-    const spread = 12 + 1.5 * Math.sin(0.45 * t)
-    const centre = this.board
-      .center()
+    // Pinned to the book's wall: hover at arm's length in front of the eyes instead (follows the mouse).
+    const pinned = this.board.isPinned && this.ghostAnchor !== null
+    const height = pinned ? 3 * Math.sin(0.7 * t + (isRight ? 0 : 1.3)) : 8 + 5 * Math.sin(0.7 * t + (isRight ? 0 : 1.3))
+    const spread = pinned ? 6 + 1 * Math.sin(0.45 * t) : 12 + 1.5 * Math.sin(0.45 * t)
+    const base = pinned ? this.ghostAnchor : this.board.center()
+    const centre = base
       .add(n.uniformScale(height))
       .add(right.uniformScale(sign * spread))
       .add(up.uniformScale(-4))

@@ -783,7 +783,6 @@
     nearDepth: true
     farDepth: true
     digitHeight: true
-    countdownLift: true
     autoTurnOnWin: true
     autoTurnTime: true
     debugColliders: true
@@ -821,7 +820,6 @@
       nearDepth: !<float> 12.000000
       farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
-      countdownLift: 0.080000
       autoTurnOnWin: true
       autoTurnTime: 1.400000
       debugColliders: false

@@ -232,10 +232,6 @@ export class CatLevel extends BaseScriptComponent {
   digitHeight: number = 8
 
   @input
-  @hint("Gap between the cat's head and the countdown digit, as a fraction of the screen height.")
-  countdownLift: number = 0.08
-
-  @input
   @hint("After a win, turn to the next page by itself (else the level just starts again).")
   autoTurnOnWin: boolean = true
 
@@ -1005,10 +1001,9 @@ export class CatLevel extends BaseScriptComponent {
     this.drawDryClock()
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      // Above the cat's head (Countdown Lift), but kept out of the top of the screen, where the light fades out.
-      const headTop = this.catY(CAT_HEAD.y) + CAT_HEAD.r * this.catK + 3
-      const y = Math.min(headTop + Math.max(0, this.countdownLift) * this.board.height, this.halfH * 0.45 - this.digitHeight)
-      this.digit(d, this.catX(CAT_HEAD.x), Math.max(headTop, y), this.digitHeight)
+      // Same place as the Truck level's countdown: top middle, below the light's soft top edge.
+      const hh = this.halfH
+      this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
   }

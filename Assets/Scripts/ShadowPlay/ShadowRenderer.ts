@@ -136,6 +136,8 @@ export class ShadowRenderer extends BaseScriptComponent {
     visual.mesh = this.poolBuilder.getMesh()
     if (this.poolMaterial) visual.mainMaterial = this.poolMaterial
     visual.setRenderOrder(1)
+    // On the book's wall the wall panel is already the lit surface: shadows darken it directly.
+    if (this.board.isPinned) visual.enabled = false
   }
 
   /** Lamp light arriving at board point (x, y), already tinted, as rgb in poolRgb. */
@@ -227,7 +229,8 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.shadowBuilder.updateMesh()
     visual.mesh = this.shadowBuilder.getMesh()
     if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
-    visual.setRenderOrder(2)
+    // Pinned: after the book's wall (order 4), before the book itself (order 10).
+    visual.setRenderOrder(this.board.isPinned ? 5 : 2)
   }
 
   private jointRadius(j: number): number {

@@ -30,6 +30,9 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     height: false
+    pinToBookWall: false
+    popUpBook: false
+    wallOffset: false
     width: false
   ScriptTypesHidden:
     {}
@@ -42,9 +45,15 @@
   DefaultScriptInputs:
     - width: !<float> 40.000000
       height: !<float> 26.000000
+      pinToBookWall: true
+      popUpBook: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      wallOffset: 0.500000
   ScriptTypes:
     -
       {}
   InputLines:
     - '// @input float width = 40 {"hint":"Play area width in cm (fixed by design)."}'
     - '// @input float height = 26 {"hint":"Play area height in cm (fixed by design)."}'
+    - "// @input bool pinToBookWall = true {\"hint\":\"Pin the board onto the pop-up book's wall (size + position come from the book).\"}"
+    - '// @input AssignableType_1 popUpBook {"hint":"The PopUpBookMain whose wall this board pins to."}'
+    - '// @input float wallOffset = 0.5 {"hint":"Distance in front of the wall panel, cm (avoids z-fighting)."}'

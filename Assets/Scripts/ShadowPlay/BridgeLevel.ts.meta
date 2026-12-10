@@ -41,13 +41,17 @@
     failLetterSize: false
     failTime: false
     farWaterDepth: false
+    flagPosition: false
+    flickStrength: false
     frontWeight: false
     gapWidth: false
+    grabReach: false
     lorryLength: false
     lorryMass: false
     lorrySpeed: false
     nearWaterDepth: false
     page: false
+    pinchGrab: false
     popUpBook: false
     seaHeight: false
     shadowMaterial: false
@@ -90,6 +94,10 @@
       tissueFade: 0.300000
       edgeSoftness: 0.600000
       debugColliders: false
+      flagPosition: 0.400000
+      pinchGrab: true
+      flickStrength: 1.200000
+      grabReach: !<float> 6.000000
   ScriptTypes:
     -
       {}
@@ -120,3 +128,7 @@
     - '// @input float tissueFade = 0.3 {"hint":"How much each extra sheet of tissue lightens the shadows behind it (0 = none, 1 = gone)."}'
     - '// @input float edgeSoftness = 0.6 {"hint":"Soft drop-off at the edge of the shadows on the play paper, cm. Each sheet further back is softer."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'
+    - "// @input float flagPosition = 0.4 {\"hint\":\"Where the flag (the finish) stands on the right cliff: 0 = at the gap, 1 = at the screen's right edge.\"}"
+    - "// @input bool pinchGrab = true {\"hint\":\"Pinch near the lorry's shadow to pick it up; open your fingers to drop (or throw) it.\"}"
+    - "// @input float flickStrength = 1.2 {\"hint\":\"Hand hits: how much of the hand's speed a flick gives the lorry (1 = moves with the hand, more = livelier).\"}"
+    - "// @input float grabReach = 6 {\"hint\":\"Pinch grab: how far beyond the lorry's body a pinch still catches it, cm.\"}"

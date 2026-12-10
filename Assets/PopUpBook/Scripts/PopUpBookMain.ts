@@ -103,6 +103,10 @@ export class PopUpBookMain extends BaseScriptComponent {
   wallBorder: number = 6
 
   @input
+  @hint("Fit To View: width / height of the screen (1.78 = 16:9 widescreen). Keeps the full frame width and trims the height, centred. 0 = use the whole frame height.")
+  wallAspect: number = 1.78
+
+  @input
   @hint("Music volume.")
   musicVolume: number = 0.3
 
@@ -138,7 +142,8 @@ export class PopUpBookMain extends BaseScriptComponent {
         const br = cam.screenSpaceToWorldSpace(new vec2(1, 1), depth)
         const border = Math.max(0, this.wallBorder)
         const w = Math.abs(br.x - tl.x) - 2 * border
-        const h = Math.abs(tl.y - br.y) - 2 * border
+        let h = Math.abs(tl.y - br.y) - 2 * border
+        if (this.wallAspect > 0) h = Math.min(h, w / this.wallAspect)
         if (w > 1 && h > 1) rect = {width: w, height: h, centerY: (tl.y + br.y) / 2}
       } catch (e) {
         print("[PopUpBook] Fit wall to view failed, using Wall Width / Height: " + e)

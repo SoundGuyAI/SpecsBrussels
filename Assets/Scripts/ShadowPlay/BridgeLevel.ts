@@ -69,8 +69,12 @@ export class BridgeLevel extends BaseScriptComponent {
   lorrySpeed: number = 16
 
   @input
-  @hint("Lorry engine: how quickly it gets up to speed, cm/s per second (only with wheels on the ground).")
-  lorryAcceleration: number = 30
+  @hint("Engine power (kg cm^2/s^3). Drive force = power / speed, so it pulls hard from standstill and less as it speeds up. Friction stays real.")
+  enginePower: number = 60000
+
+  @input
+  @hint("Tyre grip: the most drive force the wheels can put down, as a multiple of the lorry's weight.")
+  tyreGrip: number = 1.2
 
   @input
   @hint("Lorry length, cm on the screen.")
@@ -109,8 +113,6 @@ export class BridgeLevel extends BaseScriptComponent {
   private time = 0
   private groundedAt = -1
   /** Wheel speed the engine drives at (cm/s); rolling wheels don't slide, so friction can't scrub it off. */
-  private wheelSpeed = 0
-  private lastSetVx = 0
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.setup())
@@ -252,8 +254,6 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorry.clearMotion()
     this.lorry.velocity = vec3.zero()
     this.lorry.angularVelocity = vec3.zero()
-    this.wheelSpeed = 0
-    this.lastSetVx = 0
   }
 
   private startCountdown(): void {
@@ -285,8 +285,7 @@ export class BridgeLevel extends BaseScriptComponent {
 
     switch (this.state) {
       case "countdown":
-        // Parked on the ledge: gravity holds it down, the engine is off.
-        this.brake(dt)
+        // Parked on the ledge: gravity and friction hold it, the engine is off.
         this.timer -= dt
         if (this.timer <= 0) {
           this.state = "driving"
@@ -298,7 +297,7 @@ export class BridgeLevel extends BaseScriptComponent {
         this.drive(dt)
         break
       case "won":
-        this.brake(dt)
+        // Engine off: friction brings it to a stop.
         this.timer -= dt
         if (this.timer <= 0) this.startCountdown()
         break
@@ -317,20 +316,19 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private drive(dt: number): void {
-    const v = this.lorry.velocity
-    // Something pushed or blocked the lorry (a hand, a cliff face, a landing): the wheels take that speed.
-    if (Math.abs(v.x - this.lastSetVx) > 2) this.wheelSpeed = v.x
     if (this.grounded) {
-      // Engine acts through the rolling wheels, only with ground contact: ramp up to cruising speed.
-      const dv = this.lorrySpeed - this.wheelSpeed
-      const step = this.lorryAcceleration * dt
-      this.wheelSpeed += Math.max(-step, Math.min(step, dv))
-      this.lorry.velocity = new vec3(this.wheelSpeed, v.y, 0)
-      this.lastSetVx = this.wheelSpeed
-    } else {
-      // In the air: momentum only.
-      this.wheelSpeed = v.x
-      this.lastSetVx = v.x
+      // Constant engine power through the wheels (only with ground contact): F = P / v, limited by tyre
+      // grip, and a governor cuts the power at cruising speed. Friction, gravity and momentum are all
+      // left to the physics engine.
+      const v = this.lorry.velocity
+      const speed = Math.max(1, v.x)
+      if (v.x < this.lorrySpeed) {
+        const grip = this.tyreGrip * this.lorryMass * 980
+        const force = Math.min(grip, this.enginePower / speed)
+        // Push along the lorry's own forward direction, so it climbs and descends slopes properly.
+        const a = this.lorryAngle()
+        this.lorry.addForce(new vec3(Math.cos(a) * force, Math.sin(a) * force, 0), Physics.ForceMode.Force)
+      }
     }
 
     const p = this.lorryTr.getLocalPosition()
@@ -343,14 +341,6 @@ export class BridgeLevel extends BaseScriptComponent {
       this.timer = 1.4
       print("[BridgeLevel] Splash! The lorry fell into the sea.")
     }
-  }
-
-  private brake(dt: number): void {
-    if (!this.grounded) return
-    const v = this.lorry.velocity
-    const step = this.lorryAcceleration * 4 * dt
-    const vx = Math.abs(v.x) <= step ? 0 : v.x - Math.sign(v.x) * step
-    this.lorry.velocity = new vec3(vx, v.y, 0)
   }
 
   /** 2D on the screen: no motion out of the plane, rotation about the screen normal only. */
@@ -417,21 +407,31 @@ export class BridgeLevel extends BaseScriptComponent {
     const wave = Math.sin(this.time * 4) * 0.8
     this.poly([[fx + 0.4, top + 14], [fx + 7, top + 11.5 + wave], [fx + 0.4, top + 9]], 0)
 
-    // Sea: three layered waves sliding at different speeds (lighter shades = further back), washing
-    // against the foot of both cliffs, high enough to sit inside the light (not in its dark edge).
+    // Rough sea: four layered waves, each sliding its own way (alternating directions), with a second,
+    // faster ripple on top for chop. Lighter shades sit further back; the palest top layer runs the
+    // opposite way to the layer in front of it so the water looks rough. They wash against both cliffs.
     const sea = -hh + this.board.height * this.seaHeight
-    const shades = [0.62, 0.45, 0.25]
-    for (let l = 0; l < 3; l++) {
-      const base = sea - 6 + l * 3.2
-      const speed = [0.9, -1.3, 1.7][l]
+    const layers = [
+      {shade: 0.8, speed: -2.3, lift: 4.2, amp: 1.3},
+      {shade: 0.62, speed: 0.9, lift: 2.4, amp: 1.6},
+      {shade: 0.45, speed: -1.3, lift: 0.6, amp: 1.6},
+      {shade: 0.25, speed: 1.7, lift: -1.2, amp: 1.8}
+    ]
+    for (let l = 0; l < layers.length; l++) {
+      const L = layers[l]
+      const base = sea - 4 + L.lift
       const pts: number[][] = []
-      const n = 32
+      const n = 40
       for (let i = 0; i <= n; i++) {
         const x = -g - 8 + ((2 * g + 16) * i) / n
-        pts.push([x, base + 1.6 * Math.sin(x * 0.35 + this.time * speed + l * 1.7)])
+        const swell = Math.sin(x * 0.35 + this.time * L.speed + l * 1.7)
+        const chop = 0.35 * Math.sin(x * 1.1 - this.time * L.speed * 1.8 + l)
+        pts.push([x, base + L.amp * (swell + chop)])
       }
-      this.strip(pts, bottom, shades[l])
+      this.strip(pts, bottom, L.shade)
     }
+
+    this.drawGulls()
 
     this.drawLorry()
 
@@ -463,6 +463,46 @@ export class BridgeLevel extends BaseScriptComponent {
       const q = xf(wx, wr)
       this.disc(q[0], q[1], wr, 0)
     }
+  }
+
+  /** A few seagulls gliding across the sky, flapping now and then, wrapping round at the edges. */
+  private drawGulls(): void {
+    const hw = this.halfW
+    const skyLow = this.cliffTop + 14
+    const skyHigh = this.halfH - 22
+    const gulls = [
+      {speed: 7, height: 0.75, phase: 0.0, size: 4.8, flap: 5.5},
+      {speed: 5, height: 0.45, phase: 0.37, size: 3.9, flap: 6.5},
+      {speed: 9, height: 0.9, phase: 0.71, size: 3.3, flap: 7.5}
+    ]
+    const span = this.board.width + 40
+    for (const gull of gulls) {
+      let x = (this.time * gull.speed + gull.phase * span) % span
+      x = x - hw - 20
+      const y = skyLow + (skyHigh - skyLow) * gull.height + 1.5 * Math.sin(this.time * 0.8 + gull.phase * 9)
+      // Flap in bursts, glide in between.
+      const burst = Math.max(0, Math.sin(this.time * 0.9 + gull.phase * 7))
+      const beat = Math.sin(this.time * gull.flap + gull.phase * 5) * burst
+      const s = gull.size
+      const tipY = y + s * (0.45 + 0.55 * beat)
+      const elbowY = y + s * (0.35 - 0.25 * beat)
+      const t = Math.max(0.35, s * 0.16)
+      // "M" silhouette: body - elbow - tip on each side.
+      for (const side of [-1, 1]) {
+        this.line(x, y, x + side * s * 0.5, elbowY, t, 0.3)
+        this.line(x + side * s * 0.5, elbowY, x + side * s * 1.05, tipY, t * 0.8, 0.3)
+      }
+    }
+  }
+
+  /** Thick line segment as a quad. */
+  private line(x0: number, y0: number, x1: number, y1: number, thick: number, shade: number): void {
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const len = Math.max(0.0001, Math.sqrt(dx * dx + dy * dy))
+    const nx = (-dy / len) * thick * 0.5
+    const ny = (dx / len) * thick * 0.5
+    this.poly([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], shade)
   }
 
   private digit(d: number, cx: number, y0: number, h: number): void {

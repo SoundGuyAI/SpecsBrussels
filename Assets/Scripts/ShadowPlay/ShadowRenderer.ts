@@ -222,10 +222,13 @@ export class ShadowRenderer extends BaseScriptComponent {
   private spotAt(x: number, y: number): number {
     if (this.lightFillsScreen) {
       // Projector-style light: a rounded rectangle filling the screen that drops off softly on every edge.
-      const soft = Math.max(0.001, this.lightSoftness)
       const hw = this.board.width * 0.5 - this.lightMargin
       const hh = this.board.height * 0.5 - this.lightMargin
-      const cr = Math.max(0, Math.min(this.lightCornerRadius, hw, hh))
+      // Scale the fade and corners to the screen's short side, so a wide, short screen still has a
+      // fully lit middle instead of a thin glowing strip.
+      const short = Math.min(hw, hh)
+      const soft = Math.max(0.001, Math.min(this.lightSoftness, short * 0.55))
+      const cr = Math.max(0, Math.min(this.lightCornerRadius, short * 0.45))
       // Signed distance to the rounded rectangle (negative inside).
       const qx = Math.abs(x) - (hw - cr)
       const qy = Math.abs(y) - (hh - cr)

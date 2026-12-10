@@ -23,7 +23,7 @@ import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProv
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
 import {FINGER_STARTS, PALM_LOOP} from "./HandPoseSource"
 import {ShadowBoard} from "./ShadowBoard"
-import {BRIDGE_LINES} from "./NarrationLines"
+import {BRIDGE_LINES, NarrationLine, PROLOGUE_LINES} from "./NarrationLines"
 import {NarrationPlayer} from "./NarrationPlayer"
 import {ShadowRenderer} from "./ShadowRenderer"
 import {IntroNarrationLevel} from "./IntroNarrationLevel"
@@ -180,7 +180,12 @@ export class BridgeLevel extends BaseScriptComponent {
   prologue: IntroNarrationLevel
 
   @input
-  @hint("Play Bridge intro narration once on chapter entry before the 3-2-1 countdown.")
+  @allowUndefined
+  @hint("Story lines played first, before the Bridge lines: prologue-01, prologue-02, prologue-06 (in that order).")
+  storyTracks: AudioTrackAsset[]
+
+  @input
+  @hint("Play the narration (story lines, then the Bridge lines) once per visit, in the background of the running game.")
   playIntroNarration: boolean = true
 
   @input
@@ -602,23 +607,22 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   /**
-   * First entry to the page: the game starts at once and the narration plays over it in the background,
-   * subtitles under the level. Retries don't replay it; leaving the page cancels it.
+   * First entry to the page: the game starts at once and the narration plays over it in the background, audio
+   * only (no subtitles): the three story lines, then the Bridge lines. Retries don't replay it; leaving the page
+   * cancels it.
    */
   private startIntro(): void {
     this.introPlayedThisEntry = true
     this.beginPlay()
-    print("[BridgeLevel] Bridge narration (in the background)")
-    this.narration.play(
-      BRIDGE_LINES,
-      this.bridgeIntroTracks,
-      (line) => {
-        if (this.subtitles) this.subtitles.setText(line ? line.text : "")
-      },
-      () => {
-        if (this.subtitles) this.subtitles.clear()
-      }
-    )
+    print("[BridgeLevel] Narration (in the background)")
+    const story = [PROLOGUE_LINES[0], PROLOGUE_LINES[1], PROLOGUE_LINES[5]]
+    const lines: NarrationLine[] = story.concat(BRIDGE_LINES)
+    const tracks: AudioTrackAsset[] = []
+    for (let i = 0; i < story.length; i++) tracks.push(this.storyTracks && this.storyTracks[i] ? this.storyTracks[i] : null)
+    for (let i = 0; i < BRIDGE_LINES.length; i++) {
+      tracks.push(this.bridgeIntroTracks && this.bridgeIntroTracks[i] ? this.bridgeIntroTracks[i] : null)
+    }
+    this.narration.play(lines, tracks, () => {}, () => {})
   }
 
   /** Shows the level and starts the first countdown. */

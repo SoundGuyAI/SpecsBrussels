@@ -65,6 +65,7 @@
     sharkSpeed: false
     splashSize: false
     squishTime: false
+    storyTracks: false
     stuckLimit: false
     subtitles: false
     tissueFade: false
@@ -86,6 +87,8 @@
       bridgeIntroTracks: !<reference.AudioTrackAsset[]>
         []
       prologue: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      storyTracks: !<reference.AudioTrackAsset[]>
+        []
       playIntroNarration: true
       shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       page: !<float> 1.000000
@@ -130,7 +133,8 @@
     - '// @input AssignableType_5 subtitles {"hint":"Floating shadow subtitles during Bridge intro narration (cleared when the lorry countdown starts)."}'
     - '// @input Asset.AudioTrackAsset[] bridgeIntroTracks {"hint":"Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown."}'
     - "// @input AssignableType_6 prologue {\"hint\":\"The book's prologue. While it plays on this page the level stays hidden and waits.\"}"
-    - '// @input bool playIntroNarration = true {"hint":"Play Bridge intro narration once on chapter entry before the 3-2-1 countdown."}'
+    - '// @input Asset.AudioTrackAsset[] storyTracks {"hint":"Story lines played first, before the Bridge lines: prologue-01, prologue-02, prologue-06 (in that order)."}'
+    - '// @input bool playIntroNarration = true {"hint":"Play the narration (story lines, then the Bridge lines) once per visit, in the background of the running game."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
     - '// @input float page = 1 {"hint":"Book spread the level lives on (1 = first page)."}'
     - '// @input float gapWidth = 44 {"hint":"Gap between the cliffs, cm on the screen."}'

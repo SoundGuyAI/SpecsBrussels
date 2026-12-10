@@ -9,7 +9,7 @@ import {PopUpBookPoseController} from "./PopUpBookPoseController"
 import {PopUpBookTurnController} from "./PopUpBookTurnController"
 import {PopUpBookCardZoomController} from "./PopUpBookCardZoomController"
 import {PopUpBookAudioController} from "./PopUpBookAudioController"
-import {LAYOUT} from "./PopUpBookSceneContracts"
+import {LAYOUT, NAMES} from "./PopUpBookSceneContracts"
 import {setSpreadIndex, setWallRect, WallRect} from "./PopUpBookRuntime"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 
@@ -104,6 +104,10 @@ export class PopUpBookMain extends BaseScriptComponent {
   wallAspect: number = 1.4
 
   @input
+  @hint("Show the book's own pop-up and title shadows on the wall. Off = the screen only shows the Shadow Play meshes (the book itself still shows).")
+  bookShadows: boolean = false
+
+  @input
   @hint("Music volume.")
   musicVolume: number = 0.3
 
@@ -121,6 +125,18 @@ export class PopUpBookMain extends BaseScriptComponent {
   private turn!: PopUpBookTurnController
   private zoom!: PopUpBookCardZoomController
   private audio!: PopUpBookAudioController
+
+  /**
+   * Hides the book's shadows on the wall (pop-up card blocks and the level-title text), so the screen only
+   * shows the Shadow Play meshes. The book itself still shows.
+   */
+  private hideBookShadows(): void {
+    const root = this.getSceneObject()
+    for (let i = 0; i < root.getChildrenCount(); i++) {
+      const c = root.getChild(i)
+      if (c.name === NAMES.band) c.enabled = false
+    }
+  }
 
   /**
    * The wall panel rectangle. Published to PopUpBookRuntime so ShadowBoard can pin without calling
@@ -188,6 +204,7 @@ export class PopUpBookMain extends BaseScriptComponent {
       defaultLeanDeg: this.defaultLeanDeg
     })
     this.built = b
+    if (!this.bookShadows) this.hideBookShadows()
 
     this.pose = b.controllers.createComponent(PopUpBookPoseController.getTypeName()) as PopUpBookPoseController
     this.pose.init(b.pages, b.cards, b.poseRoot)

@@ -1,8 +1,12 @@
 /**
  * BridgeLevel: test build of GDD Level 1 "Bridge" on the Shadow Play screen.
  *
- * Everything is drawn as shadow (black, Min blending, like the hand shadows): two cliffs with a gap,
- * a rough sea, an exit flag, a lorry, and a small 3-2-1 countdown at the top middle.
+ * Everything is drawn as shadow (Min blending, like the hand shadows), on layers of tissue paper:
+ *  - The play paper: two cliffs with a gap, an exit flag, the lorry, gulls and a small 3-2-1 countdown.
+ *  - Behind it, two sheets further back, each with water on it. Every extra sheet of tissue between a layer
+ *    and you makes its shadows lighter and softer, and the layers sit at real depths, so moving your head
+ *    shows parallax.
+ * Shadows keep the light's hue (they are the light, darkened) and have a small soft drop-off at the edge.
  * When the book opens on `page` (default the first page), the scene shows, counts down from three,
  * and the lorry drives right.
  *
@@ -15,6 +19,7 @@
  *  - Everything is kept on the screen plane each frame (no z motion, rotation about z only).
  * Win: the lorry reaches the flag. Fail: it falls into the sea. Either way it resets and counts down.
  */
+import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
 import {FINGER_STARTS, PALM_LOOP} from "./HandPoseSource"
 import {ShadowBoard} from "./ShadowBoard"
@@ -41,6 +46,19 @@ const GLYPHS: {[d: number]: number[][][]} = {
   1: [[[0.14, 0.8], [0.36, 1.0], [0.36, 0.0]]],
   2: [arc(0.3, 0.73, 0.23, 165, -35).concat([[0.06, 0.0], [0.56, 0.0]])],
   3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))]
+}
+
+/** One sheet of tissue paper with shadows on it. */
+interface Layer {
+  /** Distance behind the play paper, cm (0 = the play paper). */
+  depth: number
+  /** Sheets of tissue between this layer and the viewer, beyond the play paper (0 = the play paper). */
+  sheets: number
+  obj: SceneObject
+  builder: MeshBuilder
+  visual: RenderMeshVisual
+  verts: number[]
+  idx: number[]
 }
 
 interface BoneCollider {
@@ -111,11 +129,34 @@ export class BridgeLevel extends BaseScriptComponent {
   digitHeight: number = 8
 
   @input
+  @hint("Near water sheet: distance behind the play paper, cm.")
+  nearWaterDepth: number = 12
+
+  @input
+  @hint("Far water sheet: distance behind the play paper, cm.")
+  farWaterDepth: number = 30
+
+  @input
+  @hint("How much each extra sheet of tissue lightens the shadows behind it (0 = none, 1 = gone).")
+  tissueFade: number = 0.3
+
+  @input
+  @hint("Soft drop-off at the edge of the shadows on the play paper, cm. Each sheet further back is softer.")
+  edgeSoftness: number = 0.6
+
+  @input
   @hint("Show the physics colliders (debug).")
   debugColliders: boolean = false
 
-  private builder: MeshBuilder
-  private visual: RenderMeshVisual
+  private playLayer: Layer
+  private nearLayer: Layer
+  private farLayer: Layer
+  private layers: Layer[] = []
+  /** The layer being drawn: its tissue lightening and edge softness. */
+  private sheetFade = 0
+  private feather = 0
+  /** The light on the paper: shadows are this colour darkened, so they keep its hue under Min blending. */
+  private light = new vec3(1, 1, 1)
   private physicsRoot: SceneObject
   private lorryTr: Transform
   private lorry: BodyComponent
@@ -138,17 +179,11 @@ export class BridgeLevel extends BaseScriptComponent {
 
   private setup(): void {
     const boardObj = this.board.getSceneObject()
-    const obj = global.scene.createSceneObject("BridgeLevel")
-    obj.setParent(boardObj)
-    obj.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
-    this.builder = createFlatBuilder()
-    const visual = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    visual.mesh = this.builder.getMesh()
-    if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
-    // Same layer as the hand shadows (Min blending: order between them doesn't matter).
-    visual.setRenderOrder(this.board.isPinned ? 7 : 2)
-    visual.enabled = false
-    this.visual = visual
+    // Same render layer as the hand shadows (Min blending: order between shadows doesn't matter), the
+    // sheets behind just before them.
+    this.farLayer = this.makeLayer("BridgeFarWater", this.farWaterDepth, 2, 6)
+    this.nearLayer = this.makeLayer("BridgeNearWater", this.nearWaterDepth, 1, 6)
+    this.playLayer = this.makeLayer("BridgeLevel", 0, 0, 7)
 
     // Physics lives in board space (x right, y up, the screen plane at z = 0).
     this.physicsRoot = global.scene.createSceneObject("BridgePhysics")
@@ -161,6 +196,44 @@ export class BridgeLevel extends BaseScriptComponent {
     this.makeHandColliders()
 
     this.createEvent("UpdateEvent").bind(() => this.tick())
+  }
+
+  private makeLayer(name: string, depth: number, sheets: number, order: number): Layer {
+    const obj = global.scene.createSceneObject(name)
+    obj.setParent(this.board.getSceneObject())
+    obj.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
+    const builder = createFlatBuilder()
+    const visual = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    visual.mesh = builder.getMesh()
+    if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
+    visual.setRenderOrder(this.board.isPinned ? order : order - 5)
+    visual.enabled = false
+    const layer: Layer = {depth, sheets, obj, builder, visual, verts: [], idx: []}
+    this.layers.push(layer)
+    return layer
+  }
+
+  /**
+   * Places the sheets behind the paper at their depths, scaled so that from where the viewer is now they
+   * line up with the paper; moving your head then shows the parallax.
+   */
+  private layoutLayers(): void {
+    let eye = new vec3(0, 0, 60)
+    const cam = WorldCameraFinderProvider.getInstance()
+    if (cam) eye = this.board.getTransform().getInvertedWorldTransform().multiplyPoint(cam.getWorldPosition())
+    const toward = eye.z >= 0 ? 1 : -1
+    const dist = Math.max(20, Math.abs(eye.z))
+    for (const layer of this.layers) {
+      if (layer.depth <= 0) continue
+      const k = (dist + layer.depth) / dist
+      const tr = layer.obj.getTransform()
+      tr.setLocalPosition(new vec3(eye.x * (1 - k), eye.y * (1 - k), 0.08 - layer.depth * toward))
+      tr.setLocalScale(new vec3(k, k, 1))
+    }
+  }
+
+  private setLayersVisible(on: boolean): void {
+    for (const layer of this.layers) layer.visual.enabled = on
   }
 
   private makeStatic(name: string): ColliderComponent {
@@ -286,14 +359,15 @@ export class BridgeLevel extends BaseScriptComponent {
     if (!this.isActive()) {
       if (this.state !== "hidden") {
         this.state = "hidden"
-        this.visual.enabled = false
+        this.setLayersVisible(false)
         this.physicsRoot.enabled = false
       }
       return
     }
     if (this.state === "hidden") {
       this.layoutCliffs()
-      this.visual.enabled = true
+      this.layoutLayers()
+      this.setLayersVisible(true)
       this.physicsRoot.enabled = true
       print("[BridgeLevel] Bridge: 3, 2, 1...")
       this.startCountdown()
@@ -415,8 +489,28 @@ export class BridgeLevel extends BaseScriptComponent {
   // ---------- drawing (all shadow-black) ----------
 
   private draw(): void {
+    this.light = this.shadows ? this.shadows.lightAt(0, 0) : new vec3(1, 1, 1)
+    this.drawPlay()
+    this.drawWater()
+  }
+
+  /** Starts drawing onto a sheet: its tissue lightening and edge softness apply to everything drawn. */
+  private begin(layer: Layer): void {
+    this.verts = layer.verts
+    this.idx = layer.idx
     this.verts.length = 0
     this.idx.length = 0
+    this.sheetFade = 1 - Math.pow(1 - Math.max(0, Math.min(1, this.tissueFade)), layer.sheets)
+    this.feather = this.edgeSoftness * (1 + layer.sheets * 1.5)
+  }
+
+  private end(layer: Layer): void {
+    replaceMesh(layer.builder, this.verts, this.idx)
+  }
+
+  /** The play paper: cliffs, flag, gulls, lorry and countdown. */
+  private drawPlay(): void {
+    this.begin(this.playLayer)
     const hw = this.halfW
     const hh = this.halfH
     const top = this.cliffTop
@@ -433,30 +527,6 @@ export class BridgeLevel extends BaseScriptComponent {
     const wave = Math.sin(this.time * 4) * 0.8
     this.poly([[fx + 0.4, top + 14], [fx + 7, top + 11.5 + wave], [fx + 0.4, top + 9]], 0)
 
-    // Rough sea: four layered waves, each sliding its own way (alternating directions), with a second,
-    // faster ripple on top for chop. Lighter shades sit further back; the palest top layer runs the
-    // opposite way to the layer in front of it so the water looks rough. They wash against both cliffs.
-    const sea = -hh + this.board.height * this.seaHeight
-    const layers = [
-      {shade: 0.8, speed: -2.3, lift: 4.2, amp: 1.3},
-      {shade: 0.62, speed: 0.9, lift: 2.4, amp: 1.6},
-      {shade: 0.45, speed: -1.3, lift: 0.6, amp: 1.6},
-      {shade: 0.25, speed: 1.7, lift: -1.2, amp: 1.8}
-    ]
-    for (let l = 0; l < layers.length; l++) {
-      const L = layers[l]
-      const base = sea - 4 + L.lift
-      const pts: number[][] = []
-      const n = 40
-      for (let i = 0; i <= n; i++) {
-        const x = -g - 8 + ((2 * g + 16) * i) / n
-        const swell = Math.sin(x * 0.35 + this.time * L.speed + l * 1.7)
-        const chop = 0.35 * Math.sin(x * 1.1 - this.time * L.speed * 1.8 + l)
-        pts.push([x, base + L.amp * (swell + chop)])
-      }
-      this.strip(pts, bottom, L.shade)
-    }
-
     this.drawGulls()
 
     this.drawLorry()
@@ -467,7 +537,39 @@ export class BridgeLevel extends BaseScriptComponent {
       // Below the light's soft top edge, in the lit part of the screen.
       this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
     }
-    replaceMesh(this.builder, this.verts, this.idx)
+    this.end(this.playLayer)
+  }
+
+  /**
+   * Rough sea on the two sheets behind the paper: two waves on each, sliding opposite ways, with a faster
+   * ripple on top for chop. The tissue in front lightens and softens them, the far sheet more.
+   */
+  private drawWater(): void {
+    const sea = -this.halfH + this.board.height * this.seaHeight
+    const w = this.halfW + 25
+    const bottom = -this.halfH - 25
+    const sheets = [
+      {layer: this.farLayer, waves: [{shade: 0.45, speed: -2.3, lift: 4.2, amp: 1.3}, {shade: 0.3, speed: 0.9, lift: 2.4, amp: 1.6}]},
+      {layer: this.nearLayer, waves: [{shade: 0.35, speed: -1.3, lift: 0.6, amp: 1.6}, {shade: 0.15, speed: 1.7, lift: -1.2, amp: 1.8}]}
+    ]
+    let l = 0
+    for (const sheet of sheets) {
+      this.begin(sheet.layer)
+      for (const W of sheet.waves) {
+        const base = sea - 4 + W.lift
+        const pts: number[][] = []
+        const n = 60
+        for (let i = 0; i <= n; i++) {
+          const x = -w + (2 * w * i) / n
+          const swell = Math.sin(x * 0.35 + this.time * W.speed + l * 1.7)
+          const chop = 0.35 * Math.sin(x * 1.1 - this.time * W.speed * 1.8 + l)
+          pts.push([x, base + W.amp * (swell + chop)])
+        }
+        this.strip(pts, bottom, W.shade)
+        l++
+      }
+      this.end(sheet.layer)
+    }
   }
 
   private drawLorry(): void {
@@ -552,21 +654,66 @@ export class BridgeLevel extends BaseScriptComponent {
 
   // ---------- mesh helpers ----------
 
+  /** A vertex in the light's colour darkened to `shade`, lightened by the tissue in front of the sheet. */
   private vertex(x: number, y: number, shade: number): number {
     const i = this.verts.length / FLOATS_PER_VERTEX
-    pushVertex(this.verts, x, y, 0, 0, 0, shade, shade, shade, 1)
+    const s = shade + (1 - shade) * this.sheetFade
+    pushVertex(this.verts, x, y, 0, 0, 0, this.light.x * s, this.light.y * s, this.light.z * s, 1)
     return i
   }
 
-  /** Polygon as a fan from its first point (points in order). */
+  /**
+   * Polygon as a fan from its first point (points in order), with a soft rim: a band `feather` wide
+   * around the outside that fades to the plain light. Under Min blending the band never darkens what
+   * another shape already covers, so overlapping rims don't show.
+   */
   private poly(pts: number[][], shade: number): void {
-    const first = this.vertex(pts[0][0], pts[0][1], shade)
-    let prev = this.vertex(pts[1][0], pts[1][1], shade)
-    for (let i = 2; i < pts.length; i++) {
-      const cur = this.vertex(pts[i][0], pts[i][1], shade)
-      this.tri(first, prev, cur)
-      prev = cur
+    const n = pts.length
+    const inner: number[] = []
+    for (let i = 0; i < n; i++) inner.push(this.vertex(pts[i][0], pts[i][1], shade))
+    for (let i = 2; i < n; i++) this.tri(inner[0], inner[i - 1], inner[i])
+    const f = this.feather
+    if (f <= 0) return
+    // Winding, so the rim goes outward.
+    let area = 0
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      area += pts[i][0] * pts[j][1] - pts[j][0] * pts[i][1]
     }
+    const sgn = area >= 0 ? 1 : -1
+    const outer: number[] = []
+    for (let i = 0; i < n; i++) {
+      const p = pts[(i + n - 1) % n]
+      const c = pts[i]
+      const q = pts[(i + 1) % n]
+      // Outward normals of the two edges at this corner, averaged (mitred, capped on sharp corners).
+      const n1 = this.edgeNormal(p, c, sgn)
+      const n2 = this.edgeNormal(c, q, sgn)
+      let mx = n1[0] + n2[0]
+      let my = n1[1] + n2[1]
+      const ml = Math.sqrt(mx * mx + my * my)
+      if (ml < 0.0001) {
+        mx = n1[0]
+        my = n1[1]
+      } else {
+        mx /= ml
+        my /= ml
+      }
+      const cos = Math.max(0.5, mx * n1[0] + my * n1[1])
+      outer.push(this.vertex(c[0] + (mx * f) / cos, c[1] + (my * f) / cos, 1))
+    }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      this.tri(inner[i], inner[j], outer[j])
+      this.tri(inner[i], outer[j], outer[i])
+    }
+  }
+
+  private edgeNormal(a: number[], b: number[], sgn: number): number[] {
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const l = Math.max(0.0001, Math.sqrt(dx * dx + dy * dy))
+    return [(dy / l) * sgn, (-dx / l) * sgn]
   }
 
   private rect(x0: number, y0: number, x1: number, y1: number, shade: number): void {

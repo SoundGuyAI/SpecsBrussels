@@ -65,7 +65,7 @@ export class ShadowRenderer extends BaseScriptComponent {
   @input
   @hint("Lamp light colour (warm incandescent by default).")
   @widget(new ColorWidget())
-  lampColor: vec3 = new vec3(1.0, 0.82, 0.58)
+  lampColor: vec3 = new vec3(1.0, 0.88, 0.5)
 
   @input
   @hint("Overall lamp brightness on the display.")
@@ -194,6 +194,12 @@ export class ShadowRenderer extends BaseScriptComponent {
   }
 
   /** Lamp light arriving at board point (x, y), already tinted, as rgb in poolRgb. */
+  /** The lamp light arriving at board point (x, y), tinted, rgb 0..1. Shadows that keep the light's hue use it. */
+  lightAt(x: number, y: number): vec3 {
+    this.poolAt(x, y)
+    return new vec3(this.poolRgb.x, this.poolRgb.y, this.poolRgb.z)
+  }
+
   private poolAt(x: number, y: number): void {
     this.poolSpot = this.board.isPinned ? this.spotAt(x, y) : 1
     const L = this.lampLocal

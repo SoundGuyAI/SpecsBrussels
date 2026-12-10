@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     baseMaterial: false
+    bookShadows: false
     defaultLeanDeg: false
     fitWallToView: false
     music: false
@@ -40,6 +41,7 @@
     profileTexture: false
     stackTiltDeg: false
     titleTexture: false
+    wallAspect: false
     wallBorder: false
     wallCenterY: false
     wallHeight: false
@@ -77,6 +79,8 @@
       wallSoftEdge: !<float> 14.000000
       fitWallToView: true
       wallBorder: !<float> 6.000000
+      wallAspect: 1.400000
+      bookShadows: false
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000
@@ -85,9 +89,9 @@
       {}
   InputLines:
     - '// @input Asset.Material baseMaterial {"hint":"Unlit, alpha-blended, double-sided material that multiplies vertex colour x baseColor x baseTex. Cloned at runtime for pages, cards, shadows, wall."}'
-    - '// @input Asset.Texture titleTexture {"hint":"Optional art for the Intro title card (placeholder colour when empty)."}'
-    - '// @input Asset.Texture portalTexture {"hint":"Optional art for the Intro portal card."}'
-    - '// @input Asset.Texture profileTexture {"hint":"Optional art for the Intro profile photo card."}'
+    - '// @input Asset.Texture titleTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
+    - '// @input Asset.Texture portalTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
+    - '// @input Asset.Texture profileTexture {"hint":"Optional texture keyed by a card textureSlot (unused by default Shadow Play spreads)."}'
     - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'
@@ -102,6 +106,8 @@
     - '// @input float wallSoftEdge = 14 {"hint":"Soft edge size in cm (0 = hard edge)."}'
     - '// @input bool fitWallToView = true {"hint":"Size the wall to fill the Specs display frame (minus Wall Border) instead of Wall Width / Height / Centre Y."}'
     - "// @input float wallBorder = 6 {\"hint\":\"Fit To View: gap between the wall and the edge of the display frame, cm at the wall's distance.\"}"
+    - '// @input float wallAspect = 1.4 {"hint":"Fit To View: width / height of the screen (1.4 = wide screen, 1.78 = 16:9). Keeps the full frame width and trims the height, centred. 0 = use the whole frame height."}'
+    - "// @input bool bookShadows {\"hint\":\"Show the book's own pop-up and title shadows on the wall. Off = the screen only shows the Shadow Play meshes (the book itself still shows).\"}"
     - '// @input float musicVolume = 0.3 {"hint":"Music volume."}'
     - '// @input float stackTiltDeg = 2.8 {"hint":"Stack tilt step in degrees (unread pages)."}'
     - '// @input float defaultLeanDeg = 15 {"hint":"Default pop-up lean toward the spine in degrees."}'

@@ -918,6 +918,10 @@
     frontWeight: true
     seaHeight: true
     digitHeight: true
+    nearWaterDepth: true
+    farWaterDepth: true
+    tissueFade: true
+    edgeSoftness: true
     debugColliders: true
   ScriptTypesDefault:
     {}
@@ -938,6 +942,10 @@
       frontWeight: 0.450000
       seaHeight: 0.200000
       digitHeight: !<float> 8.000000
+      nearWaterDepth: !<float> 12.000000
+      farWaterDepth: !<float> 30.000000
+      tissueFade: 0.300000
+      edgeSoftness: 0.600000
       debugColliders: false
   ScriptTypes:
     "":
@@ -991,6 +999,7 @@
     wallTint: true
     fitWallToView: true
     wallAspect: true
+    bookShadows: true
     musicVolume: true
     stackTiltDeg: true
     defaultLeanDeg: true
@@ -1017,6 +1026,7 @@
       fitWallToView: true
       wallBorder: !<float> 0.000000
       wallAspect: 1.400000
+      bookShadows: false
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
       defaultLeanDeg: !<float> 15.000000
@@ -2225,7 +2235,6 @@
   Enabled: true
   ScriptAsset: !<reference> bc433460-e685-4bee-b58b-e09d16d45efd
   ScriptInputsDefault:
-    lampColor: true
     intensity: true
     edgeFade: true
     wallEdgeSoftness: true
@@ -2243,7 +2252,7 @@
       hands: !<MappingBased.AssignableType_3> 5b957063-366a-401c-96fd-cbafe415bee2
       poolMaterial: !<reference.Material> f2042735-9db8-4464-bb9c-3d6c3d4d4f92
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
-      lampColor: !<Vec3> {x: 1.000000, y: 0.820000, z: 0.580000}
+      lampColor: !<Vec3> {x: 1.000000, y: 0.880000, z: 0.500000}
       intensity: 0.750000
       shadowStrength: !<float> 1.000000
       edgeFade: 2.500000

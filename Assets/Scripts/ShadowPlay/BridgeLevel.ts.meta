@@ -33,17 +33,21 @@
     cliffHeight: false
     debugColliders: false
     digitHeight: false
+    edgeSoftness: false
     enginePower: false
+    farWaterDepth: false
     frontWeight: false
     gapWidth: false
     lorryLength: false
     lorryMass: false
     lorrySpeed: false
+    nearWaterDepth: false
     page: false
     popUpBook: false
     seaHeight: false
     shadowMaterial: false
     shadows: false
+    tissueFade: false
     tyreGrip: false
   ScriptTypesHidden:
     {}
@@ -69,6 +73,10 @@
       frontWeight: 0.450000
       seaHeight: 0.200000
       digitHeight: !<float> 8.000000
+      nearWaterDepth: !<float> 12.000000
+      farWaterDepth: !<float> 30.000000
+      tissueFade: 0.300000
+      edgeSoftness: 0.600000
       debugColliders: false
   ScriptTypes:
     -
@@ -89,4 +97,8 @@
     - "// @input float frontWeight = 0.45 {\"hint\":\"How far forward the lorry's centre of mass sits (engine and cab), as a fraction of half its length. 0 = balanced; higher = dives nose-first off the edge.\"}"
     - '// @input float seaHeight = 0.2 {"hint":"Sea level above the bottom of the screen, as a fraction of the screen height (kept inside the light)."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - '// @input float nearWaterDepth = 12 {"hint":"Near water sheet: distance behind the play paper, cm."}'
+    - '// @input float farWaterDepth = 30 {"hint":"Far water sheet: distance behind the play paper, cm."}'
+    - '// @input float tissueFade = 0.3 {"hint":"How much each extra sheet of tissue lightens the shadows behind it (0 = none, 1 = gone)."}'
+    - '// @input float edgeSoftness = 0.6 {"hint":"Soft drop-off at the edge of the shadows on the play paper, cm. Each sheet further back is softer."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'

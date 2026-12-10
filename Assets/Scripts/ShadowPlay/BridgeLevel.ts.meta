@@ -56,6 +56,7 @@
     pinchGrab: false
     playIntroNarration: false
     popUpBook: false
+    prologue: false
     seaHeight: false
     sfx: false
     shadowMaterial: false
@@ -84,6 +85,7 @@
       subtitles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       bridgeIntroTracks: !<reference.AudioTrackAsset[]>
         []
+      prologue: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       playIntroNarration: true
       shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       page: !<float> 1.000000
@@ -127,6 +129,7 @@
     - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (lorry engine, splash, success, countdown)."}'
     - '// @input AssignableType_5 subtitles {"hint":"Floating shadow subtitles during Bridge intro narration (cleared when the lorry countdown starts)."}'
     - '// @input Asset.AudioTrackAsset[] bridgeIntroTracks {"hint":"Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown."}'
+    - "// @input AssignableType_6 prologue {\"hint\":\"The book's prologue. While it plays on this page the level stays hidden and waits.\"}"
     - '// @input bool playIntroNarration = true {"hint":"Play Bridge intro narration once on chapter entry before the 3-2-1 countdown."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
     - '// @input float page = 1 {"hint":"Book spread the level lives on (1 = first page)."}'
@@ -143,7 +146,7 @@
     - '// @input float splashSize = 1 {"hint":"Size of the splash when the lorry falls in the sea (1 = normal, 0 = none)."}'
     - '// @input float confettiSize = 1 {"hint":"Size of the confetti burst from the flag when the lorry makes it across (1 = normal, 0 = none)."}'
     - '// @input float failLetterSize = 0.16 {"hint":"Height of the hanging FAIL letters, as a fraction of the screen height."}'
-    - '// @input float failTime = 5 {"hint":"How long the FAIL sign hangs before the level restarts, seconds."}'
+    - '// @input float failTime = 5 {"hint":"The RETRY sign counts down from this (1 to 5); the level restarts when it ends."}'
     - '// @input float cloudShade = 0.6 {"hint":"Clouds on the far sheet: how dark they are before the tissue fades them (1 = none, lower = darker)."}'
     - '// @input float cloudSpeed = 1.5 {"hint":"Clouds: drift speed across the sky, cm per second."}'
     - '// @input float nearWaterDepth = 12 {"hint":"Near water sheet: distance behind the play paper, cm."}'

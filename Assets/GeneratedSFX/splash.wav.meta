@@ -1,8 +1,8 @@
-- !<AssetImportMetadata/83b8824e-9e7e-4900-bf53-8ebe08a25b13>
+- !<AssetImportMetadata/ac2e6351-cac8-44cf-835e-2d66618f36ba>
   ImportedAssetIds:
-    FileAudioTrack: !<reference> 45f8982c-0d7a-46c0-86f7-77bb7acd29e5
+    FileAudioTrack: !<reference> 8822d62f-e03d-428e-94c9-91bba0b476b1
   ImporterName: FileAudioTrackImporter
-  PrimaryAsset: !<reference> 45f8982c-0d7a-46c0-86f7-77bb7acd29e5
+  PrimaryAsset: !<reference> 8822d62f-e03d-428e-94c9-91bba0b476b1
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:

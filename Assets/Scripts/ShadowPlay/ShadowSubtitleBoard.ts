@@ -67,11 +67,15 @@ export class ShadowSubtitleBoard extends BaseScriptComponent {
 
   @input
   @hint("Max characters per wrapped line.")
-  wrapWidth: number = 28
+  wrapWidth: number = 40
 
   @input
   @hint("Vertical bob amplitude in cm.")
-  floatAmp: number = 0.6
+  floatAmp: number = 0.3
+
+  @input
+  @hint("Where the subtitle sits, as a fraction of the board height from its centre (-0.5 = bottom edge). Low, so the shadow play stays visible above it.")
+  lineY: number = -0.27
 
   private builder: MeshBuilder
   private visual: RenderMeshVisual
@@ -136,8 +140,8 @@ export class ShadowSubtitleBoard extends BaseScriptComponent {
     const lineGap = gh * 0.45
     const totalH = lines.length * gh + Math.max(0, lines.length - 1) * lineGap
     let yTop = totalH * 0.5
-    // Sit in the lit middle of the board, a little above centre.
-    const yOffset = this.board.height * 0.08
+    // Low on the board, under the picture or the level, clear of the bottom edge.
+    const yOffset = Math.max(this.board.height * this.lineY, -this.board.height * 0.5 + totalH * 0.5 + gh)
     for (let li = 0; li < lines.length; li++) {
       const chars = lines[li].split("")
       const lineW = chars.length * (gw + gap) - gap

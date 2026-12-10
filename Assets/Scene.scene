@@ -302,6 +302,9 @@
   Enabled: true
   ScriptAsset: !<reference> fd57802d-19ae-499f-926b-089ccb49fb17
   ScriptInputsDefault:
+    followHead: true
+    lampDistance: true
+    lampHeight: true
     backOffset: true
     downOffset: true
     followSpeed: true
@@ -311,6 +314,9 @@
   ScriptInputs:
     "":
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      followHead: false
+      lampDistance: !<float> 120.000000
+      lampHeight: !<float> -20.000000
       backOffset: !<float> 15.000000
       downOffset: !<float> 10.000000
       followSpeed: !<float> 6.000000
@@ -939,6 +945,7 @@
   Enabled: true
   ScriptAsset: !<reference> e0176318-19a1-49f5-aae0-6a5476982694
   ScriptInputsDefault:
+    playIntroNarration: true
     page: true
     gapWidth: true
     cliffHeight: true
@@ -950,12 +957,26 @@
     frontWeight: true
     seaHeight: true
     digitHeight: true
+    splashSize: true
+    confettiSize: true
+    failLetterSize: true
+    failTime: true
+    cloudShade: true
+    cloudSpeed: true
     nearWaterDepth: true
     farWaterDepth: true
     tissueFade: true
     edgeSoftness: true
     debugColliders: true
-    playIntroNarration: false
+    flagPosition: true
+    sharkFin: true
+    sharkSpeed: true
+    levelTime: true
+    stuckLimit: true
+    squishTime: true
+    pinchGrab: true
+    flickStrength: true
+    grabReach: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -964,6 +985,16 @@
       shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
       popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
       sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
+      subtitles: !<MappingBased.AssignableType_5> ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f
+      bridgeIntroTracks: !<reference.AudioTrackAsset[]>
+        - !<reference> 927fece4-1f39-42f5-a569-2ca0d46b9a8e
+        - !<reference> 3a6de73d-bcfb-419f-9d7a-105322dbf1af
+        - !<reference> 2ec9f25c-072a-4f91-a781-86329b66e84a
+        - !<reference> 5aa51b5f-c441-4325-a489-7be3f4aedf0f
+        - !<reference> 22c44818-d92b-420b-a7ce-49b3f3aaeafa
+        - !<reference> d6aaf3e1-ef1e-41f7-b36b-8fee073f9657
+      prologue: !<MappingBased.AssignableType_6> f3989050-ef86-41f7-8b90-850f4f4bddff
+      playIntroNarration: true
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       page: !<float> 1.000000
       gapWidth: !<float> 44.000000
@@ -976,20 +1007,26 @@
       frontWeight: 0.450000
       seaHeight: 0.200000
       digitHeight: !<float> 8.000000
+      splashSize: !<float> 1.000000
+      confettiSize: !<float> 1.000000
+      failLetterSize: 0.160000
+      failTime: !<float> 5.000000
+      cloudShade: 0.600000
+      cloudSpeed: 1.500000
       nearWaterDepth: !<float> 12.000000
       farWaterDepth: !<float> 30.000000
       tissueFade: 0.300000
       edgeSoftness: 0.600000
       debugColliders: false
-      subtitles: !<MappingBased.AssignableType_4> ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f
-      bridgeIntroTracks:
-        - !<reference.AudioTrackAsset> 927fece4-1f39-42f5-a569-2ca0d46b9a8e
-        - !<reference.AudioTrackAsset> 3a6de73d-bcfb-419f-9d7a-105322dbf1af
-        - !<reference.AudioTrackAsset> 2ec9f25c-072a-4f91-a781-86329b66e84a
-        - !<reference.AudioTrackAsset> 5aa51b5f-c441-4325-a489-7be3f4aedf0f
-        - !<reference.AudioTrackAsset> 22c44818-d92b-420b-a7ce-49b3f3aaeafa
-        - !<reference.AudioTrackAsset> d6aaf3e1-ef1e-41f7-b36b-8fee073f9657
-      playIntroNarration: true
+      flagPosition: 0.400000
+      sharkFin: true
+      sharkSpeed: !<float> 18.000000
+      levelTime: !<float> 30.000000
+      stuckLimit: !<float> 4.000000
+      squishTime: 0.500000
+      pinchGrab: true
+      flickStrength: 1.200000
+      grabReach: !<float> 6.000000
   ScriptTypes:
     "":
       {}
@@ -1033,6 +1070,12 @@
     titleTexture: true
     portalTexture: true
     profileTexture: true
+    catDistantTexture: true
+    catMidTexture: true
+    catGroundTexture: true
+    catTexture: true
+    catForegroundTexture: true
+    catKraftTexture: true
     zoomSfx: true
     music: true
     wallMaterial: true
@@ -1052,14 +1095,14 @@
       titleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       portalTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       profileTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      catDistantTexture: !<reference.Texture> 92275759-cb98-49bc-a573-032c1d113e10
-      catMidTexture: !<reference.Texture> 31f01d5c-b9a8-4d7d-904b-7dc45dd23a52
-      catGroundTexture: !<reference.Texture> 91c4c24d-b441-4fdd-b6bf-b0c9525c05db
-      catTexture: !<reference.Texture> 5f2cb3af-0e37-430b-83f6-da0394ad8a27
-      catForegroundTexture: !<reference.Texture> db06b668-d54d-414c-a5d5-25f7c4402d54
-      catKraftTexture: !<reference.Texture> 0f449fba-902e-40cc-a3c1-5bb42d49fe42
-      pageTurnSfx: !<reference.AudioTrackAsset> d038969d-ce9b-4da4-b7a5-a6384caf865b
-      popUpSfx: !<reference.AudioTrackAsset> 6a62509f-c6b8-4b4f-a2ca-de24a96a95fa
+      catDistantTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catMidTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catGroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catForegroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catKraftTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      pageTurnSfx: !<reference.AudioTrackAsset> 0fae2d0a-790a-47b9-8fef-8f70b965323b
+      popUpSfx: !<reference.AudioTrackAsset> b39ffd92-2014-4cbe-8910-c95068b2a024
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       wallMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
@@ -1597,19 +1640,19 @@
     {}
   ScriptInputs:
     "":
-      lorryIdle: !<reference.AudioTrackAsset> 6c819a08-dd36-4beb-82e2-5ead7f19214c
-      seaWash: !<reference.AudioTrackAsset> 432dd226-ebae-451b-9b9a-b1139faf92db
-      grassBreeze: !<reference.AudioTrackAsset> 02286ae7-34db-4b95-ad30-791e2bf1e795
-      lampHum: !<reference.AudioTrackAsset> 806dff58-0a1e-4fde-a408-918fca64ff0c
-      splash: !<reference.AudioTrackAsset> 45f8982c-0d7a-46c0-86f7-77bb7acd29e5
-      success: !<reference.AudioTrackAsset> 7d447c78-c1b9-4a70-b5b4-ad593a63cc0a
-      countdownTick: !<reference.AudioTrackAsset> 09f0938b-6f66-4ef5-8d47-2507c06c2ccc
-      rain: !<reference.AudioTrackAsset> 4f9f5cee-27d1-4a0f-bf54-28f3db86b0a7
-      catPurr: !<reference.AudioTrackAsset> 604e4960-525b-4aec-a5a7-1e3ec6cba80e
-      pageTurn: !<reference.AudioTrackAsset> d038969d-ce9b-4da4-b7a5-a6384caf865b
-      popUp: !<reference.AudioTrackAsset> 6a62509f-c6b8-4b4f-a2ca-de24a96a95fa
-      balloonPop: !<reference.AudioTrackAsset> 163f8a6c-d52b-4708-8e4d-395f0b9908a4
-      failThud: !<reference.AudioTrackAsset> 5fd3e42b-68ab-4023-877b-2efc5e09d26c
+      lorryIdle: !<reference.AudioTrackAsset> fabd22c0-d659-4fc3-baa3-308c8e23665e
+      seaWash: !<reference.AudioTrackAsset> d296b40e-5859-4664-be53-2087ab19ebf5
+      grassBreeze: !<reference.AudioTrackAsset> f026d498-a8d5-4b79-bef3-2d6ab516e36e
+      lampHum: !<reference.AudioTrackAsset> b8a4a28c-a9a0-42ce-9dfb-d7df1698aa4a
+      splash: !<reference.AudioTrackAsset> 8822d62f-e03d-428e-94c9-91bba0b476b1
+      success: !<reference.AudioTrackAsset> ce5f7d05-560c-4fb9-8ee8-5e55bb70b446
+      countdownTick: !<reference.AudioTrackAsset> b28dfe14-2ca9-44f2-9ff4-89156fe6490d
+      rain: !<reference.AudioTrackAsset> 4029a855-5547-4bd2-b86a-020eda51e5df
+      catPurr: !<reference.AudioTrackAsset> 81934114-5578-4488-97cd-6bd8ec6d6b63
+      pageTurn: !<reference.AudioTrackAsset> 0fae2d0a-790a-47b9-8fef-8f70b965323b
+      popUp: !<reference.AudioTrackAsset> b39ffd92-2014-4cbe-8910-c95068b2a024
+      balloonPop: !<reference.AudioTrackAsset> be21dc23-b7b7-4154-bcfe-d4dc90930aa9
+      failThud: !<reference.AudioTrackAsset> febe8b4a-43f3-47f0-8deb-3510a76f8904
       ambientVolume: 0.350000
       lorryVolume: 0.550000
       sfxVolume: 0.850000
@@ -2840,8 +2883,6 @@
   ScriptAsset: !<reference> 2e80a0b7-e874-4635-91c1-34981b5ad97b
   ScriptInputsDefault:
     glyphHeight: true
-    wrapWidth: true
-    floatAmp: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -2849,8 +2890,9 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       glyphHeight: 1.600000
-      wrapWidth: !<float> 28.000000
-      floatAmp: 0.600000
+      wrapWidth: !<float> 40.000000
+      floatAmp: 0.300000
+      lineY: -0.270000
   ScriptTypes:
     "":
       {}
@@ -2910,7 +2952,6 @@
   Enabled: true
   ScriptAsset: !<reference> 72740ea4-10b3-4ae9-8b06-e7e6dccf83b9
   ScriptInputsDefault:
-    coverPage: true
     playOncePerSession: true
   ScriptTypesDefault:
     {}
@@ -2919,16 +2960,22 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       popUpBook: !<MappingBased.AssignableType_2> 489ace21-ec83-4bff-af30-3a3844982423
       subtitles: !<MappingBased.AssignableType_3> ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f
-      prologueTracks:
-        - !<reference.AudioTrackAsset> 67edc424-c77d-40fb-bda0-c7a0920c92bc
-        - !<reference.AudioTrackAsset> a6dd76df-2e52-449d-947c-2f5be577f4a1
-        - !<reference.AudioTrackAsset> b92db90b-aebf-45d9-93bc-89f6043e31f1
-        - !<reference.AudioTrackAsset> d2496c42-fe60-4e61-b398-91e208d220d6
-        - !<reference.AudioTrackAsset> a93daeea-c710-40e8-8b4f-086760bf8890
-        - !<reference.AudioTrackAsset> 88737880-053d-4a29-bd79-6cbd0a0541d9
-        - !<reference.AudioTrackAsset> f127a469-c95b-42b3-a9bd-1a0e0d1f7d93
-        - !<reference.AudioTrackAsset> 0d1b3a0b-73e1-423f-bec8-6e41d2d1450c
-      coverPage: !<float> 0.000000
+      prologueTracks: !<reference.AudioTrackAsset[]>
+        - !<reference> 67edc424-c77d-40fb-bda0-c7a0920c92bc
+        - !<reference> a6dd76df-2e52-449d-947c-2f5be577f4a1
+        - !<reference> b92db90b-aebf-45d9-93bc-89f6043e31f1
+        - !<reference> d2496c42-fe60-4e61-b398-91e208d220d6
+        - !<reference> a93daeea-c710-40e8-8b4f-086760bf8890
+        - !<reference> 88737880-053d-4a29-bd79-6cbd0a0541d9
+        - !<reference> f127a469-c95b-42b3-a9bd-1a0e0d1f7d93
+        - !<reference> 0d1b3a0b-73e1-423f-bec8-6e41d2d1450c
+      storyTextures: !<reference.Texture[]>
+        - !<reference> 77aa09a9-bbb7-49d5-b3d5-5aa3d0d9ba0e
+        - !<reference> 0da9093b-6597-4f82-a09f-6736ba9878a6
+        - !<reference> 32c898e5-06e0-442f-b9e8-741ee496f87c
+        - !<reference> d12bff2e-a300-42f1-9ccd-507c46ce4f2d
+      pictureMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
+      coverPage: !<float> 1.000000
       playOncePerSession: true
   ScriptTypes:
     "":
@@ -3057,4 +3104,3 @@
     - !<own> bb75b5ea-8baf-4d8d-bcf8-49bd79873881
   Components:
     []
-

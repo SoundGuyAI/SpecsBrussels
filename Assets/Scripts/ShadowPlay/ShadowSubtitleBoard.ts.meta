@@ -32,6 +32,7 @@
     board: false
     floatAmp: false
     glyphHeight: false
+    lineY: false
     shadowMaterial: false
     wrapWidth: false
   ScriptTypesHidden:
@@ -48,6 +49,7 @@
       glyphHeight: 1.600000
       wrapWidth: !<float> 28.000000
       floatAmp: 0.600000
+      lineY: -0.390000
   ScriptTypes:
     -
       {}
@@ -55,5 +57,6 @@
     - // @input AssignableType_1 board
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit Min-blend material (same as hand shadows / ShadowCast)."}'
     - '// @input float glyphHeight = 1.6 {"hint":"Glyph height in cm on the board."}'
-    - '// @input float wrapWidth = 28 {"hint":"Max characters per wrapped line."}'
-    - '// @input float floatAmp = 0.6 {"hint":"Vertical bob amplitude in cm."}'
+    - '// @input float wrapWidth = 40 {"hint":"Max characters per wrapped line."}'
+    - '// @input float floatAmp = 0.3 {"hint":"Vertical bob amplitude in cm."}'
+    - '// @input float lineY = -0.27 {"hint":"Where the subtitle sits, as a fraction of the board height from its centre (-0.5 = bottom edge). Low, so the shadow play stays visible above it."}'

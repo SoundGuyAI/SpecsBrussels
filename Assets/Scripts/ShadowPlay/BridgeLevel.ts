@@ -26,6 +26,7 @@ import {ShadowBoard} from "./ShadowBoard"
 import {BRIDGE_LINES} from "./NarrationLines"
 import {NarrationPlayer} from "./NarrationPlayer"
 import {ShadowRenderer} from "./ShadowRenderer"
+import {IntroNarrationLevel} from "./IntroNarrationLevel"
 import {ShadowSubtitleBoard} from "./ShadowSubtitleBoard"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
@@ -172,6 +173,11 @@ export class BridgeLevel extends BaseScriptComponent {
   @allowUndefined
   @hint("Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown.")
   bridgeIntroTracks: AudioTrackAsset[]
+
+  @input
+  @allowUndefined
+  @hint("The book's prologue. While it plays on this page the level stays hidden and waits.")
+  prologue: IntroNarrationLevel
 
   @input
   @hint("Play Bridge intro narration once on chapter entry before the 3-2-1 countdown.")
@@ -592,20 +598,17 @@ export class BridgeLevel extends BaseScriptComponent {
 
   /** Skip remaining Bridge intro lines and start the countdown. */
   skipIntro(): void {
-    if (this.state === "intro" && this.narration) this.narration.skip()
+    if (this.narration && this.narration.isPlaying) this.narration.skip()
   }
 
   /**
-   * First entry to the page: the narration plays with floating shadow subtitles, the lorry parked and
-   * the level not drawn yet; when it ends (or is skipped) the game starts.
+   * First entry to the page: the game starts at once and the narration plays over it in the background,
+   * subtitles under the level. Retries don't replay it; leaving the page cancels it.
    */
   private startIntro(): void {
     this.introPlayedThisEntry = true
-    this.parkLorry()
-    this.setLayersVisible(false)
-    this.physicsRoot.enabled = false
-    this.state = "intro"
-    print("[BridgeLevel] Bridge intro narration")
+    this.beginPlay()
+    print("[BridgeLevel] Bridge narration (in the background)")
     this.narration.play(
       BRIDGE_LINES,
       this.bridgeIntroTracks,
@@ -613,7 +616,7 @@ export class BridgeLevel extends BaseScriptComponent {
         if (this.subtitles) this.subtitles.setText(line ? line.text : "")
       },
       () => {
-        if (this.state === "intro") this.beginPlay()
+        if (this.subtitles) this.subtitles.clear()
       }
     )
   }
@@ -627,7 +630,6 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private startCountdown(): void {
-    if (this.subtitles) this.subtitles.clear()
     this.finSent = false
     // Haul the FAIL sign back up out of the way.
     if (this.failSign.length > 0) this.failLifting = true
@@ -659,13 +661,13 @@ export class BridgeLevel extends BaseScriptComponent {
       return
     }
     if (this.state === "hidden") {
+      // The prologue plays first when the book is opened; the level appears once it is done.
+      if (this.prologue && this.prologue.isBusy) return
       this.layoutCliffs()
       this.layoutLayers()
       if (this.playIntroNarration && !this.introPlayedThisEntry && this.narration) this.startIntro()
       else this.beginPlay()
     }
-    // During the intro only the narration runs (ticked above): no level, no physics.
-    if (this.state === "intro") return
     this.layoutCliffs()
     this.updateHandNear()
     this.updateGrab(dt)
@@ -679,6 +681,12 @@ export class BridgeLevel extends BaseScriptComponent {
     this.updateHandColliders()
 
     switch (this.state) {
+      case "intro": {
+        // Waiting for the narration: no fails yet, a knocked-off lorry just goes back on the ledge.
+        const p = this.lorryTr.getLocalPosition()
+        if (this.heldBy < 0 && (this.inSea(p) || this.offScreen(p))) this.parkLorry()
+        break
+      }
       case "countdown":
         // Parked on the ledge: gravity and friction hold it, the engine is off. Dropped in the sea = a fall.
         if (this.heldBy < 0 && this.inSea(this.lorryTr.getLocalPosition())) {

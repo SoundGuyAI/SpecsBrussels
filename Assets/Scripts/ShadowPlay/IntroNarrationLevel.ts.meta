@@ -31,9 +31,11 @@
   ScriptInputsHidden:
     board: false
     coverPage: false
+    pictureMaterial: false
     playOncePerSession: false
     popUpBook: false
     prologueTracks: false
+    storyTextures: false
     subtitles: false
   ScriptTypesHidden:
     {}
@@ -49,6 +51,9 @@
       subtitles: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       prologueTracks: !<reference.AudioTrackAsset[]>
         []
+      storyTextures: !<reference.Texture[]>
+        []
+      pictureMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       coverPage: !<float> 0.000000
       playOncePerSession: true
   ScriptTypes:
@@ -59,5 +64,7 @@
     - '// @input AssignableType_2 popUpBook {"hint":"Pop-up book. Intro runs while the Cover (spread 0) is open."}'
     - '// @input AssignableType_3 subtitles {"hint":"Floating shadow subtitle board (same Min-blend material as hand shadows)."}'
     - '// @input Asset.AudioTrackAsset[] prologueTracks {"hint":"Prologue line WAVs in order (prologue-01 .. prologue-08). Empty = timed text only."}'
-    - '// @input float coverPage {"hint":"Cover spread index (0)."}'
+    - '// @input Asset.Texture[] storyTextures {"hint":"Prologue illustrations in order: window, flooded road, cat in the rain, hands and lorry. Shown on the wall in time with the voice."}'
+    - '// @input Asset.Material pictureMaterial {"hint":"Unlit alpha-blended textured material for the illustrations (PopUpBookBase). Empty = no pictures, subtitles only."}'
+    - "// @input float coverPage = 1 {\"hint\":\"Spread the prologue plays on: 1 = the first page when the book is opened (the lorry level's page).\"}"
     - '// @input bool playOncePerSession = true {"hint":"If true, a second visit to Cover does not replay the prologue."}'

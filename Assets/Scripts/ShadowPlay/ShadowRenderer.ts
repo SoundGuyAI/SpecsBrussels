@@ -29,7 +29,16 @@ import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
  * Scripts/Render/MeshFactory.ts. Hand joints: HandPoseSource (InteractionKit TrackedHand).
  */
 
-const RING = 24 // segments per joint disc (high enough that magnified discs stay round)
+const RING = 16 // segments per joint disc (the soft rim hides the facets)
+// Unit circle for the joint discs, computed once (no sin/cos per vertex per frame).
+const RING_COS: number[] = []
+const RING_SIN: number[] = []
+for (let i = 0; i < RING; i++) {
+  RING_COS.push(Math.cos((i / RING) * Math.PI * 2))
+  RING_SIN.push(Math.sin((i / RING) * Math.PI * 2))
+}
+// The light pool is rebuilt at most this often (s) while the lamp drifts with the head.
+const POOL_REFRESH = 0.25
 const BONE_VERTS = 8 // 4 across x 2 ends
 // Fine grid: the light's fade is drawn by vertex colours, so a coarse grid shows as blocks and bands.
 // It is only rebuilt when the lamp or the screen moves (see render()).
@@ -132,6 +141,15 @@ export class ShadowRenderer extends BaseScriptComponent {
   private handShown: boolean[] = [false, false]
   private poolKey = ""
   private poolLamp: vec3 | null = null
+  private poolAge = 0
+  /** A hand's slot in the mesh is already collapsed to nothing (no need to rewrite it while hidden). */
+  private handCollapsed: boolean[] = [false, false]
+  /** Per bone: whether it is a palm edge (fixed, worked out once). */
+  private bonePalmEdge: boolean[] = []
+  /** Light colour at the joint or bone being written (computed once per joint, not per vertex). */
+  private litR = 1
+  private litG = 1
+  private litB = 1
 
   // Per hand (index 0 = left, 1 = right), per joint, in board cm.
   private pxs = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)]
@@ -276,6 +294,9 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.shadowBuilder = createFlatBuilder()
 
     const discVerts = 1 + 2 * RING
+    this.bonePalmEdge = this.bones.map(
+      ([ja, jb]) => PALM_LOOP.indexOf(ja) >= 0 && PALM_LOOP.indexOf(jb) >= 0 && !(ja === 0 && FINGER_STARTS.indexOf(jb) >= 0)
+    )
     this.perHandVerts = JOINT_COUNT * discVerts + this.bones.length * BONE_VERTS + PALM_LOOP.length
     const indices: number[] = []
     for (let hand = 0; hand < 2; hand++) {
@@ -445,20 +466,27 @@ export class ShadowRenderer extends BaseScriptComponent {
   }
 
   /** Writes a shadow vertex at (x, y) with coverage c (0..1): pool colour darkened by coverage. */
+  /**
+   * Sets the light colour for the next shadow vertices from board point (x, y). Min blending: inside the
+   * lamp patch the shadow removes the lamp's light; outside it, it darkens the book's wall like the pop-up
+   * shadows do.
+   */
+  private lightFor(x: number, y: number): void {
+    const hw = this.board.width * 0.5
+    const hh = this.board.height * 0.5
+    this.poolAt(Math.max(-hw, Math.min(hw, x)), Math.max(-hh, Math.min(hh, y)))
+    const s = this.poolSpot
+    this.litR = this.poolRgb.x * s + (1 - s)
+    this.litG = this.poolRgb.y * s + (1 - s)
+    this.litB = this.poolRgb.z * s + (1 - s)
+  }
+
+  /** One shadow vertex, coverage c (0 = rim, leaves the light as is), in the light set by lightFor. */
   private shadowVertex(o: number, x: number, y: number, c: number): number {
     const hw = this.board.width * 0.5
     const hh = this.board.height * 0.5
-    const cx = Math.max(-hw, Math.min(hw, x))
-    const cy = Math.max(-hh, Math.min(hh, y))
-    this.poolAt(cx, cy)
     const k = 1 - c * this.shadowStrength
-    // Min blending. Inside the lamp patch the shadow removes the lamp's light; outside it, it darkens the
-    // book's wall like the pop-up shadows do (k ~ 0 in the core). The anti-aliased rim (k = 1) leaves both as they are.
-    const s = this.poolSpot
-    const r = k * (this.poolRgb.x * s + (1 - s))
-    const g = k * (this.poolRgb.y * s + (1 - s))
-    const b = k * (this.poolRgb.z * s + (1 - s))
-    return this.writeVertex(this.shadowVerts, o, cx, cy, 0.05, 0, 0, r, g, b, 1)
+    return this.writeVertex(this.shadowVerts, o, Math.max(-hw, Math.min(hw, x)), Math.max(-hh, Math.min(hh, y)), 0.05, 0, 0, k * this.litR, k * this.litG, k * this.litB, 1)
   }
 
   private writeHand(hand: number, visible: boolean): void {
@@ -481,17 +509,17 @@ export class ShadowRenderer extends BaseScriptComponent {
       const x = px[j]
       const y = py[j]
       const a = pa[j]
+      // The light hardly changes across one joint: look it up once, at its centre.
+      this.lightFor(x, y)
       o = this.shadowVertex(o, x, y, a)
-      for (let i = 0; i < RING; i++) {
-        const ang = (i / RING) * Math.PI * 2
-        o = this.shadowVertex(o, x + Math.cos(ang) * pu[j], y + Math.sin(ang) * pu[j], a)
-      }
-      for (let i = 0; i < RING; i++) {
-        const ang = (i / RING) * Math.PI * 2
-        o = this.shadowVertex(o, x + Math.cos(ang) * pr[j], y + Math.sin(ang) * pr[j], 0)
-      }
+      const ru = pu[j]
+      const rr = pr[j]
+      for (let i = 0; i < RING; i++) o = this.shadowVertex(o, x + RING_COS[i] * ru, y + RING_SIN[i] * ru, a)
+      for (let i = 0; i < RING; i++) o = this.shadowVertex(o, x + RING_COS[i] * rr, y + RING_SIN[i] * rr, 0)
     }
-    for (const [ja, jb] of this.bones) {
+    for (let bi = 0; bi < this.bones.length; bi++) {
+      const ja = this.bones[bi][0]
+      const jb = this.bones[bi][1]
       let dx = px[jb] - px[ja]
       let dy = py[jb] - py[ja]
       const len = Math.sqrt(dx * dx + dy * dy)
@@ -504,8 +532,10 @@ export class ShadowRenderer extends BaseScriptComponent {
       }
       const nx = -dy
       const ny = dx
-      const isPalmEdge = PALM_LOOP.indexOf(ja) >= 0 && PALM_LOOP.indexOf(jb) >= 0 && !(ja === 0 && FINGER_STARTS.indexOf(jb) >= 0)
-      for (const j of [ja, jb]) {
+      const isPalmEdge = this.bonePalmEdge[bi]
+      this.lightFor((px[ja] + px[jb]) * 0.5, (py[ja] + py[jb]) * 0.5)
+      for (let end = 0; end < 2; end++) {
+        const j = end === 0 ? ja : jb
         let outer = pr[j]
         let inner = pu[j]
         if (isPalmEdge) {
@@ -522,6 +552,7 @@ export class ShadowRenderer extends BaseScriptComponent {
         o = this.shadowVertex(o, px[j] - nx * outer, py[j] - ny * outer, 0)
       }
     }
+    this.lightFor(px[0], py[0])
     for (const j of PALM_LOOP) {
       o = this.shadowVertex(o, px[j], py[j], pa[j])
     }
@@ -534,19 +565,28 @@ export class ShadowRenderer extends BaseScriptComponent {
     if (
       key !== this.poolKey ||
       !this.poolLamp ||
-      this.poolLamp.distance(this.lampLocal) > 1.5
+      (this.poolAge >= POOL_REFRESH && this.poolLamp.distance(this.lampLocal) > 1.5)
     ) {
+      this.poolAge = 0
       this.poolKey = key
       this.poolLamp = this.lampLocal
       this.fillPool()
       this.replaceVertices(this.poolBuilder, this.poolVerts)
     }
+    this.poolAge += getDeltaTime()
+    let changed = false
     for (let hand = 0; hand < 2; hand++) {
       const visible = this.projectHand(hand)
       this.handShown[hand] = visible
-      this.writeHand(hand, visible)
+      // A hidden hand only needs writing once (collapsed); after that its slot is left alone.
+      if (visible || !this.handCollapsed[hand]) {
+        this.writeHand(hand, visible)
+        this.handCollapsed[hand] = !visible
+        changed = true
+      }
     }
-    this.replaceVertices(this.shadowBuilder, this.shadowVerts)
+    // No hands, nothing moved: skip the mesh upload entirely.
+    if (changed) this.replaceVertices(this.shadowBuilder, this.shadowVerts)
   }
 
   /** Fixed vertex count: swap the vertex data, keep the index buffer. */

@@ -48,17 +48,77 @@ const GLYPHS: {[d: number]: number[][][]} = {
   3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))]
 }
 
+/**
+ * Letters for the hanging FAIL sign, same style as the numerals: strokes in letter units (height 1,
+ * width 0.6, origin bottom-left). `hang` is the stroke point the chain's ring is wired to.
+ */
+const LETTERS: {[ch: string]: {strokes: number[][][]; hang: number[]}} = {
+  F: {strokes: [[[0.12, 0.0], [0.12, 1.0], [0.52, 1.0]], [[0.12, 0.53], [0.44, 0.53]]], hang: [0.3, 1.0]},
+  A: {strokes: [[[0.04, 0.0], [0.3, 1.0], [0.56, 0.0]], [[0.14, 0.36], [0.46, 0.36]]], hang: [0.3, 1.0]},
+  I: {strokes: [[[0.3, 0.0], [0.3, 1.0]], [[0.16, 1.0], [0.44, 1.0]], [[0.16, 0.0], [0.44, 0.0]]], hang: [0.3, 1.0]},
+  L: {strokes: [[[0.12, 1.0], [0.12, 0.0], [0.52, 0.0]]], hang: [0.12, 1.0]}
+}
+
+/** A piece of confetti from the air cannon: position, velocity, spin angle and rate, size, shade, flutter phase, age (s). */
+interface Confetti {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  a: number
+  spin: number
+  s: number
+  shade: number
+  ph: number
+  age: number
+}
+
+/** Unit circles for disc(), by segment count: [cos[], sin[]] (computed once). */
+const DISC_TABLES: {[segs: number]: number[][]} = {}
+for (const segs of [6, 10, 16]) {
+  const c: number[] = []
+  const sn: number[] = []
+  for (let i = 0; i < segs; i++) {
+    c.push(Math.cos((i / segs) * Math.PI * 2))
+    sn.push(Math.sin((i / segs) * Math.PI * 2))
+  }
+  DISC_TABLES[segs] = [c, sn]
+}
+
+/** A point in the sign's little physics simulation (Verlet: position and previous position). */
+interface SimPoint {
+  x: number
+  y: number
+  px: number
+  py: number
+  /** Inverse mass: 0 = pinned (the chain's anchor). */
+  w: number
+}
+
+/** One letter of the FAIL sign on its chain: points 0..n-1 are the chain (0 = anchor), then the letter's top and bottom. */
+interface HangingLetter {
+  ch: string
+  pts: SimPoint[]
+  /** Length of one chain link, cm. */
+  link: number
+  /** Time it starts to fall (the letters drop one after another). */
+  release: number
+}
+
 /** One sheet of tissue paper with shadows on it. */
 interface Layer {
   /** Distance behind the play paper, cm (0 = the play paper). */
   depth: number
   /** Sheets of tissue between this layer and the viewer, beyond the play paper (0 = the play paper). */
   sheets: number
-  obj: SceneObject
-  builder: MeshBuilder
-  visual: RenderMeshVisual
-  verts: number[]
-  idx: number[]
+  /**
+   * Where the sheet sits (board cm): its shapes are drawn at (ox + k x, oy + k y, z). All sheets share one
+   * mesh, so the placement goes into the vertices instead of a transform per sheet (one draw call).
+   */
+  ox: number
+  oy: number
+  k: number
+  z: number
 }
 
 interface BoneCollider {
@@ -129,6 +189,30 @@ export class BridgeLevel extends BaseScriptComponent {
   digitHeight: number = 8
 
   @input
+  @hint("Size of the splash when the lorry falls in the sea (1 = normal, 0 = none).")
+  splashSize: number = 1
+
+  @input
+  @hint("Size of the confetti burst from the flag when the lorry makes it across (1 = normal, 0 = none).")
+  confettiSize: number = 1
+
+  @input
+  @hint("Height of the hanging FAIL letters, as a fraction of the screen height.")
+  failLetterSize: number = 0.16
+
+  @input
+  @hint("How long the FAIL sign hangs before the level restarts, seconds.")
+  failTime: number = 5
+
+  @input
+  @hint("Clouds on the far sheet: how dark they are before the tissue fades them (1 = none, lower = darker).")
+  cloudShade: number = 0.6
+
+  @input
+  @hint("Clouds: drift speed across the sky, cm per second.")
+  cloudSpeed: number = 1.5
+
+  @input
   @hint("Near water sheet: distance behind the play paper, cm.")
   nearWaterDepth: number = 12
 
@@ -147,6 +231,18 @@ export class BridgeLevel extends BaseScriptComponent {
   @input
   @hint("Show the physics colliders (debug).")
   debugColliders: boolean = false
+
+  @input
+  @hint("Pinch near the lorry's shadow to pick it up; open your fingers to drop (or throw) it.")
+  pinchGrab: boolean = true
+
+  @input
+  @hint("Hand hits: how much of the hand's speed a flick gives the lorry (1 = moves with the hand, more = livelier).")
+  flickStrength: number = 1.2
+
+  @input
+  @hint("Pinch grab: how far beyond the lorry's body a pinch still catches it, cm.")
+  grabReach: number = 6
 
   private playLayer: Layer
   private nearLayer: Layer
@@ -167,10 +263,41 @@ export class BridgeLevel extends BaseScriptComponent {
   private bones: BoneCollider[] = []
   private verts: number[] = []
   private idx: number[] = []
+  /** The one mesh all the sheets are drawn into, and the sheet being drawn now. */
+  private meshObj: SceneObject
+  private builder: MeshBuilder
+  private visual: RenderMeshVisual
+  private cur: Layer
+  /** Reusable scratch (no allocations per shape per frame). */
+  private quad: number[][] = [[0, 0], [0, 0], [0, 0], [0, 0]]
+  private waveX: number[] = []
+  private waveY: number[] = []
   private state: State = "hidden"
   private timer = 0
   private time = 0
+  /** Splash droplets in flight: position, velocity (board cm, cm/s), radius. */
+  private drops: {x: number; y: number; vx: number; vy: number; r: number}[] = []
+  /** Confetti from the air cannon, in flight. */
+  private confetti: Confetti[] = []
+  /** The hanging FAIL sign (empty when there is none), and whether it is being hauled back up. */
+  private failSign: HangingLetter[] = []
+  private failLifting = false
   private groundedAt = -1
+  /** Pinch grab: the hand holding the lorry (-1 = none), last frame's pinch per hand, grip offset (cm). */
+  private heldBy = -1
+  private wasPinching: boolean[] = [false, false]
+  private holdX = 0
+  private holdY = 0
+  /** Hand sweep: last frame's shadow joints per hand (board cm), and whether they are valid. */
+  private prevJX = [new Float32Array(26), new Float32Array(26)]
+  private prevJY = [new Float32Array(26), new Float32Array(26)]
+  private curJX = [new Float32Array(26), new Float32Array(26)]
+  private curJY = [new Float32Array(26), new Float32Array(26)]
+  private curJR = [new Float32Array(26), new Float32Array(26)]
+  private prevValid: boolean[] = [false, false]
+  /** Closest points between two segments (scratch): parameters along each. */
+  private segS = 0
+  private segT = 0
   /** Wheel speed the engine drives at (cm/s); rolling wheels don't slide, so friction can't scrub it off. */
 
   onAwake(): void {
@@ -181,9 +308,19 @@ export class BridgeLevel extends BaseScriptComponent {
     const boardObj = this.board.getSceneObject()
     // Same render layer as the hand shadows (Min blending: order between shadows doesn't matter), the
     // sheets behind just before them.
-    this.farLayer = this.makeLayer("BridgeFarWater", this.farWaterDepth, 2, 6)
-    this.nearLayer = this.makeLayer("BridgeNearWater", this.nearWaterDepth, 1, 6)
-    this.playLayer = this.makeLayer("BridgeLevel", 0, 0, 7)
+    // All three sheets are drawn into this one mesh: one draw call. Min blending gives the same picture
+    // in any drawing order, so the sheets don't need their own render orders.
+    this.meshObj = global.scene.createSceneObject("BridgeLevel")
+    this.meshObj.setParent(boardObj)
+    this.builder = createFlatBuilder()
+    this.visual = this.meshObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.visual.mesh = this.builder.getMesh()
+    if (this.shadowMaterial) this.visual.mainMaterial = this.shadowMaterial
+    this.visual.setRenderOrder(this.board.isPinned ? 7 : 2)
+    this.visual.enabled = false
+    this.farLayer = this.makeLayer(this.farWaterDepth, 2)
+    this.nearLayer = this.makeLayer(this.nearWaterDepth, 1)
+    this.playLayer = this.makeLayer(0, 0)
 
     // Physics lives in board space (x right, y up, the screen plane at z = 0).
     this.physicsRoot = global.scene.createSceneObject("BridgePhysics")
@@ -198,17 +335,8 @@ export class BridgeLevel extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.tick())
   }
 
-  private makeLayer(name: string, depth: number, sheets: number, order: number): Layer {
-    const obj = global.scene.createSceneObject(name)
-    obj.setParent(this.board.getSceneObject())
-    obj.getTransform().setLocalPosition(new vec3(0, 0, 0.08))
-    const builder = createFlatBuilder()
-    const visual = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    visual.mesh = builder.getMesh()
-    if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
-    visual.setRenderOrder(this.board.isPinned ? order : order - 5)
-    visual.enabled = false
-    const layer: Layer = {depth, sheets, obj, builder, visual, verts: [], idx: []}
+  private makeLayer(depth: number, sheets: number): Layer {
+    const layer: Layer = {depth, sheets, ox: 0, oy: 0, k: 1, z: 0.08}
     this.layers.push(layer)
     return layer
   }
@@ -226,14 +354,15 @@ export class BridgeLevel extends BaseScriptComponent {
     for (const layer of this.layers) {
       if (layer.depth <= 0) continue
       const k = (dist + layer.depth) / dist
-      const tr = layer.obj.getTransform()
-      tr.setLocalPosition(new vec3(eye.x * (1 - k), eye.y * (1 - k), 0.08 - layer.depth * toward))
-      tr.setLocalScale(new vec3(k, k, 1))
+      layer.ox = eye.x * (1 - k)
+      layer.oy = eye.y * (1 - k)
+      layer.k = k
+      layer.z = 0.08 - layer.depth * toward
     }
   }
 
   private setLayersVisible(on: boolean): void {
-    for (const layer of this.layers) layer.visual.enabled = on
+    this.visual.enabled = on
   }
 
   private makeStatic(name: string): ColliderComponent {
@@ -340,6 +469,7 @@ export class BridgeLevel extends BaseScriptComponent {
 
   /** Puts the lorry back at the start of the left ledge, at rest. It stays a dynamic body throughout. */
   private parkLorry(): void {
+    this.heldBy = -1
     this.lorryTr.setLocalPosition(new vec3(this.startX, this.cliffTop + this.lorryRadius + 0.05, 0))
     this.lorryTr.setLocalRotation(quat.quatIdentity())
     this.lorry.clearMotion()
@@ -348,6 +478,8 @@ export class BridgeLevel extends BaseScriptComponent {
   }
 
   private startCountdown(): void {
+    // Haul the FAIL sign back up out of the way.
+    if (this.failSign.length > 0) this.failLifting = true
     this.parkLorry()
     this.state = "countdown"
     this.timer = 3
@@ -373,11 +505,22 @@ export class BridgeLevel extends BaseScriptComponent {
       this.startCountdown()
     }
     this.layoutCliffs()
+    this.updateGrab(dt)
+    if (this.state !== "fell") this.sweepHands(dt)
+    else this.prevValid[0] = this.prevValid[1] = false
     this.updateHandColliders()
 
     switch (this.state) {
       case "countdown":
-        // Parked on the ledge: gravity and friction hold it, the engine is off.
+        // Parked on the ledge: gravity and friction hold it, the engine is off. Dropped in the sea = a fall.
+        if (this.heldBy < 0 && this.inSea(this.lorryTr.getLocalPosition())) {
+          this.fall(this.lorryTr.getLocalPosition())
+          break
+        }
+        if (this.heldBy < 0 && this.offScreen(this.lorryTr.getLocalPosition())) {
+          this.lost()
+          break
+        }
         this.timer -= dt
         if (this.timer <= 0) {
           this.state = "driving"
@@ -399,6 +542,9 @@ export class BridgeLevel extends BaseScriptComponent {
         break
     }
     this.keepOnPlane()
+    this.updateSplash(dt)
+    this.updateConfetti(dt)
+    this.updateFailSign(dt)
     this.draw()
   }
 
@@ -432,15 +578,266 @@ export class BridgeLevel extends BaseScriptComponent {
     }
 
     const p = this.lorryTr.getLocalPosition()
-    if (p.x >= this.exitX && p.y >= this.cliffTop - 1) {
+    if (this.heldBy < 0 && p.x >= this.exitX && p.y >= this.cliffTop - 1) {
       this.state = "won"
-      this.timer = 2.2
+      this.timer = 3.5
+      this.fireConfetti(this.exitX + 4, this.cliffTop)
       print("[BridgeLevel] The lorry made it across!")
-    } else if (p.y < -this.halfH + this.board.height * this.seaHeight - 4) {
-      this.state = "fell"
-      this.timer = 1.4
-      print("[BridgeLevel] Splash! The lorry fell into the sea.")
+    } else if (this.inSea(p)) {
+      this.fall(p)
+    } else if (this.heldBy < 0 && this.offScreen(p)) {
+      this.lost()
     }
+  }
+
+  private inSea(p: vec3): boolean {
+    return p.y < -this.halfH + this.board.height * this.seaHeight - 4
+  }
+
+  private fall(p: vec3): void {
+    this.release()
+    this.state = "fell"
+    this.timer = Math.max(2.2, this.failTime)
+    this.splash(p.x, this.lorry.velocity.x)
+    this.dropFailSign()
+    print("[BridgeLevel] Splash! The lorry fell into the sea.")
+  }
+
+  /** Completely outside the screen (any edge), e.g. flicked away. */
+  private offScreen(p: vec3): boolean {
+    const m = this.lorryLength * 0.6
+    return p.x < -this.halfW - m || p.x > this.halfW + m || p.y > this.halfH + m || p.y < -this.halfH - m
+  }
+
+  private lost(): void {
+    this.release()
+    this.state = "fell"
+    this.timer = Math.max(2.2, this.failTime)
+    this.dropFailSign()
+    print("[BridgeLevel] The lorry left the screen.")
+  }
+
+  // ---------- the hand as one solid, swept surface ----------
+
+  /**
+   * The physics hand colliders are teleported to each new hand pose, so a quick move (or a tracking jump)
+   * can skip right past the lorry. Here the hand's shadow is swept from last frame's pose to this one in
+   * small steps; wherever it crosses the lorry, the lorry is pushed out on the side the hand came from and
+   * takes on the hand's speed there (a flick), with a little spin.
+   */
+  private sweepHands(dt: number): void {
+    const R = this.lorryRadius
+    const half = Math.max(0.05, (this.lorryLength - 2 * R) / 2)
+    let p = this.lorryTr.getLocalPosition()
+    let px = p.x
+    let py = p.y
+    const ang = this.lorryAngle()
+    const ux = Math.cos(ang) * half
+    const uy = Math.sin(ang) * half
+    const v = this.lorry.velocity
+    let vx = v.x
+    let vy = v.y
+    let spin = this.lorry.angularVelocity.z
+    let hit = false
+    for (let h = 0; h < 2; h++) {
+      const shown = this.shadows.isHandShown(h) && h !== this.heldBy
+      if (!shown) {
+        this.prevValid[h] = false
+        continue
+      }
+      const cx = this.curJX[h]
+      const cy = this.curJY[h]
+      const cr = this.curJR[h]
+      for (let j = 0; j < 26; j++) {
+        const q = this.shadows.getShadowJoint(h, j)
+        cx[j] = q[0]
+        cy[j] = q[1]
+        cr[j] = q[2]
+      }
+      const ox = this.prevValid[h] ? this.prevJX[h] : cx
+      const oy = this.prevValid[h] ? this.prevJY[h] : cy
+      // Enough steps that no joint moves more than half the lorry's radius per step.
+      let move = 0
+      for (let j = 0; j < 26; j++) move = Math.max(move, Math.abs(cx[j] - ox[j]) + Math.abs(cy[j] - oy[j]))
+      const steps = Math.max(1, Math.min(16, Math.ceil(move / Math.max(0.3, R * 0.5))))
+      for (let st = 1; st <= steps; st++) {
+        const t = st / steps
+        for (const bone of this.bones) {
+          if (bone.hand !== h) continue
+          const a = bone.a
+          const b = bone.b
+          const ax = ox[a] + (cx[a] - ox[a]) * t
+          const ay = oy[a] + (cy[a] - oy[a]) * t
+          const bx = ox[b] + (cx[b] - ox[b]) * t
+          const by = oy[b] + (cy[b] - oy[b]) * t
+          const rb = Math.max(0.3, Math.min(cr[a], cr[b]))
+          // Closest points: lorry spine (px +- u) vs bone (a..b).
+          this.closestSegSeg(px - ux, py - uy, px + ux, py + uy, ax, ay, bx, by)
+          const lx = px - ux + 2 * ux * this.segS
+          const ly = py - uy + 2 * uy * this.segS
+          const hx = ax + (bx - ax) * this.segT
+          const hy = ay + (by - ay) * this.segT
+          let nx = lx - hx
+          let ny = ly - hy
+          let d = Math.sqrt(nx * nx + ny * ny)
+          const pen = R + rb - d
+          if (pen <= 0) continue
+          // The hand's velocity at the contact.
+          // (Same point of the bone, this frame minus last frame, over the frame time.)
+          const cvx = cx[a] + (cx[b] - cx[a]) * this.segT
+          const cvy = cy[a] + (cy[b] - cy[a]) * this.segT
+          const hvx = (cvx - (ox[a] + (ox[b] - ox[a]) * this.segT)) / Math.max(0.001, dt)
+          const hvy = (cvy - (oy[a] + (oy[b] - oy[a]) * this.segT)) / Math.max(0.001, dt)
+          if (d < 0.0001) {
+            // Right on the line: push the way the hand is moving (or up).
+            const hs = Math.sqrt(hvx * hvx + hvy * hvy)
+            nx = hs > 0.001 ? hvx / hs : 0
+            ny = hs > 0.001 ? hvy / hs : 1
+            d = 1
+          } else {
+            nx /= d
+            ny /= d
+          }
+          px += nx * pen
+          py += ny * pen
+          // Take on the hand's speed along the push (never slower than the hand), with a little friction.
+          const rel = (hvx - vx) * nx + (hvy - vy) * ny
+          if (rel > 0) {
+            const k = rel * this.flickStrength
+            vx += nx * k
+            vy += ny * k
+            const tx = -ny
+            const ty = nx
+            const tang = ((hvx - vx) * tx + (hvy - vy) * ty) * 0.25
+            vx += tx * tang
+            vy += ty * tang
+            // Off-centre hits spin it: torque from the contact's lever arm.
+            const rx = lx - px
+            const ry = ly - py
+            spin += ((rx * ny - ry * nx) * k * 3) / (this.lorryLength * this.lorryLength * 0.25)
+          }
+          hit = true
+        }
+      }
+      this.prevJX[h].set(cx)
+      this.prevJY[h].set(cy)
+      this.prevValid[h] = true
+    }
+    if (!hit) return
+    const sp = Math.sqrt(vx * vx + vy * vy)
+    if (sp > 900) {
+      vx *= 900 / sp
+      vy *= 900 / sp
+    }
+    spin = Math.max(-15, Math.min(15, spin))
+    this.lorryTr.setLocalPosition(new vec3(px, py, 0))
+    this.lorry.velocity = new vec3(vx, vy, 0)
+    this.lorry.angularVelocity = new vec3(0, 0, spin)
+  }
+
+  /** Closest points between segments p0-p1 and q0-q1; leaves the parameters in segS (on p) and segT (on q). */
+  private closestSegSeg(p0x: number, p0y: number, p1x: number, p1y: number, q0x: number, q0y: number, q1x: number, q1y: number): void {
+    const d1x = p1x - p0x
+    const d1y = p1y - p0y
+    const d2x = q1x - q0x
+    const d2y = q1y - q0y
+    const rx = p0x - q0x
+    const ry = p0y - q0y
+    const a = d1x * d1x + d1y * d1y
+    const e = d2x * d2x + d2y * d2y
+    const f = d2x * rx + d2y * ry
+    let s = 0
+    let t = 0
+    if (a <= 1e-8 && e <= 1e-8) {
+      s = t = 0
+    } else if (a <= 1e-8) {
+      t = Math.max(0, Math.min(1, f / e))
+    } else {
+      const c = d1x * rx + d1y * ry
+      if (e <= 1e-8) {
+        s = Math.max(0, Math.min(1, -c / a))
+      } else {
+        const b = d1x * d2x + d1y * d2y
+        const denom = a * e - b * b
+        s = denom > 1e-8 ? Math.max(0, Math.min(1, (b * f - c * e) / denom)) : 0
+        t = (b * s + f) / e
+        if (t < 0) {
+          t = 0
+          s = Math.max(0, Math.min(1, -c / a))
+        } else if (t > 1) {
+          t = 1
+          s = Math.max(0, Math.min(1, (b - c) / a))
+        }
+      }
+    }
+    this.segS = s
+    this.segT = t
+  }
+
+  // ---------- pinch grab ----------
+
+  /** The pinch point of a hand on the screen: between the shadows of its thumb and index tips (board cm). */
+  private pinchPoint(hand: number): number[] {
+    const t = this.shadows.getShadowJoint(hand, 5)
+    const i = this.shadows.getShadowJoint(hand, 10)
+    return [(t[0] + i[0]) * 0.5, (t[1] + i[1]) * 0.5]
+  }
+
+  /**
+   * Pinch near the lorry to pick it up; it follows the pinch (driven through its velocity, so it still
+   * collides and keeps its momentum), and opening the fingers drops it, or throws it if you were moving.
+   */
+  private updateGrab(dt: number): void {
+    if (!this.pinchGrab || !this.shadows.hands) return
+    const canGrab = this.state === "countdown" || this.state === "driving" || this.state === "won"
+    for (let h = 0; h < 2; h++) {
+      const pinching = this.shadows.isHandShown(h) && this.shadows.hands.isPinching(h)
+      const started = pinching && !this.wasPinching[h]
+      this.wasPinching[h] = pinching
+      if (this.heldBy === h && !pinching) {
+        this.release()
+      } else if (started && this.heldBy < 0 && canGrab) {
+        const q = this.pinchPoint(h)
+        const p = this.lorryTr.getLocalPosition()
+        const dx = p.x - q[0]
+        const dy = p.y - q[1]
+        if (Math.sqrt(dx * dx + dy * dy) < this.lorryLength * 0.5 + this.grabReach) {
+          this.heldBy = h
+          this.holdX = dx
+          this.holdY = dy
+          print("[BridgeLevel] Picked up the lorry.")
+        }
+      }
+    }
+    if (this.heldBy < 0) return
+    if (!canGrab || !this.shadows.isHandShown(this.heldBy)) {
+      this.release()
+      return
+    }
+    const q = this.pinchPoint(this.heldBy)
+    const p = this.lorryTr.getLocalPosition()
+    // Close most of the gap each frame (smooth, no jitter), capped so it can't be yanked through a cliff.
+    const k = Math.min(1, 18 * dt) / Math.max(0.001, dt)
+    let vx = (q[0] + this.holdX - p.x) * k
+    let vy = (q[1] + this.holdY - p.y) * k
+    const sp = Math.sqrt(vx * vx + vy * vy)
+    if (sp > 600) {
+      vx *= 600 / sp
+      vy *= 600 / sp
+    }
+    this.lorry.velocity = new vec3(vx, vy, 0)
+    // Level itself out while held.
+    this.lorry.angularVelocity = new vec3(0, 0, -this.lorryAngle() * 8)
+  }
+
+  /** Lets go of the lorry: it keeps its motion (a throw), within reason. */
+  private release(): void {
+    if (this.heldBy < 0) return
+    this.heldBy = -1
+    const v = this.lorry.velocity
+    const sp = Math.sqrt(v.x * v.x + v.y * v.y)
+    if (sp > 300) this.lorry.velocity = new vec3((v.x * 300) / sp, (v.y * 300) / sp, 0)
+    print("[BridgeLevel] Dropped the lorry.")
   }
 
   /** 2D on the screen: no motion out of the plane, rotation about the screen normal only. */
@@ -466,7 +863,8 @@ export class BridgeLevel extends BaseScriptComponent {
   /** Moves the kinematic bone capsules onto the projected hand shadows. */
   private updateHandColliders(): void {
     for (const bone of this.bones) {
-      const shown = this.shadows.isHandShown(bone.hand)
+      // The hand holding the lorry doesn't also push it.
+      const shown = this.shadows.isHandShown(bone.hand) && bone.hand !== this.heldBy
       if (bone.body.enabled !== shown) bone.body.enabled = shown
       if (!shown) continue
       const a = this.shadows.getShadowJoint(bone.hand, bone.a)
@@ -490,23 +888,21 @@ export class BridgeLevel extends BaseScriptComponent {
 
   private draw(): void {
     this.light = this.shadows ? this.shadows.lightAt(0, 0) : new vec3(1, 1, 1)
+    this.verts.length = 0
+    this.idx.length = 0
     this.drawPlay()
     this.drawWater()
+    replaceMesh(this.builder, this.verts, this.idx)
   }
 
   /** Starts drawing onto a sheet: its tissue lightening and edge softness apply to everything drawn. */
+  /** Following shapes go on this sheet (its placement, tissue fade and edge softness). */
   private begin(layer: Layer): void {
-    this.verts = layer.verts
-    this.idx = layer.idx
-    this.verts.length = 0
-    this.idx.length = 0
+    this.cur = layer
     this.sheetFade = 1 - Math.pow(1 - Math.max(0, Math.min(1, this.tissueFade)), layer.sheets)
     this.feather = this.edgeSoftness * (1 + layer.sheets * 1.5)
   }
 
-  private end(layer: Layer): void {
-    replaceMesh(layer.builder, this.verts, this.idx)
-  }
 
   /** The play paper: cliffs, flag, gulls, lorry and countdown. */
   private drawPlay(): void {
@@ -531,13 +927,18 @@ export class BridgeLevel extends BaseScriptComponent {
 
     this.drawLorry()
 
+    this.drawSplash()
+
+    this.drawConfetti()
+
+    this.drawFailSign()
+
     // Countdown: small shadow digit at the top middle.
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
       // Below the light's soft top edge, in the lit part of the screen.
       this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
     }
-    this.end(this.playLayer)
   }
 
   /**
@@ -547,7 +948,8 @@ export class BridgeLevel extends BaseScriptComponent {
   private drawWater(): void {
     const sea = -this.halfH + this.board.height * this.seaHeight
     const w = this.halfW + 25
-    const bottom = -this.halfH - 25
+    // Filled far below the screen, so a wave's lower edge never shows, even shifted by parallax.
+    const bottom = -this.halfH * 2 - 40
     const sheets = [
       {layer: this.farLayer, waves: [{shade: 0.45, speed: -2.3, lift: 4.2, amp: 1.3}, {shade: 0.3, speed: 0.9, lift: 2.4, amp: 1.6}]},
       {layer: this.nearLayer, waves: [{shade: 0.35, speed: -1.3, lift: 0.6, amp: 1.6}, {shade: 0.15, speed: 1.7, lift: -1.2, amp: 1.8}]}
@@ -557,18 +959,20 @@ export class BridgeLevel extends BaseScriptComponent {
       this.begin(sheet.layer)
       for (const W of sheet.waves) {
         const base = sea - 4 + W.lift
-        const pts: number[][] = []
         const n = 60
+        const xs = this.waveX
+        const ys = this.waveY
         for (let i = 0; i <= n; i++) {
           const x = -w + (2 * w * i) / n
           const swell = Math.sin(x * 0.35 + this.time * W.speed + l * 1.7)
           const chop = 0.35 * Math.sin(x * 1.1 - this.time * W.speed * 1.8 + l)
-          pts.push([x, base + W.amp * (swell + chop)])
+          xs[i] = x
+          ys[i] = base + W.amp * (swell + chop)
         }
-        this.strip(pts, bottom, W.shade)
+        this.strip(xs, ys, n + 1, bottom, W.shade)
         l++
       }
-      this.end(sheet.layer)
+      if (sheet.layer === this.farLayer) this.drawClouds()
     }
   }
 
@@ -591,6 +995,365 @@ export class BridgeLevel extends BaseScriptComponent {
     for (const wx of [-L * 0.3, L * 0.3]) {
       const q = xf(wx, wr)
       this.disc(q[0], q[1], wr, 0)
+    }
+  }
+
+  /**
+   * Big splash where the lorry hits the sea, all particles: a burst of droplets thrown up and out (more
+   * forward, the way it was going) that arc back down into the sea.
+   */
+  private splash(x: number, forward: number): void {
+    const k = Math.max(0, this.splashSize)
+    if (k <= 0) return
+    const sea = -this.halfH + this.board.height * this.seaHeight - 3
+    const lean = Math.max(-0.4, Math.min(0.4, forward * 0.02))
+    const count = Math.round(110 * k)
+    for (let i = 0; i < count; i++) {
+      // Mostly upward, fanned out, a little toward the direction of travel.
+      const a = Math.PI / 2 + (Math.random() - 0.5) * 2.2 - lean
+      const speed = (70 + Math.random() * 140) * Math.sqrt(k)
+      this.drops.push({
+        x: x + (Math.random() - 0.5) * this.lorryLength * 0.6,
+        y: sea + Math.random() * 2,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        r: (0.35 + Math.random() * 1.0) * Math.sqrt(k)
+      })
+    }
+  }
+
+  private updateSplash(dt: number): void {
+    const sea = -this.halfH + this.board.height * this.seaHeight - 3
+    const gravity = 450 // a little floaty, so the splash hangs in the air
+    const next: {x: number; y: number; vx: number; vy: number; r: number}[] = []
+    for (const d of this.drops) {
+      d.vy -= gravity * dt
+      d.vx *= 1 - 0.6 * dt
+      d.x += d.vx * dt
+      d.y += d.vy * dt
+      if (d.y > sea - 2 || d.vy > 0) next.push(d)
+    }
+    this.drops = next
+  }
+
+  private drawSplash(): void {
+    for (const d of this.drops) this.disc(d.x, d.y, d.r, 0.25)
+  }
+
+  // ---------- the air cannon (win) ----------
+
+  /**
+   * Air cannon at the success point: a burst of confetti shot up in a tight cone, in two quick pops, that
+   * spins and flutters as air drag slows it, then drifts down.
+   */
+  private fireConfetti(x: number, y: number): void {
+    const k = Math.max(0, this.confettiSize)
+    if (k <= 0) return
+    const count = Math.round(90 * k)
+    for (let i = 0; i < count; i++) {
+      const second = i > count * 0.65 // a smaller second pop
+      const a = Math.PI / 2 + (Math.random() - 0.5) * 0.7
+      const speed = (second ? 160 : 220) + Math.random() * 160
+      this.confetti.push({
+        x: x + (Math.random() - 0.5) * 2,
+        y: y + 1,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        a: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 18,
+        s: (0.7 + Math.random() * 0.8) * Math.sqrt(k),
+        shade: 0.1 + Math.random() * 0.4,
+        ph: Math.random() * Math.PI * 2,
+        // The second pop fires a moment later.
+        age: second ? -0.22 : 0
+      })
+    }
+  }
+
+  private updateConfetti(dt: number): void {
+    if (this.confetti.length === 0) return
+    const next: Confetti[] = []
+    for (const c of this.confetti) {
+      c.age += dt
+      if (c.age < 0) {
+        next.push(c)
+        continue
+      }
+      // Paper: strong air drag, gentle gravity, and a side-to-side flutter as it falls.
+      const drag = 1 - Math.min(0.9, 2.4 * dt)
+      c.vx = c.vx * drag + Math.sin(c.age * 5 + c.ph) * 60 * dt
+      c.vy = c.vy * drag - 320 * dt
+      c.x += c.vx * dt
+      c.y += c.vy * dt
+      c.a += c.spin * dt
+      if (c.y > -this.halfH - 5 && c.age < 7) next.push(c)
+    }
+    this.confetti = next
+  }
+
+  private drawConfetti(): void {
+    for (const c of this.confetti) {
+      if (c.age < 0) continue
+      // A small paper rectangle, spinning; its width pulses as it flips over.
+      const w = c.s * (0.25 + 0.75 * Math.abs(Math.cos(c.age * 7 + c.ph)))
+      const h = c.s * 0.55
+      const ca = Math.cos(c.a)
+      const sa = Math.sin(c.a)
+      const corner = (u: number, v: number): number[] => [c.x + u * ca - v * sa, c.y + u * sa + v * ca]
+      this.poly([corner(-w, -h), corner(w, -h), corner(w, h), corner(-w, h)], c.shade)
+    }
+  }
+
+  // ---------- the hanging FAIL sign ----------
+
+  private get failH(): number {
+    return this.board.height * Math.max(0.05, this.failLetterSize)
+  }
+
+  /**
+   * Drops F, A, I, L from above the screen, each on its own chain hanging from just above the top edge.
+   * They fall one after another, snap taut, swing, knock into each other and settle with a small sway.
+   */
+  private dropFailSign(): void {
+    const h = this.failH
+    const top = this.halfH + 3
+    const rest = this.halfH * 0.5 // where the letters' tops end up
+    const spacing = h * 0.78 // close enough that swinging letters bump
+    const word = "FAIL"
+    const n = 8
+    const lengths = [1.0, 1.08, 0.94, 1.04]
+    this.failSign = []
+    this.failLifting = false
+    for (let i = 0; i < word.length; i++) {
+      const ax = (i - (word.length - 1) / 2) * spacing
+      const rope = Math.max(4, top - rest) * lengths[i]
+      const link = rope / n // n links: between the n chain points, and from the last one to the letter
+      const pts: SimPoint[] = []
+      // Chain bunched up just above the anchor, the letter above it: all off screen, ready to fall.
+      const lift = 4 + i * 2.5
+      for (let k = 0; k < n; k++) {
+        const x = ax + (Math.random() - 0.5) * 1.5
+        const y = top + lift * (k / (n - 1))
+        pts.push({x, y, px: x, py: y, w: k === 0 ? 0 : 1})
+      }
+      const tx = ax + (Math.random() - 0.5) * 3
+      const ty = top + lift + 2
+      // The letter is heavier than the chain links.
+      pts.push({x: tx, y: ty, px: tx, py: ty, w: 0.25})
+      pts.push({x: tx, y: ty - h, px: tx, py: ty - h, w: 0.25})
+      this.failSign.push({ch: word[i], pts, link, release: this.time + i * 0.18})
+    }
+  }
+
+  private updateFailSign(dt: number): void {
+    if (this.failSign.length === 0) return
+    const h = this.failH
+    const sub = 6
+    const sdt = dt / sub
+    const gravity = 700
+    for (let step = 0; step < sub; step++) {
+      for (let li = 0; li < this.failSign.length; li++) {
+        const L = this.failSign[li]
+        if (this.time < L.release) continue
+        // A light breeze keeps a small sway once they settle.
+        const breeze = 18 * Math.sin(this.time * 0.9 + li * 1.3)
+        for (const pt of L.pts) {
+          if (pt.w === 0) continue
+          const damp = 1 - 0.9 * sdt
+          const vx = (pt.x - pt.px) * damp
+          const vy = (pt.y - pt.py) * damp
+          pt.px = pt.x
+          pt.py = pt.y
+          pt.x += vx + breeze * sdt * sdt
+          pt.y += vy - gravity * sdt * sdt
+        }
+      }
+      // Hauling the sign back up: the anchors rise.
+      if (this.failLifting) {
+        for (const L of this.failSign) {
+          L.pts[0].y += 90 * sdt
+          L.pts[0].py = L.pts[0].y
+        }
+      }
+      for (let it = 0; it < 4; it++) {
+        for (const L of this.failSign) {
+          const n = L.pts.length
+          // Chain links: a chain can go slack, never stretch.
+          for (let k = 0; k < n - 2; k++) this.keepDistance(L.pts[k], L.pts[k + 1], L.link, true)
+          // The letter itself is rigid, top to bottom.
+          this.keepDistance(L.pts[n - 2], L.pts[n - 1], h, false)
+        }
+        // Neighbouring letters bump into each other (three circles down each letter).
+        for (let li = 0; li + 1 < this.failSign.length; li++) this.bumpLetters(this.failSign[li], this.failSign[li + 1], h)
+      }
+    }
+    if (this.failLifting) {
+      let gone = true
+      for (const L of this.failSign) if (L.pts[L.pts.length - 1].y < this.halfH + 6) gone = false
+      if (gone) {
+        this.failSign = []
+        this.failLifting = false
+      }
+    }
+  }
+
+  /** Keeps two points `len` apart (or, for a chain, no further than `len`), moving each by its inverse mass. */
+  private keepDistance(a: SimPoint, b: SimPoint, len: number, slack: boolean): void {
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const d = Math.sqrt(dx * dx + dy * dy)
+    if (d < 0.0001 || (slack && d <= len)) return
+    const w = a.w + b.w
+    if (w <= 0) return
+    const k = (d - len) / (d * w)
+    a.x += dx * k * a.w
+    a.y += dy * k * a.w
+    b.x -= dx * k * b.w
+    b.y -= dy * k * b.w
+  }
+
+  /** Pushes two hanging letters apart where they overlap, treating each as three circles down its length. */
+  private bumpLetters(A: HangingLetter, B: HangingLetter, h: number): void {
+    const r = h * 0.3
+    const at = A.pts[A.pts.length - 2]
+    const ab = A.pts[A.pts.length - 1]
+    const bt = B.pts[B.pts.length - 2]
+    const bb = B.pts[B.pts.length - 1]
+    for (const s of [0.3, 0.6, 0.9]) {
+      for (const t of [0.3, 0.6, 0.9]) {
+        const ax = at.x + (ab.x - at.x) * s
+        const ay = at.y + (ab.y - at.y) * s
+        const bx = bt.x + (bb.x - bt.x) * t
+        const by = bt.y + (bb.y - bt.y) * t
+        const dx = bx - ax
+        const dy = by - ay
+        const d = Math.sqrt(dx * dx + dy * dy)
+        if (d >= 2 * r || d < 0.0001) continue
+        // Split the push between the two letters, and along each letter by where the circles are.
+        const push = (2 * r - d) * 0.5
+        const nx = dx / d
+        const ny = dy / d
+        at.x -= nx * push * (1 - s)
+        at.y -= ny * push * (1 - s)
+        ab.x -= nx * push * s
+        ab.y -= ny * push * s
+        bt.x += nx * push * (1 - t)
+        bt.y += ny * push * (1 - t)
+        bb.x += nx * push * t
+        bb.y += ny * push * t
+      }
+    }
+  }
+
+  /** The chains (links alternately face-on rings and edge-on bars) and the letters, as shadow. */
+  private drawFailSign(): void {
+    if (this.failSign.length === 0) return
+    const h = this.failH
+    for (const L of this.failSign) {
+      const n = L.pts.length
+      for (let k = 0; k < n - 2; k++) {
+        const a = L.pts[k]
+        const b = L.pts[k + 1]
+        if (k % 2 === 0) this.ring((a.x + b.x) / 2, (a.y + b.y) / 2, b.x - a.x, b.y - a.y, L.link * 0.62, 0.55, 0.28)
+        else this.line(a.x, a.y, b.x, b.y, 0.4, 0)
+      }
+      // The letter, in its own frame: down from its top point, rotated with the swing.
+      const t = L.pts[n - 2]
+      const bot = L.pts[n - 1]
+      let dx = bot.x - t.x
+      let dy = bot.y - t.y
+      const dl = Math.max(0.0001, Math.sqrt(dx * dx + dy * dy))
+      dx /= dl
+      dy /= dl
+      const rx = -dy // right of "down"
+      const ry = dx
+      const glyph = LETTERS[L.ch]
+      const g = h * 0.92 // glyph height: the ring hangs a little above it
+      const ox = glyph.hang[0]
+      const toWorld = (gx: number, gy: number): number[] => {
+        const lx = (gx - 0.3) * g
+        const ly = (1 - gy) * g + h * 0.08
+        return [t.x + rx * lx + dx * ly, t.y + ry * lx + dy * ly]
+      }
+      // Wire from the ring to the letter's hang point, then the ring itself.
+      const hp = toWorld(ox, 1.0)
+      this.line(t.x, t.y, hp[0], hp[1], 0.35, 0)
+      this.ring(t.x, t.y, dx, dy, h * 0.05, h * 0.05, 0.3)
+      const thick = g * 0.15
+      for (const stroke of glyph.strokes) {
+        for (let i = 0; i < stroke.length; i++) {
+          const q = toWorld(stroke[i][0], stroke[i][1])
+          this.disc(q[0], q[1], thick * 0.5, 0)
+          if (i > 0) {
+            const q0 = toWorld(stroke[i - 1][0], stroke[i - 1][1])
+            this.line(q0[0], q0[1], q[0], q[1], thick, 0)
+          }
+        }
+      }
+    }
+  }
+
+  /** An oval ring outline (a chain link seen face-on) centred at (cx, cy), long axis along (ax, ay). */
+  private ring(cx: number, cy: number, ax: number, ay: number, halfLen: number, halfWidth: number, thick: number): void {
+    // One closed band (soft outside, solid band, soft inside): 4 loops of 12 points.
+    const l = Math.max(0.0001, Math.sqrt(ax * ax + ay * ay))
+    const ux = ax / l
+    const uy = ay / l
+    const steps = 12
+    const t = thick * 0.5
+    const f = Math.min(this.feather, thick)
+    const offsets = [t + f, t, -t, -t - f]
+    const shades = [1, 0, 0, 1]
+    const v0 = this.verts.length / FLOATS_PER_VERTEX
+    for (let k = 0; k < 4; k++) {
+      const off = offsets[k]
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2
+        const u = Math.cos(a) * Math.max(0.01, halfLen + off)
+        const v = Math.sin(a) * Math.max(0.01, halfWidth + off)
+        this.vertex(cx + ux * u - uy * v, cy + uy * u + ux * v, shades[k])
+      }
+    }
+    for (let k = 0; k < 3; k++) {
+      for (let i = 0; i < steps; i++) {
+        const j = (i + 1) % steps
+        const a0 = v0 + k * steps + i
+        const a1 = v0 + k * steps + j
+        const b0 = a0 + steps
+        const b1 = a1 + steps
+        this.tri(a0, a1, b1)
+        this.tri(a0, b1, b0)
+      }
+    }
+  }
+
+
+  /**
+   * Very faint clouds drifting across the sky, on the far sheet (the tissue in front makes them pale and
+   * soft). They wrap round, so there are always a few in view.
+   */
+  private drawClouds(): void {
+    const shade = Math.max(0, Math.min(1, this.cloudShade))
+    if (shade >= 1) return
+    const hw = this.halfW + 30
+    const span = 2 * hw
+    const low = this.cliffTop + 10
+    const high = this.halfH - 6
+    const clouds = [
+      {phase: 0.0, height: 0.75, size: 1.0},
+      {phase: 0.31, height: 0.35, size: 0.7},
+      {phase: 0.58, height: 0.9, size: 0.85},
+      {phase: 0.82, height: 0.55, size: 0.6}
+    ]
+    for (const c of clouds) {
+      const x = ((((this.time * this.cloudSpeed * (0.8 + c.size * 0.4)) + c.phase * span) % span) + span) % span - hw
+      const y = low + (high - low) * c.height
+      const s = 6 * c.size
+      // A soft lumpy cloud: a flat base and a few puffs.
+      this.disc(x - s * 1.1, y, s * 0.7, shade)
+      this.disc(x, y + s * 0.35, s, shade)
+      this.disc(x + s * 1.2, y + s * 0.1, s * 0.75, shade)
+      this.disc(x + s * 0.5, y - s * 0.2, s * 0.8, shade)
     }
   }
 
@@ -631,7 +1394,16 @@ export class BridgeLevel extends BaseScriptComponent {
     const len = Math.max(0.0001, Math.sqrt(dx * dx + dy * dy))
     const nx = (-dy / len) * thick * 0.5
     const ny = (dx / len) * thick * 0.5
-    this.poly([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], shade)
+    const q = this.quad
+    q[0][0] = x0 + nx
+    q[0][1] = y0 + ny
+    q[1][0] = x1 + nx
+    q[1][1] = y1 + ny
+    q[2][0] = x1 - nx
+    q[2][1] = y1 - ny
+    q[3][0] = x0 - nx
+    q[3][1] = y0 - ny
+    this.poly(q, shade)
   }
 
   /** A smooth numeral of height h, centred on cx, bottom at y0. */
@@ -658,7 +1430,8 @@ export class BridgeLevel extends BaseScriptComponent {
   private vertex(x: number, y: number, shade: number): number {
     const i = this.verts.length / FLOATS_PER_VERTEX
     const s = shade + (1 - shade) * this.sheetFade
-    pushVertex(this.verts, x, y, 0, 0, 0, this.light.x * s, this.light.y * s, this.light.z * s, 1)
+    const L = this.cur
+    pushVertex(this.verts, L.ox + L.k * x, L.oy + L.k * y, L.z, 0, 0, this.light.x * s, this.light.y * s, this.light.z * s, 1)
     return i
   }
 
@@ -669,9 +1442,9 @@ export class BridgeLevel extends BaseScriptComponent {
    */
   private poly(pts: number[][], shade: number): void {
     const n = pts.length
-    const inner: number[] = []
-    for (let i = 0; i < n; i++) inner.push(this.vertex(pts[i][0], pts[i][1], shade))
-    for (let i = 2; i < n; i++) this.tri(inner[0], inner[i - 1], inner[i])
+    const in0 = this.verts.length / FLOATS_PER_VERTEX
+    for (let i = 0; i < n; i++) this.vertex(pts[i][0], pts[i][1], shade)
+    for (let i = 2; i < n; i++) this.tri(in0, in0 + i - 1, in0 + i)
     const f = this.feather
     if (f <= 0) return
     // Winding, so the rim goes outward.
@@ -681,60 +1454,121 @@ export class BridgeLevel extends BaseScriptComponent {
       area += pts[i][0] * pts[j][1] - pts[j][0] * pts[i][1]
     }
     const sgn = area >= 0 ? 1 : -1
-    const outer: number[] = []
+    const out0 = this.verts.length / FLOATS_PER_VERTEX
     for (let i = 0; i < n; i++) {
       const p = pts[(i + n - 1) % n]
       const c = pts[i]
       const q = pts[(i + 1) % n]
       // Outward normals of the two edges at this corner, averaged (mitred, capped on sharp corners).
-      const n1 = this.edgeNormal(p, c, sgn)
-      const n2 = this.edgeNormal(c, q, sgn)
-      let mx = n1[0] + n2[0]
-      let my = n1[1] + n2[1]
+      let ax = c[0] - p[0]
+      let ay = c[1] - p[1]
+      let l = Math.max(0.0001, Math.sqrt(ax * ax + ay * ay))
+      const n1x = (ay / l) * sgn
+      const n1y = (-ax / l) * sgn
+      ax = q[0] - c[0]
+      ay = q[1] - c[1]
+      l = Math.max(0.0001, Math.sqrt(ax * ax + ay * ay))
+      const n2x = (ay / l) * sgn
+      const n2y = (-ax / l) * sgn
+      let mx = n1x + n2x
+      let my = n1y + n2y
       const ml = Math.sqrt(mx * mx + my * my)
       if (ml < 0.0001) {
-        mx = n1[0]
-        my = n1[1]
+        mx = n1x
+        my = n1y
       } else {
         mx /= ml
         my /= ml
       }
-      const cos = Math.max(0.5, mx * n1[0] + my * n1[1])
-      outer.push(this.vertex(c[0] + (mx * f) / cos, c[1] + (my * f) / cos, 1))
+      const cos = Math.max(0.5, mx * n1x + my * n1y)
+      this.vertex(c[0] + (mx * f) / cos, c[1] + (my * f) / cos, 1)
     }
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n
-      this.tri(inner[i], inner[j], outer[j])
-      this.tri(inner[i], outer[j], outer[i])
+      this.tri(in0 + i, in0 + j, out0 + j)
+      this.tri(in0 + i, out0 + j, out0 + i)
     }
   }
 
-  private edgeNormal(a: number[], b: number[], sgn: number): number[] {
-    const dx = b[0] - a[0]
-    const dy = b[1] - a[1]
-    const l = Math.max(0.0001, Math.sqrt(dx * dx + dy * dy))
-    return [(dy / l) * sgn, (-dx / l) * sgn]
-  }
 
   private rect(x0: number, y0: number, x1: number, y1: number, shade: number): void {
-    this.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], shade)
+    const q = this.quad
+    q[0][0] = x0
+    q[0][1] = y0
+    q[1][0] = x1
+    q[1][1] = y0
+    q[2][0] = x1
+    q[2][1] = y1
+    q[3][0] = x0
+    q[3][1] = y1
+    this.poly(q, shade)
   }
 
+  /** A round dot: fewer segments when small, and a soft rim no wider than the dot itself (particles). */
   private disc(cx: number, cy: number, r: number, shade: number): void {
-    const pts: number[][] = []
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2
-      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
+    const segs = r < 1 ? 6 : r < 3 ? 10 : 16
+    const table = DISC_TABLES[segs]
+    const f = Math.min(this.feather, r * 0.6)
+    const c0 = this.verts.length / FLOATS_PER_VERTEX
+    this.vertex(cx, cy, shade)
+    for (let i = 0; i < segs; i++) this.vertex(cx + table[0][i] * r, cy + table[1][i] * r, shade)
+    for (let i = 0; i < segs; i++) {
+      const j = (i + 1) % segs
+      this.tri(c0, c0 + 1 + i, c0 + 1 + j)
     }
-    this.poly(pts, shade)
+    if (f <= 0) return
+    const o0 = this.verts.length / FLOATS_PER_VERTEX
+    const R = r + f
+    for (let i = 0; i < segs; i++) this.vertex(cx + table[0][i] * R, cy + table[1][i] * R, 1)
+    for (let i = 0; i < segs; i++) {
+      const j = (i + 1) % segs
+      this.tri(c0 + 1 + i, c0 + 1 + j, o0 + j)
+      this.tri(c0 + 1 + i, o0 + j, o0 + i)
+    }
   }
+
 
   /** Filled area between a curve (left to right) and a flat bottom. */
-  private strip(pts: number[][], bottom: number, shade: number): void {
-    for (let i = 0; i < pts.length - 1; i++) {
-      this.poly([[pts[i][0], bottom], [pts[i + 1][0], bottom], pts[i + 1], pts[i]], shade)
+  /**
+   * Water body under a wave crest (xs, ys; n points): one strip of quads sharing their vertices, plus one
+   * smooth soft edge along the top (a rim on every slice would spike at each crest).
+   */
+  private strip(xs: number[], ys: number[], n: number, bottom: number, shade: number): void {
+    const top0 = this.verts.length / FLOATS_PER_VERTEX
+    for (let i = 0; i < n; i++) {
+      this.vertex(xs[i], ys[i], shade)
+      this.vertex(xs[i], bottom, shade)
+    }
+    for (let i = 0; i < n - 1; i++) {
+      const t0 = top0 + i * 2
+      this.tri(t0, t0 + 1, t0 + 3)
+      this.tri(t0, t0 + 3, t0 + 2)
+    }
+    const f = this.feather
+    if (f <= 0) return
+    const rim0 = this.verts.length / FLOATS_PER_VERTEX
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 1)
+      const c = Math.min(n - 1, i + 1)
+      let nx = -(ys[c] - ys[a])
+      let ny = xs[c] - xs[a]
+      const l = Math.max(0.0001, Math.sqrt(nx * nx + ny * ny))
+      nx /= l
+      ny /= l
+      if (ny < 0) {
+        nx = -nx
+        ny = -ny
+      }
+      this.vertex(xs[i] + nx * f, ys[i] + ny * f, 1)
+    }
+    for (let i = 0; i < n - 1; i++) {
+      const t0 = top0 + i * 2
+      const t1 = t0 + 2
+      this.tri(t0, t1, rim0 + i + 1)
+      this.tri(t0, rim0 + i + 1, rim0 + i)
     }
   }
+
 
   /** Adds a triangle, wound counter-clockwise seen from +Z (front of the board). */
   private tri(a: number, b: number, c: number): void {

@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/d5e29703-de7c-4e84-9b21-32e85866d674>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> fd57802d-19ae-499f-926b-089ccb49fb17
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> fd57802d-19ae-499f-926b-089ccb49fb17
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> b1f0ae04-cc11-45a6-a67f-b255468f0541
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/b1f0ae04-cc11-45a6-a67f-b255468f0541>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 2a6427cd-0749-4f9c-857a-4145cfd2cac2
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    backOffset: false
+    board: false
+    bulbSize: false
+    downOffset: false
+    followSpeed: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      backOffset: !<float> 15.000000
+      downOffset: !<float> 10.000000
+      followSpeed: !<float> 6.000000
+      bulbSize: !<float> 4.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - '// @input float backOffset = 15 {"hint":"How far behind the head (away from the board) the lamp sits, cm."}'
+    - '// @input float downOffset = 10 {"hint":"How far below the head the lamp sits, cm. Lower = shadows fall further up the board."}'
+    - '// @input float followSpeed = 6 {"hint":"Follow speed (1/s). Higher = snappier, lower = calmer shadows."}'
+    - '// @input float bulbSize = 4 {"hint":"Physical size of the lamp bulb in cm. Bigger = softer penumbra."}'

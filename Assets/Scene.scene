@@ -6,7 +6,8 @@
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
     - !<own> 8b619bd2-da33-44f6-a01c-0dbfbfb7de54
-    - !<own> 4d69df7e-40cd-480a-a742-937817320601
+    - !<own> b3b66b8a-7766-4a72-89d5-5ef74254630d
+    - !<own> 9366a3ba-efec-4d08-a3e8-1b0052be6202
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -912,6 +913,41 @@
     - !<own> 8fe2a532-9bf3-4cde-b598-04ce5470718d
   Components:
     []
+- !<ScriptComponent/489ace21-ec83-4bff-af30-3a3844982423>
+  PrefabRemaps:
+    []
+  Name: PopUpBookMain
+  Enabled: true
+  ScriptAsset: !<reference> 1c86f7ce-a579-4a13-8b15-67da65400577
+  ScriptInputsDefault:
+    titleTexture: true
+    portalTexture: true
+    profileTexture: true
+    pageTurnSfx: true
+    popUpSfx: true
+    zoomSfx: true
+    music: true
+    musicVolume: true
+    stackTiltDeg: true
+    defaultLeanDeg: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
+      titleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      portalTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      profileTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      musicVolume: 0.300000
+      stackTiltDeg: 2.800000
+      defaultLeanDeg: !<float> 15.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/4c195c04-c397-454e-bd08-3485f37d84fe>
   PrefabRemaps:
     []
@@ -942,21 +978,6 @@
     []
   Components:
     - !<own> 5f153ad7-2baa-4fd9-a298-0dcfad86da3b
-- !<SceneObject/4d69df7e-40cd-480a-a742-937817320601>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 96cb446c-9111-476d-ba45-6afcf9097c03
 - !<SceneObject/52ecefe4-5642-445a-ad16-52ce818076bc>
   PrefabRemaps:
     []
@@ -1560,6 +1581,21 @@
     - !<own> 8cb3dd13-6ebf-41e6-9a23-94a69dd96f87
   Components:
     []
+- !<SceneObject/9366a3ba-efec-4d08-a3e8-1b0052be6202>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ad4ce4bb-baf4-4773-b8a7-9803c530d002
 - !<SceneObject/9468c53c-f76f-49b7-8a49-b5ec6af1c5a3>
   PrefabRemaps:
     []
@@ -1576,22 +1612,6 @@
     - !<own> e9454e66-5d09-4a8a-bcd7-dea762326a48
   Components:
     []
-- !<ScriptComponent/96cb446c-9111-476d-ba45-6afcf9097c03>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/988c408a-99dc-47e6-b7c4-efbf4bf8dc3c>
   PrefabRemaps:
     []
@@ -1825,6 +1845,22 @@
     - !<own> f6687ab7-52ac-408d-a892-8a9559125450
   Components:
     []
+- !<ScriptComponent/ad4ce4bb-baf4-4773-b8a7-9803c530d002>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/b22d97e6-4c06-4135-af29-d26adb2b9d86>
   PrefabRemaps:
     []
@@ -1840,6 +1876,21 @@
     - !<own> 3de2c7ea-1525-465a-9056-68565a4014a7
   Components:
     []
+- !<SceneObject/b3b66b8a-7766-4a72-89d5-5ef74254630d>
+  PrefabRemaps:
+    []
+  Name: PopUpBook
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 489ace21-ec83-4bff-af30-3a3844982423
 - !<SceneObject/b463be13-dddb-4b36-a3dd-c344bd3d8ef5>
   PrefabRemaps:
     []

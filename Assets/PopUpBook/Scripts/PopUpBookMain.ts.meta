@@ -1,0 +1,77 @@
+- !<AssetImportMetadata/804d68be-c1ad-497c-8800-6a260679a38c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1c86f7ce-a579-4a13-8b15-67da65400577
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1c86f7ce-a579-4a13-8b15-67da65400577
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 66b95f95-d1b2-4763-95ed-cfe97b8cdb6d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/66b95f95-d1b2-4763-95ed-cfe97b8cdb6d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e223c84a-d717-41d5-919b-a0fafb16e147
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    baseMaterial: false
+    defaultLeanDeg: false
+    music: false
+    musicVolume: false
+    pageTurnSfx: false
+    popUpSfx: false
+    portalTexture: false
+    profileTexture: false
+    stackTiltDeg: false
+    titleTexture: false
+    zoomSfx: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      titleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      portalTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      profileTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      musicVolume: 0.300000
+      stackTiltDeg: 2.800000
+      defaultLeanDeg: !<float> 15.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material baseMaterial {"hint":"Unlit, alpha-blended, double-sided material that multiplies vertex colour x baseColor x baseTex. Cloned at runtime for pages, cards, shadows, wall."}'
+    - '// @input Asset.Texture titleTexture {"hint":"Optional art for the Intro title card (placeholder colour when empty)."}'
+    - '// @input Asset.Texture portalTexture {"hint":"Optional art for the Intro portal card."}'
+    - '// @input Asset.Texture profileTexture {"hint":"Optional art for the Intro profile photo card."}'
+    - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
+    - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
+    - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'
+    - '// @input Asset.AudioTrackAsset music {"hint":"Optional looping background music."}'
+    - '// @input float musicVolume = 0.3 {"hint":"Music volume."}'
+    - '// @input float stackTiltDeg = 2.8 {"hint":"Stack tilt step in degrees (unread pages)."}'
+    - '// @input float defaultLeanDeg = 15 {"hint":"Default pop-up lean toward the spine in degrees."}'

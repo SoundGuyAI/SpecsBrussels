@@ -24,11 +24,20 @@ export class PopUpBookAudioController extends BaseScriptComponent {
     pageTurn: AudioTrackAsset | null | undefined, popUp: AudioTrackAsset | null | undefined,
     zoom: AudioTrackAsset | null | undefined, music: AudioTrackAsset | null | undefined, musicVolume: number
   ): void {
-    this.pageTurn = this.make("PageTurnSfx", pageTurn, 1)
-    this.popUp = this.make("PopUpRiseSfx", popUp, 1)
+    // Fall back to GeneratedSFX when Inspector slots are empty (import WAVs first).
+    const page = pageTurn || (requireAsset("../../GeneratedSFX/page_turn.wav") as AudioTrackAsset)
+    const rise = popUp || (requireAsset("../../GeneratedSFX/pop_up.wav") as AudioTrackAsset)
+    this.pageTurn = this.make("PageTurnSfx", page, 1)
+    this.popUp = this.make("PopUpRiseSfx", rise, 1)
     this.zoom = this.make("CardZoomSfx", zoom, 1)
     this.music = this.make("Music", music, musicVolume)
-    if (this.music) this.music.play(-1)
+    if (this.pageTurn) this.pageTurn.playbackMode = Audio.PlaybackMode.LowLatency
+    if (this.popUp) this.popUp.playbackMode = Audio.PlaybackMode.LowLatency
+    if (this.zoom) this.zoom.playbackMode = Audio.PlaybackMode.LowLatency
+    if (this.music) {
+      this.music.playbackMode = Audio.PlaybackMode.LowPower
+      this.music.play(-1)
+    }
   }
 
   playPageTurn(): void {

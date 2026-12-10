@@ -24,6 +24,7 @@ import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./F
 import {FINGER_STARTS, PALM_LOOP} from "./HandPoseSource"
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
+import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
 type State = "hidden" | "countdown" | "driving" | "won" | "fell"
@@ -148,6 +149,11 @@ export class BridgeLevel extends BaseScriptComponent {
   @allowUndefined
   @hint("The pop-up book. The level only runs while the book is open on Page. Empty = always running.")
   popUpBook: PopUpBookMain
+
+  @input
+  @allowUndefined
+  @hint("Optional SFX bank (lorry engine, splash, success, countdown).")
+  sfx: ShadowPlaySfxBank
 
   @input
   @hint("Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast).")
@@ -563,6 +569,10 @@ export class BridgeLevel extends BaseScriptComponent {
     // And the retry sign sinks away.
     if (this.signUp >= 0 && this.signDown < 0) this.signDown = this.time
     this.parkLorry()
+    if (this.sfx) {
+      this.sfx.stopLorryEngine()
+      this.sfx.resetCountdownTicks()
+    }
     this.state = "countdown"
     this.timer = 3
   }
@@ -575,6 +585,7 @@ export class BridgeLevel extends BaseScriptComponent {
         this.state = "hidden"
         this.setLayersVisible(false)
         this.physicsRoot.enabled = false
+        if (this.sfx) this.sfx.stopLorryEngine()
       }
       return
     }
@@ -609,10 +620,12 @@ export class BridgeLevel extends BaseScriptComponent {
           this.lost()
           break
         }
+        if (this.sfx) this.sfx.tickCountdown(this.timer)
         this.timer -= dt
         if (this.timer <= 0) {
           this.state = "driving"
           this.groundedAt = this.time
+          if (this.sfx) this.sfx.startLorryEngine()
           print("[BridgeLevel] Go!")
         }
         break
@@ -688,6 +701,7 @@ export class BridgeLevel extends BaseScriptComponent {
       this.state = "won"
       this.timer = 8 // at most: the next try starts once it has driven off the screen
       this.fireConfetti(this.exitX + 4, this.cliffTop)
+      if (this.sfx) this.sfx.playSuccess()
       print("[BridgeLevel] The lorry made it across!")
     } else if (this.inSea(p)) {
       this.fall(p)
@@ -705,6 +719,10 @@ export class BridgeLevel extends BaseScriptComponent {
     this.state = "fell"
     this.timer = Math.max(2.2, this.failTime)
     this.splash(p)
+    if (this.sfx) {
+      this.sfx.stopLorryEngine()
+      this.sfx.playSplash()
+    }
     this.dropFailSign()
     this.raiseRetrySign()
     print("[BridgeLevel] Splash! The lorry fell into the sea.")
@@ -722,6 +740,10 @@ export class BridgeLevel extends BaseScriptComponent {
     this.timer = Math.max(2.2, this.failTime)
     this.dropFailSign()
     this.raiseRetrySign()
+    if (this.sfx) {
+      this.sfx.stopLorryEngine()
+      this.sfx.playFail()
+    }
     print("[BridgeLevel] The lorry left the screen.")
   }
 
@@ -1167,6 +1189,10 @@ export class BridgeLevel extends BaseScriptComponent {
     this.timer = Math.max(2.2, this.failTime)
     this.dropFailSign()
     this.raiseRetrySign()
+    if (this.sfx) {
+      this.sfx.stopLorryEngine()
+      this.sfx.playFail()
+    }
     print("[BridgeLevel] Boom! The lorry blew up (" + why + ").")
   }
 

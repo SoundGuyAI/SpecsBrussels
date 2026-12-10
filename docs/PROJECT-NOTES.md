@@ -19,7 +19,7 @@ levels. Theme fit: "Ceci n'est pas une Lens: bend reality". The shadow is not ju
 | 2D physics | 3D physics locked to the board plane, using the board's local axes. |
 | Board | Fixed size, 40 × 26 cm (default). Placed at first run, pinch-dragged onto any surface with world snapping. |
 | Level 1 | **"Bridge"**: a lorry on the left cliff and an exit on the right cliff. Two hand shadows make the bridge. A 2D wave-shape sea moves below. 3 s countdown, then the lorry drives. Fall → Fail panel (Retry, Restart). Grabbing the lorry across also counts as success. |
-| Book | 3D pop-up book under the wall. Spreads: Cover → Bridge → Umbrella → Catch → Puppet → Goal → The End. Page turns drive LevelDirector; level title cards cast name shadows on the wall. |
+| Book | 3D pop-up book under the wall. Spreads: Cover → Bridge → Balloon → Umbrella → Catch → Puppet → Goal → The End. Page turns drive LevelDirector; level title cards cast name shadows on the wall. |
 | Preview stand-in | "Ghost Hands": scripted joint sets that feed the same shadow pipeline in Preview. |
 
 ## Milestones

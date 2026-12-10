@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/93db4ed9-40dd-45eb-8d9c-8f9fe46a11ad>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 62cc6dea-f638-4ca6-bcbb-6661c97e5672
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 62cc6dea-f638-4ca6-bcbb-6661c97e5672
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 26a34fd6-f366-4c1e-8e88-85ac4c532d40
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/26a34fd6-f366-4c1e-8e88-85ac4c532d40>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: aa819c87-1c45-4a8e-9e89-37b503857cce
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    bookLevels: false
+    sfx: false
+    umbrellaPurrDelay: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - bookLevels: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      sfx: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      umbrellaPurrDelay: !<float> 8.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 bookLevels
+    - // @input AssignableType_2 sfx
+    - '// @input float umbrellaPurrDelay = 8 {"hint":"Seconds after Umbrella starts before soft cat purr (0 = off until scripted)."}'

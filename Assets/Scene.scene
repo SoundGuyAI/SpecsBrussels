@@ -9,6 +9,7 @@
     - !<own> b3b66b8a-7766-4a72-89d5-5ef74254630d
     - !<own> 04dde444-3b16-4ef8-bdc7-6b6fe4cdf737
     - !<own> c00feb86-8e45-4b20-81c2-8cdf224b66f5
+    - !<own> 87958e7e-11af-4980-a71f-412e90c360c3
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -946,6 +947,7 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
       popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       page: !<float> 1.000000
       gapWidth: !<float> 44.000000
@@ -1006,8 +1008,6 @@
     titleTexture: true
     portalTexture: true
     profileTexture: true
-    pageTurnSfx: true
-    popUpSfx: true
     zoomSfx: true
     music: true
     wallMaterial: true
@@ -1027,8 +1027,8 @@
       titleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       portalTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       profileTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
-      popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      pageTurnSfx: !<reference.AudioTrackAsset> d038969d-ce9b-4da4-b7a5-a6384caf865b
+      popUpSfx: !<reference.AudioTrackAsset> 6a62509f-c6b8-4b4f-a2ca-de24a96a95fa
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       music: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       wallMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
@@ -1446,6 +1446,22 @@
     - !<own> 3b4f5057-b516-4d3b-9c8d-14c81af2f505
   Components:
     []
+- !<SceneObject/7dbbc9bb-b29e-4542-9b51-fce81d5601b2>
+  PrefabRemaps:
+    []
+  Name: ShadowPlayAudio
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
+    - !<own> f0444e80-7a9c-4541-a513-6f6ca965eb75
 - !<SceneObject/7e2075c6-0882-4275-8365-16a03da73298>
   PrefabRemaps:
     []
@@ -1521,6 +1537,39 @@
     []
   Components:
     - !<own> 62967490-d66e-4479-8829-e5c9da5b5b57
+- !<ScriptComponent/82f688c4-0a34-4ca8-b2ca-ee81c56d88bc>
+  PrefabRemaps:
+    []
+  Name: ShadowPlaySfxBank
+  Enabled: true
+  ScriptAsset: !<reference> 4296c727-84e5-41c2-bdab-19c9a8397895
+  ScriptInputsDefault:
+    ambientVolume: true
+    lorryVolume: true
+    sfxVolume: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      lorryIdle: !<reference.AudioTrackAsset> 6c819a08-dd36-4beb-82e2-5ead7f19214c
+      seaWash: !<reference.AudioTrackAsset> 432dd226-ebae-451b-9b9a-b1139faf92db
+      grassBreeze: !<reference.AudioTrackAsset> 02286ae7-34db-4b95-ad30-791e2bf1e795
+      lampHum: !<reference.AudioTrackAsset> 806dff58-0a1e-4fde-a408-918fca64ff0c
+      splash: !<reference.AudioTrackAsset> 45f8982c-0d7a-46c0-86f7-77bb7acd29e5
+      success: !<reference.AudioTrackAsset> 7d447c78-c1b9-4a70-b5b4-ad593a63cc0a
+      countdownTick: !<reference.AudioTrackAsset> 09f0938b-6f66-4ef5-8d47-2507c06c2ccc
+      rain: !<reference.AudioTrackAsset> 4f9f5cee-27d1-4a0f-bf54-28f3db86b0a7
+      catPurr: !<reference.AudioTrackAsset> 604e4960-525b-4aec-a5a7-1e3ec6cba80e
+      pageTurn: !<reference.AudioTrackAsset> d038969d-ce9b-4da4-b7a5-a6384caf865b
+      popUp: !<reference.AudioTrackAsset> 6a62509f-c6b8-4b4f-a2ca-de24a96a95fa
+      balloonPop: !<reference.AudioTrackAsset> 163f8a6c-d52b-4708-8e4d-395f0b9908a4
+      failThud: !<reference.AudioTrackAsset> 5fd3e42b-68ab-4023-877b-2efc5e09d26c
+      ambientVolume: 0.350000
+      lorryVolume: 0.550000
+      sfxVolume: 0.850000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8363e9a6-cd83-4889-abd4-6521e394f244>
   PrefabRemaps:
     []
@@ -1598,6 +1647,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/87958e7e-11af-4980-a71f-412e90c360c3>
+  PrefabRemaps:
+    []
+  Name: LEAF Plugin Bridge
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8c16c2ca-1463-410f-897b-e007fffd2ff3
 - !<SceneObject/879ce45b-bd5e-40ff-a3fe-d821523427e4>
   PrefabRemaps:
     []
@@ -1631,6 +1695,7 @@
     - !<own> 053f4550-f185-4ba3-9905-dff6b67942a9
     - !<own> a76d576b-e559-4afa-b8ec-b297742c5998
     - !<own> 98dd49df-e1aa-4c8f-a5e2-70fba9ba5c3e
+    - !<own> 7dbbc9bb-b29e-4542-9b51-fce81d5601b2
   Components:
     []
 - !<SceneObject/8b877074-7eee-4be1-b669-714f8d5a1da3>
@@ -1648,6 +1713,22 @@
     []
   Components:
     - !<own> e96fa241-3fac-465c-ad2e-b71442b16bde
+- !<ScriptComponent/8c16c2ca-1463-410f-897b-e007fffd2ff3>
+  PrefabRemaps:
+    []
+  Name: MessagingBridge
+  Enabled: true
+  ScriptAsset: !<reference> 5ddf0900-5d3d-4c15-b718-ca1acb67055c
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/8c3be019-7b67-4fb9-8158-1262f117b8e1>
   PrefabRemaps:
     []
@@ -1895,6 +1976,43 @@
     - !<own> d5f63266-b1ce-419f-847b-3c9f347b3ee2
   Components:
     []
+- !<ScriptComponent/a72c325a-f8c6-4f1e-b72f-90b4e91823e4>
+  PrefabRemaps:
+    []
+  Name: BalloonLevel
+  Enabled: true
+  ScriptAsset: !<reference> c5a68807-b424-4962-86e9-b075c733f9e4
+  ScriptInputsDefault:
+    page: true
+    giftWidth: true
+    giftHeight: true
+    giftMass: true
+    liftPerBalloon: true
+    balloonRadius: true
+    grassHeight: true
+    digitHeight: true
+    debugColliders: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
+      popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
+      shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
+      page: !<float> 2.000000
+      giftWidth: !<float> 8.000000
+      giftHeight: !<float> 6.000000
+      giftMass: 2.500000
+      liftPerBalloon: !<float> 900.000000
+      balloonRadius: 3.400000
+      grassHeight: 0.180000
+      digitHeight: !<float> 8.000000
+      debugColliders: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/a7526b33-fca3-4f28-8e32-b0e9aa13c4b4>
   PrefabRemaps:
     []
@@ -1922,7 +2040,7 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    []
+    - !<own> f98a7ccd-da90-4f52-8cf7-2bf29e25e871
   Components:
     - !<own> 07c89193-3524-46f9-a45b-b6f81b65f74d
     - !<own> 5b957063-366a-401c-96fd-cbafe415bee2
@@ -2681,6 +2799,24 @@
     []
   Components:
     []
+- !<ScriptComponent/f0444e80-7a9c-4541-a513-6f6ca965eb75>
+  PrefabRemaps:
+    []
+  Name: LevelAmbientDirector
+  Enabled: true
+  ScriptAsset: !<reference> 62cc6dea-f638-4ca6-bcbb-6661c97e5672
+  ScriptInputsDefault:
+    umbrellaPurrDelay: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      bookLevels: !<MappingBased.AssignableType_1> c955575a-122d-4af8-a0e0-ddf1b6417319
+      sfx: !<MappingBased.AssignableType_2> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
+      umbrellaPurrDelay: !<float> 8.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f36287fd-ed56-442d-ba20-78f9ef6f3502>
   PrefabRemaps:
     []
@@ -2776,6 +2912,21 @@
     - !<own> a7526b33-fca3-4f28-8e32-b0e9aa13c4b4
   Components:
     []
+- !<SceneObject/f98a7ccd-da90-4f52-8cf7-2bf29e25e871>
+  PrefabRemaps:
+    []
+  Name: BalloonLevelHost
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a72c325a-f8c6-4f1e-b72f-90b4e91823e4
 - !<SceneObject/fcc185fc-4e88-4e9e-9c71-40bd83b1b0ed>
   PrefabRemaps:
     []

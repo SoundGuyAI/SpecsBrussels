@@ -64,6 +64,8 @@ export class HandPoseSource extends BaseScriptComponent {
   private ghostTime = 0
   /** Editor: Ghost Hands shown right now (H toggles). Hidden by default so they don't get in the way. */
   private ghostShown = false
+  /** Editor: the Ghost Hands are pinching (P toggles), to try out pinch interactions in the Preview. */
+  private ghostPinch = false
 
   onAwake(): void {
     this.hands = [IK.HandInputData.getHand("left"), IK.HandInputData.getHand("right")]
@@ -71,6 +73,11 @@ export class HandPoseSource extends BaseScriptComponent {
     this.ghostShown = this.ghostHandsStartVisible
     if (this.isEditor && this.ghostHandsInEditor) {
       this.createEvent("KeyPressEvent").bind((e: KeyPressEvent) => {
+        if (e.key === Keys.P) {
+          this.ghostPinch = !this.ghostPinch
+          print("[HandPoseSource] Ghost Hands " + (this.ghostPinch ? "pinching" : "open") + " (press P to toggle)")
+          return
+        }
         if (e.key !== Keys.H) return
         this.ghostShown = !this.ghostShown
         print("[HandPoseSource] Ghost Hands " + (this.ghostShown ? "shown" : "hidden") + " (press H to toggle)")
@@ -118,6 +125,13 @@ export class HandPoseSource extends BaseScriptComponent {
     if (this.hands[handIndex].isTracked()) return false
     if (this.forceGhostHands) return true
     return this.isEditor && this.ghostHandsInEditor && this.ghostShown
+  }
+
+  /** Whether a hand is pinching (thumb and index together). Ghost Hands: toggled with P in the editor. */
+  isPinching(handIndex: number): boolean {
+    if (this.isGhost(handIndex)) return this.ghostPinch
+    const hand = this.hands[handIndex]
+    return hand.isTracked() && hand.isPinching()
   }
 
   /**

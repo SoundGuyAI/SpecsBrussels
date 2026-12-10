@@ -85,6 +85,14 @@ export class PopUpBookPopUpCard extends BaseScriptComponent {
     this.setRise(0)
   }
 
+  /**
+   * Shows or hides the card (with its label and tap collider). Cards on spreads buried in the closed
+   * stack can't be seen, so they're switched off to save draw calls.
+   */
+  setShown(on: boolean): void {
+    if (this.visualObj && this.visualObj.enabled !== on) this.visualObj.enabled = on
+  }
+
   getTapObject(): SceneObject {
     return this.visualObj
   }

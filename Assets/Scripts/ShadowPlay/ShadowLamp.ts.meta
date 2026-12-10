@@ -53,6 +53,9 @@
       {}
   InputLines:
     - // @input AssignableType_1 board
+    - "// @input bool followHead {\"hint\":\"Off (default): the lamp is fixed in front of the board and never moves. On: it follows the player's head.\"}"
+    - "// @input float lampDistance = 120 {\"hint\":\"Fixed lamp: distance straight out in front of the board's centre, cm.\"}"
+    - "// @input float lampHeight = -20 {\"hint\":\"Fixed lamp: height relative to the board's centre, cm (negative = below).\"}"
     - '// @input float backOffset = 15 {"hint":"How far behind the head (away from the board) the lamp sits, cm."}'
     - '// @input float downOffset = 10 {"hint":"How far below the head the lamp sits, cm. Lower = shadows fall further up the board."}'
     - '// @input float followSpeed = 6 {"hint":"Follow speed (1/s). Higher = snappier, lower = calmer shadows."}'

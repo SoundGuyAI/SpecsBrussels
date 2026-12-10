@@ -56,6 +56,9 @@ export class PopUpBookPoseController extends BaseScriptComponent {
       const closing = s < LEAF_COUNT ? this.turn[s] : 0
       const r = smooth((opened - 0.5) / 0.5) * (1 - smooth(closing / 0.4))
       bc.card.setRise(r)
+      // Only draw the card while its spread can be seen: from when the leaf covering it starts to turn
+      // until the next leaf has turned fully over it (no visible change, fewer draw calls).
+      bc.card.setShown(opened > 0.001 && closing < 0.999)
     }
   }
 }

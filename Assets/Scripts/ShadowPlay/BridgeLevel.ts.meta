@@ -31,22 +31,32 @@
   ScriptInputsHidden:
     board: false
     cliffHeight: false
+    cloudShade: false
+    cloudSpeed: false
+    confettiSize: false
     debugColliders: false
     digitHeight: false
     edgeSoftness: false
     enginePower: false
+    failLetterSize: false
+    failTime: false
     farWaterDepth: false
+    flagPosition: false
+    flickStrength: false
     frontWeight: false
     gapWidth: false
+    grabReach: false
     lorryLength: false
     lorryMass: false
     lorrySpeed: false
     nearWaterDepth: false
     page: false
+    pinchGrab: false
     popUpBook: false
     seaHeight: false
     shadowMaterial: false
     shadows: false
+    splashSize: false
     tissueFade: false
     tyreGrip: false
   ScriptTypesHidden:
@@ -73,11 +83,21 @@
       frontWeight: 0.450000
       seaHeight: 0.200000
       digitHeight: !<float> 8.000000
+      splashSize: !<float> 1.000000
+      confettiSize: !<float> 1.000000
+      failLetterSize: 0.160000
+      failTime: !<float> 5.000000
+      cloudShade: 0.600000
+      cloudSpeed: 1.500000
       nearWaterDepth: !<float> 12.000000
       farWaterDepth: !<float> 30.000000
       tissueFade: 0.300000
       edgeSoftness: 0.600000
       debugColliders: false
+      flagPosition: 0.400000
+      pinchGrab: true
+      flickStrength: 1.200000
+      grabReach: !<float> 6.000000
   ScriptTypes:
     -
       {}
@@ -97,8 +117,18 @@
     - "// @input float frontWeight = 0.45 {\"hint\":\"How far forward the lorry's centre of mass sits (engine and cab), as a fraction of half its length. 0 = balanced; higher = dives nose-first off the edge.\"}"
     - '// @input float seaHeight = 0.2 {"hint":"Sea level above the bottom of the screen, as a fraction of the screen height (kept inside the light)."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - '// @input float splashSize = 1 {"hint":"Size of the splash when the lorry falls in the sea (1 = normal, 0 = none)."}'
+    - '// @input float confettiSize = 1 {"hint":"Size of the confetti burst from the flag when the lorry makes it across (1 = normal, 0 = none)."}'
+    - '// @input float failLetterSize = 0.16 {"hint":"Height of the hanging FAIL letters, as a fraction of the screen height."}'
+    - '// @input float failTime = 5 {"hint":"How long the FAIL sign hangs before the level restarts, seconds."}'
+    - '// @input float cloudShade = 0.6 {"hint":"Clouds on the far sheet: how dark they are before the tissue fades them (1 = none, lower = darker)."}'
+    - '// @input float cloudSpeed = 1.5 {"hint":"Clouds: drift speed across the sky, cm per second."}'
     - '// @input float nearWaterDepth = 12 {"hint":"Near water sheet: distance behind the play paper, cm."}'
     - '// @input float farWaterDepth = 30 {"hint":"Far water sheet: distance behind the play paper, cm."}'
     - '// @input float tissueFade = 0.3 {"hint":"How much each extra sheet of tissue lightens the shadows behind it (0 = none, 1 = gone)."}'
     - '// @input float edgeSoftness = 0.6 {"hint":"Soft drop-off at the edge of the shadows on the play paper, cm. Each sheet further back is softer."}'
     - '// @input bool debugColliders {"hint":"Show the physics colliders (debug)."}'
+    - "// @input float flagPosition = 0.4 {\"hint\":\"Where the flag (the finish) stands on the right cliff: 0 = at the gap, 1 = at the screen's right edge.\"}"
+    - "// @input bool pinchGrab = true {\"hint\":\"Pinch near the lorry's shadow to pick it up; open your fingers to drop (or throw) it.\"}"
+    - "// @input float flickStrength = 1.2 {\"hint\":\"Hand hits: how much of the hand's speed a flick gives the lorry (1 = moves with the hand, more = livelier).\"}"
+    - "// @input float grabReach = 6 {\"hint\":\"Pinch grab: how far beyond the lorry's body a pinch still catches it, cm.\"}"

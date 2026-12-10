@@ -29,7 +29,7 @@ import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
  * Scripts/Render/MeshFactory.ts. Hand joints: HandPoseSource (InteractionKit TrackedHand).
  */
 
-const RING = 10 // segments per joint disc
+const RING = 24 // segments per joint disc (high enough that magnified discs stay round)
 const BONE_VERTS = 8 // 4 across x 2 ends
 const POOL_COLS = 16
 const POOL_ROWS = 11
@@ -39,6 +39,10 @@ const FINGER_RADII = [1.6, 1.05, 0.95, 0.85, 0.75]
 const THUMB_RADII = [1.7, 1.35, 1.15, 1.0, 0.9]
 const WRIST_RADIUS = 2.4
 const PALM_EDGE_RADIUS = 1.2
+/** Wrist -> middle-finger knuckle length of an average adult hand, cm (matches the Ghost Hands). */
+const REFERENCE_PALM_LENGTH = 9.4
+const WRIST = 0
+const MIDDLE_KNUCKLE = 12
 
 @component
 export class ShadowRenderer extends BaseScriptComponent {
@@ -87,6 +91,10 @@ export class ShadowRenderer extends BaseScriptComponent {
   @hint("On the book's wall: width of the hand shadow's anti-aliased edge, cm. Small = crisp like the pop-up shadows.")
   wallEdgeSoftness: number = 0.5
 
+  @input
+  @hint("On the book's wall: hand shadow size relative to the pop-up shadows' magnification (shrinks around the palm).")
+  handScale: number = 0.6
+
   /** Surface albedo tint, set by SurfaceTint from the camera image (1,1,1 = neutral). */
   surfaceTint: vec3 = new vec3(1, 1, 1)
   /** Brightness compensation for the room's ambient light (set by SurfaceTint). */
@@ -108,6 +116,9 @@ export class ShadowRenderer extends BaseScriptComponent {
   private prs = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)] // outer radius (umbra + half penumbra)
   private pus = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)] // umbra radius
   private pas = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)] // peak coverage 0..1
+
+  /** Per hand: board-cm per real cm for joint thickness on the book's wall (-1 = lamp mode, derive per joint). */
+  private thickScale = [-1, -1]
 
   private bones: number[][] = []
   private perHandVerts = 0
@@ -257,8 +268,8 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.shadowBuilder.updateMesh()
     visual.mesh = this.shadowBuilder.getMesh()
     if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
-    // Pinned: after the wall (4) and the lamp patch (5), before the book itself (10).
-    visual.setRenderOrder(this.board.isPinned ? 6 : 2)
+    // Pinned: wall 4 < lamp patch 5 < pop-up shadows 6 < hand shadows 7 < pop-up cards 10 (unique orders, no flicker).
+    visual.setRenderOrder(this.board.isPinned ? 7 : 2)
   }
 
   private jointRadius(j: number): number {
@@ -277,6 +288,7 @@ export class ShadowRenderer extends BaseScriptComponent {
     const pa = this.pas[hand]
     if (!this.hands.getJoints(hand, this.joints[hand])) return false
     if (this.board.isPinned) return this.projectHandLikeBook(hand)
+    this.thickScale[hand] = -1
     const L = this.lampLocal
     if (L.z <= 1) return false
     const bulb = this.lamp.bulbSize
@@ -317,14 +329,39 @@ export class ShadowRenderer extends BaseScriptComponent {
     const pr = this.prs[hand]
     const pu = this.pus[hand]
     const pa = this.pas[hand]
+    const joints = this.joints[hand]
     const k = SHADOW.factor * SHADOW.magnify
     const c = this.board.center()
     const soft = Math.max(0.05, this.wallEdgeSoftness)
+    const scale = Math.max(0.1, this.handScale)
     for (let j = 0; j < JOINT_COUNT; j++) {
-      const W = this.joints[hand][j]
+      const W = joints[j]
       px[j] = (W.x - LAYOUT.bookPosition.x) * k - c.x
       py[j] = LAYOUT.shadowBottomY + (W.y - LAYOUT.bookPosition.y) * k - c.y
-      const r = this.jointRadius(j) * k
+    }
+    // Shrink the silhouette around the palm centre: where the hand is still maps like the pop-ups,
+    // only the hand's own size changes.
+    let ax = 0
+    let ay = 0
+    for (const j of PALM_LOOP) {
+      ax += px[j]
+      ay += py[j]
+    }
+    ax /= PALM_LOOP.length
+    ay /= PALM_LOOP.length
+    for (let j = 0; j < JOINT_COUNT; j++) {
+      px[j] = ax + (px[j] - ax) * scale
+      py[j] = ay + (py[j] - ay) * scale
+    }
+    // Finger thickness follows the player's tracked hand size (palm length vs an average hand).
+    const palm = joints[WRIST].distance(joints[MIDDLE_KNUCKLE])
+    const fit = Math.max(0.75, Math.min(1.3, palm / REFERENCE_PALM_LENGTH))
+    const thick = k * scale * fit
+    this.thickScale[hand] = thick
+    for (let j = 0; j < JOINT_COUNT; j++) {
+      let r = this.jointRadius(j) * thick
+      // Palm-outline joints get discs as wide as the palm-edge strips, so the strips end in a round cap (no notches).
+      if (PALM_LOOP.indexOf(j) >= 0) r = Math.max(r, PALM_EDGE_RADIUS * thick)
       pu[j] = Math.max(0, r - soft * 0.5)
       pr[j] = r + soft * 0.5
       pa[j] = 1
@@ -426,8 +463,9 @@ export class ShadowRenderer extends BaseScriptComponent {
         let inner = pu[j]
         if (isPalmEdge) {
           // Palm edges use a palm-ish thickness scaled like the joint's own magnification.
-          const scale = pr[j] / Math.max(0.001, this.jointRadius(j))
-          outer = Math.max(outer, PALM_EDGE_RADIUS * scale)
+          const scale = this.thickScale[hand] > 0 ? this.thickScale[hand] : pr[j] / Math.max(0.001, this.jointRadius(j))
+          // On the book's wall, match the palm-joint disc exactly (disc radius + half the edge) so caps line up.
+          outer = Math.max(outer, PALM_EDGE_RADIUS * scale + (this.thickScale[hand] > 0 ? (pr[j] - pu[j]) * 0.5 : 0))
           inner = Math.max(0, outer - (pr[j] - pu[j]))
         }
         const a = pa[j]

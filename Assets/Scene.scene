@@ -930,7 +930,6 @@
     wallMaterial: true
     wallTexture: true
     wallTint: true
-    fitWallToView: true
     wallBorder: true
     musicVolume: true
     stackTiltDeg: true
@@ -951,11 +950,11 @@
       wallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       wallTint: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.590000, w: 1.000000}
       wallIntensity: 0.700000
-      wallWidth: !<float> 110.000000
-      wallHeight: !<float> 58.000000
-      wallCenterY: !<float> 2.000000
+      wallWidth: !<float> 300.000000
+      wallHeight: !<float> 140.000000
+      wallCenterY: !<float> 0.000000
       wallSoftEdge: !<float> 8.000000
-      fitWallToView: true
+      fitWallToView: false
       wallBorder: !<float> 6.000000
       musicVolume: 0.300000
       stackTiltDeg: 2.800000
@@ -1047,6 +1046,7 @@
   ScriptInputsDefault:
     ghostHandsInEditor: true
     forceGhostHands: true
+    ghostHandsStartVisible: true
     ghostRestHeight: true
   ScriptTypesDefault:
     {}
@@ -1055,6 +1055,7 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       ghostHandsInEditor: true
       forceGhostHands: false
+      ghostHandsStartVisible: false
       ghostRestHeight: !<float> 14.000000
   ScriptTypes:
     "":
@@ -2149,10 +2150,8 @@
     intensity: true
     shadowStrength: true
     edgeFade: true
-    patchRadius: true
-    patchSoftness: true
-    patchCenter: true
     wallEdgeSoftness: true
+    handScale: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -2166,10 +2165,11 @@
       intensity: 0.750000
       shadowStrength: 0.920000
       edgeFade: 2.500000
-      patchRadius: !<float> 34.000000
-      patchSoftness: !<float> 16.000000
-      patchCenter: !<Vec2> {x: 0.000000, y: 2.000000}
+      patchRadius: !<float> 47.000000
+      patchSoftness: !<float> 22.000000
+      patchCenter: !<Vec2> {x: 0.000000, y: 3.000000}
       wallEdgeSoftness: 0.500000
+      handScale: 0.600000
   ScriptTypes:
     "":
       {}

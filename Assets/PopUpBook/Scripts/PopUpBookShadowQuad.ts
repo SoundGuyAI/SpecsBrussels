@@ -78,7 +78,9 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
     mat.mainPass.baseTex = makeSilhouette(card.def.id)
     vis.mainMaterial = mat
-    vis.setRenderOrder(5)
+    // Own layer: wall 4 < Shadow Play lamp patch 5 < pop-up shadows 6 < hand shadows 7 < cards 10.
+    // Sharing an order with the lamp patch let the two swap draw order frame to frame (shadows flickering away).
+    vis.setRenderOrder(6)
     vis.enabled = false
     this.vis = vis
   }

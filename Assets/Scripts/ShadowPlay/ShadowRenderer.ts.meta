@@ -31,6 +31,7 @@
   ScriptInputsHidden:
     board: false
     edgeFade: false
+    handScale: false
     hands: false
     intensity: false
     lamp: false
@@ -64,6 +65,7 @@
       patchSoftness: !<float> 16.000000
       patchCenter: !<Vec2> {x: 0.000000, y: 2.000000}
       wallEdgeSoftness: 0.500000
+      handScale: 0.600000
   ScriptTypes:
     -
       {}
@@ -81,3 +83,4 @@
     - "// @input float patchSoftness = 16 {\"hint\":\"On the book's wall: width of the patch's soft edge, cm.\"}"
     - "// @input vec2 patchCenter = {0,2} {\"hint\":\"On the book's wall: patch centre in board cm (x right, y up from the wall centre).\"}"
     - "// @input float wallEdgeSoftness = 0.5 {\"hint\":\"On the book's wall: width of the hand shadow's anti-aliased edge, cm. Small = crisp like the pop-up shadows.\"}"
+    - "// @input float handScale = 0.6 {\"hint\":\"On the book's wall: hand shadow size relative to the pop-up shadows' magnification (shrinks around the palm).\"}"

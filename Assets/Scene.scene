@@ -1229,7 +1229,7 @@
   PrefabRemaps:
     []
   Name: CatLevelHost
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}
@@ -1680,7 +1680,7 @@
   PrefabRemaps:
     []
   Name: BirdLevelHost
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}
@@ -2384,7 +2384,7 @@
   PrefabRemaps:
     []
   Name: PageLightTone
-  Enabled: true
+  Enabled: false
   ScriptAsset: !<reference> 140f34a6-4b8c-4f05-bda3-228ca6ef6771
   ScriptInputsDefault:
     strength: true
@@ -3280,7 +3280,7 @@
   PrefabRemaps:
     []
   Name: BalloonLevelHost
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}

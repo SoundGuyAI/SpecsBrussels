@@ -424,9 +424,22 @@ export function clamp01(x: number): number {
   return x < 0 ? 0 : x > 1 ? 1 : x
 }
 
+/**
+ * How far book surfaces (pages, cover, pop-up cards) are lifted toward white, 0..1. Specs has an additive,
+ * see-through display: dark and mid tones let the room show through, so a brighter book reads as solid.
+ * Text ink is not lifted (it stays readable).
+ */
+export const SPECS_SOLID_LIFT = 0.4
+
+/** Lifts a colour toward white by SPECS_SOLID_LIFT (alpha unchanged). */
+export function solidColor(c: vec4): vec4 {
+  const k = 1 - SPECS_SOLID_LIFT
+  return new vec4(1 - (1 - c.x) * k, 1 - (1 - c.y) * k, 1 - (1 - c.z) * k, c.w)
+}
+
 /** Colour of a page face at (x = distance from spine, z = page depth coordinate). */
 export function faceColorAt(style: FaceStyle, side: Side, x: number, z: number, depth: number): vec4 {
   const t =
     style.axis === "z" ? clamp01((z + depth / 2) / depth) : clamp01(side === "right" ? 0.5 + x / 40 : 0.5 - x / 40)
-  return lerpColor(hexColor(style.a), hexColor(style.b), t)
+  return solidColor(lerpColor(hexColor(style.a), hexColor(style.b), t))
 }

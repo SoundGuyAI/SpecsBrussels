@@ -4,7 +4,7 @@
  * @inputs: none (configured through init() by PopUpBookBuilder).
  */
 import {DEG, CARD_W_CM, CARD_H_CM} from "./PopUpBookSceneContracts"
-import {CardDef, Side, hexColor} from "./PopUpBookSpreadData"
+import {CardDef, Side, hexColor, solidColor} from "./PopUpBookSpreadData"
 import {cardQuad, toRenderMesh} from "./PopUpBookMeshBuilder"
 
 export interface CardShadowState {
@@ -67,7 +67,7 @@ export class PopUpBookPopUpCard extends BaseScriptComponent {
       mat.mainPass.baseTex = texture
       mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
     } else {
-      mat.mainPass.baseColor = hexColor(def.color)
+      mat.mainPass.baseColor = solidColor(hexColor(def.color))
     }
     vis.mainMaterial = mat
     vis.setRenderOrder(def.renderOrder === undefined ? 10 : def.renderOrder)

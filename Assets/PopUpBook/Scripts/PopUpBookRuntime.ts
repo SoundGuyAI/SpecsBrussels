@@ -1,0 +1,38 @@
+/**
+ * PopUpBookRuntime: shared runtime state for the book (plain module, not a @component).
+ * PopUpBookMain writes; ShadowBoard / LevelDirector read. Avoids cross-script method calls on
+ * PopUpBookMain that Lensify currently fails to type under duplicate-asset import noise.
+ */
+export interface WallRect {
+  width: number
+  height: number
+  centerY: number
+}
+
+export const bookRuntime = {
+  wallRect: {width: 130, height: 64, centerY: 9} as WallRect,
+  spreadIndex: 0,
+  spreadListeners: [] as ((spread: number) => void)[]
+}
+
+export function setWallRect(rect: WallRect): void {
+  bookRuntime.wallRect = rect
+}
+
+export function getWallRect(): WallRect {
+  return bookRuntime.wallRect
+}
+
+export function setSpreadIndex(spread: number): void {
+  bookRuntime.spreadIndex = spread
+  const listeners = bookRuntime.spreadListeners
+  for (let i = 0; i < listeners.length; i++) listeners[i](spread)
+}
+
+export function getSpreadIndex(): number {
+  return bookRuntime.spreadIndex
+}
+
+export function addSpreadListener(cb: (spread: number) => void): void {
+  bookRuntime.spreadListeners.push(cb)
+}

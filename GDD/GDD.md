@@ -143,10 +143,9 @@ moves the lamp, so the shadow shifts. A wobbly, last-second save is the moment w
 - Sits along the bottom edge of the window, inside the frame.
 - It flips a page at the start of each level and shows the level name. Then it rests small while
   you play.
-- The team is building a **3D pop-up book** (`Assets/PopUpBook/`, Sasha): pinch-drag page turning,
-  pop-up cards on each spread, cast shadows on a wall, and page-turn sounds. Its spreads still hold
-  placeholder content (Cover, Intro, About, Projects, Skills, Contact, BackCover). They will be
-  reworked into level pages: Cover, then one spread per level, then The End.
+- **3D pop-up book** (`Assets/PopUpBook/`): pinch-drag page turning, pop-up cards, wall shadows.
+  Spreads are game pages: Cover → Bridge → Umbrella → Catch → Puppet → Goal → The End.
+  `BookLevels` / `LevelDirector` listen for page turns; level title cards cast name shadows on the wall.
 - Open question: whether the pop-up book replaces the board as the stage (the levels play out on
   the book's spreads and wall), or stays as a level-select frame below the board. Decide on Thu
   evening.

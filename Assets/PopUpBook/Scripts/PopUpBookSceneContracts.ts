@@ -4,7 +4,8 @@
  *
  * Bootstrap contract: ONE scene object named "PopUpBook" at world identity with PopUpBookMain attached
  * and its @inputs wired. Everything else (Table, BookRoot, pages, cards, ShadowWall, ShadowBand,
- * ShadowQuads, AboutZoomCard, controllers) is created at runtime under that root.
+ * ShadowQuads, ZoomCard, controllers) is created at runtime under that root.
+ * Spreads: Cover + five levels + The End (see PopUpBookSpreadData).
  */
 export const NAMES = {
   root: "PopUpBook",
@@ -14,7 +15,7 @@ export const NAMES = {
   pages: "Pages",
   wall: "ShadowWall",
   band: "ShadowBand",
-  zoom: "AboutZoomCard",
+  zoom: "ZoomCard",
   touch: "TurnTouch",
   controllers: "Controllers"
 }

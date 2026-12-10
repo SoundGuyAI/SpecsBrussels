@@ -1,7 +1,7 @@
 /**
  * PopUpBookBuilder: builds the whole book scene under the PopUpBook root at runtime.
  * Owns: Table, BookRoot/BookPose/Pages, leaves, pop-up cards, ShadowWall/ShadowBand/ShadowQuads,
- * AboutZoomCard, TurnTouch and Controllers hosts. Must not: wire controllers (Main does).
+ * optional ZoomCard, TurnTouch and Controllers hosts. Must not: wire controllers (Main does).
  * Called from PopUpBookMain.onAwake; every component it creates awakes inline, so init() calls are safe.
  */
 import {
@@ -141,7 +141,7 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
     }
   }
 
-  // About zoom card (3D scene object, hidden until the About text card is tapped).
+  // Optional zoom card (kept for CardZoomController; unused unless a spread sets zoomTarget).
   const zs = LAYOUT.zoomSize
   const zoomMat = o.material.clone()
   zoomMat.mainPass.baseColor = new vec4(1, 1, 1, 1)
@@ -153,7 +153,7 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
   zoomCard.getTransform().setWorldPosition(LAYOUT.zoomPosition)
   const zt = child(zoomCard, "Text", new vec3(0, 0, 0.1))
   const ztext = zt.createComponent("Component.Text") as Text
-  ztext.text = "ABOUT ME\n\nDesign engineer building\nspatial experiences.\n(placeholder text)"
+  ztext.text = "SHADOW PLAY"
   ztext.size = 56
   ztext.textFill.color = hexColor("#3b2a1f")
   ztext.horizontalAlignment = HorizontalAlignment.Center

@@ -1,4 +1,5 @@
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
+import {getWallRect} from "../../PopUpBook/Scripts/PopUpBookRuntime"
 import {LAYOUT} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 
 /**
@@ -56,8 +57,8 @@ export class ShadowBoard extends BaseScriptComponent {
   }
 
   private pinToWall(): void {
-    // Same rectangle PopUpBookMain builds the wall from (fits the display frame when Fit Wall To View is on).
-    const rect = this.popUpBook.getWallRect()
+    // Same rectangle PopUpBookMain publishes via PopUpBookRuntime (Fit Wall To View included).
+    const rect = getWallRect()
     this.width = rect.width
     this.height = rect.height
     const centerY = rect.centerY

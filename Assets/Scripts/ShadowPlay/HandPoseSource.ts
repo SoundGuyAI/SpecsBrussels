@@ -2,10 +2,7 @@ import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {InteractorInputType} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
-<<<<<<< HEAD
 import {LAYOUT} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
-=======
->>>>>>> origin/main
 import {ShadowBoard} from "./ShadowBoard"
 
 /**
@@ -52,13 +49,8 @@ export class HandPoseSource extends BaseScriptComponent {
   forceGhostHands: boolean = false
 
   @input
-<<<<<<< HEAD
   @hint("Board pinned to the book's wall: where Ghost Hands rest above the book when the mouse isn't pointing, cm.")
   ghostRestHeight: number = 14
-=======
-  @hint("Board pinned to the book's wall: Ghost Hands float this far in front of your eyes, cm, and follow the mouse.")
-  ghostReach: number = 45
->>>>>>> origin/main
 
   private hands: TrackedHand[] = []
   private camera: WorldCameraFinderProvider
@@ -77,7 +69,6 @@ export class HandPoseSource extends BaseScriptComponent {
   }
 
   /**
-<<<<<<< HEAD
    * Pinned mode: the Ghost Hands go where the Preview mouse pointer (IK mouse interactor ray) meets the
    * book's depth, i.e. over the book, so their shadows line up with the pop-up shadows.
    */
@@ -100,23 +91,6 @@ export class HandPoseSource extends BaseScriptComponent {
     } catch (e) {
       // No mouse interactor (device): rest above the book.
     }
-=======
-   * Pinned mode: the Ghost Hands sit at arm's length in front of the eyes, where real hands would be,
-   * and follow the Preview mouse pointer (IK mouse interactor ray) so you can steer the shadows.
-   */
-  private updateGhostAnchor(): void {
-    const head = this.camera.getWorldPosition()
-    // Camera transform +Z points behind the viewer; the view direction is -Z.
-    let dir = this.camera.forward().uniformScale(-1)
-    try {
-      const mouse = IK.InteractionManager.getInteractorsByType(InteractorInputType.Mouse)[0]
-      const d = mouse ? mouse.direction : null
-      if (d && d.length > 0.001) dir = d.normalize()
-    } catch (e) {
-      // No mouse interactor (device): keep looking straight ahead.
-    }
-    const target = head.add(dir.uniformScale(this.ghostReach))
->>>>>>> origin/main
     if (!this.ghostAnchor) this.ghostAnchor = target
     const k = 1 - Math.exp(-12 * getDeltaTime())
     this.ghostAnchor = vec3.lerp(this.ghostAnchor, target, k)
@@ -157,13 +131,8 @@ export class HandPoseSource extends BaseScriptComponent {
     // Hover 3..13 cm above the board so the shadow visibly grows and softens.
     // Pinned to the book's wall: hover at arm's length in front of the eyes instead (follows the mouse).
     const pinned = this.board.isPinned && this.ghostAnchor !== null
-<<<<<<< HEAD
     const height = pinned ? 0 : 8 + 5 * Math.sin(0.7 * t + (isRight ? 0 : 1.3))
     const spread = pinned ? 8 + 1 * Math.sin(0.45 * t) : 12 + 1.5 * Math.sin(0.45 * t)
-=======
-    const height = pinned ? 3 * Math.sin(0.7 * t + (isRight ? 0 : 1.3)) : 8 + 5 * Math.sin(0.7 * t + (isRight ? 0 : 1.3))
-    const spread = pinned ? 6 + 1 * Math.sin(0.45 * t) : 12 + 1.5 * Math.sin(0.45 * t)
->>>>>>> origin/main
     const base = pinned ? this.ghostAnchor : this.board.center()
     const centre = base
       .add(n.uniformScale(height))

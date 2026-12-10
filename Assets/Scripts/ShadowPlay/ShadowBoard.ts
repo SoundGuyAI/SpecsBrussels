@@ -40,11 +40,9 @@ export class ShadowBoard extends BaseScriptComponent {
   wallOffset: number = 0.5
 
   private tr: Transform
-  private pinned = false
 
   onAwake(): void {
     this.tr = this.getTransform()
-<<<<<<< HEAD
     // PopUpBookMain sits lower in the hierarchy, so it isn't awake yet here: read its wall in OnStart.
     if (this.isPinned) this.createEvent("OnStartEvent").bind(() => this.pinToWall())
   }
@@ -67,27 +65,6 @@ export class ShadowBoard extends BaseScriptComponent {
     this.tr.setWorldRotation(quat.quatIdentity())
     this.tr.setWorldScale(vec3.one())
     print("[ShadowBoard] Pinned to the pop-up book wall (" + this.width.toFixed(1) + " x " + this.height.toFixed(1) + " cm, centre y " + centerY.toFixed(1) + ")")
-=======
-    if (this.pinToBookWall && this.popUpBook) this.pinToWall()
-  }
-
-  /** True when the board follows the book's wall instead of being placed by the player. */
-  get isPinned(): boolean {
-    return this.pinned
-  }
-
-  private pinToWall(): void {
-    const b = this.popUpBook
-    // Same fallbacks PopUpBookMain uses when it builds the wall.
-    this.width = b.wallWidth || 130
-    this.height = b.wallHeight || 64
-    const centerY = b.wallCenterY === undefined ? 9 : b.wallCenterY
-    this.tr.setWorldPosition(new vec3(0, centerY, LAYOUT.wallZ + this.wallOffset))
-    this.tr.setWorldRotation(quat.quatIdentity())
-    this.tr.setWorldScale(vec3.one())
-    this.pinned = true
-    print("[ShadowBoard] Pinned to the pop-up book wall (" + this.width + " x " + this.height + " cm)")
->>>>>>> origin/main
   }
 
   get transform(): Transform {

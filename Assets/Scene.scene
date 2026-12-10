@@ -412,6 +412,21 @@
     - !<own> d90b4bdf-2fbf-4edc-afa1-d23c2d5ba257
   Components:
     []
+- !<SceneObject/0c60cf1a-94bf-4025-b923-59aa1d232882>
+  PrefabRemaps:
+    []
+  Name: IntroNarration
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f3989050-ef86-41f7-8b90-850f4f4bddff
 - !<SceneObject/0cffb60e-73f6-43c5-bb4f-286d39e0f1f6>
   PrefabRemaps:
     []
@@ -940,6 +955,7 @@
     tissueFade: true
     edgeSoftness: true
     debugColliders: true
+    playIntroNarration: false
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -965,6 +981,15 @@
       tissueFade: 0.300000
       edgeSoftness: 0.600000
       debugColliders: false
+      subtitles: !<MappingBased.AssignableType_4> ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f
+      bridgeIntroTracks:
+        - !<reference.AudioTrackAsset> 927fece4-1f39-42f5-a569-2ca0d46b9a8e
+        - !<reference.AudioTrackAsset> 3a6de73d-bcfb-419f-9d7a-105322dbf1af
+        - !<reference.AudioTrackAsset> 2ec9f25c-072a-4f91-a781-86329b66e84a
+        - !<reference.AudioTrackAsset> 5aa51b5f-c441-4325-a489-7be3f4aedf0f
+        - !<reference.AudioTrackAsset> 22c44818-d92b-420b-a7ce-49b3f3aaeafa
+        - !<reference.AudioTrackAsset> d6aaf3e1-ef1e-41f7-b36b-8fee073f9657
+      playIntroNarration: true
   ScriptTypes:
     "":
       {}
@@ -1079,6 +1104,21 @@
     []
   Components:
     - !<own> 5f153ad7-2baa-4fd9-a298-0dcfad86da3b
+- !<SceneObject/4f1c32f9-6d5b-4223-ace2-d8b5a64a858d>
+  PrefabRemaps:
+    []
+  Name: ShadowSubtitles
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f
 - !<ScriptComponent/5172c1e3-045a-4d93-928e-62850cfc1f30>
   PrefabRemaps:
     []
@@ -1696,6 +1736,8 @@
     - !<own> a76d576b-e559-4afa-b8ec-b297742c5998
     - !<own> 98dd49df-e1aa-4c8f-a5e2-70fba9ba5c3e
     - !<own> 7dbbc9bb-b29e-4542-9b51-fce81d5601b2
+    - !<own> 4f1c32f9-6d5b-4223-ace2-d8b5a64a858d
+    - !<own> 0c60cf1a-94bf-4025-b923-59aa1d232882
   Components:
     []
 - !<SceneObject/8b877074-7eee-4be1-b669-714f8d5a1da3>
@@ -2784,6 +2826,28 @@
     Fingers_length: 0.000000
     Thumb_inflate: 0.000000
     Thumb_length: 0.000000
+- !<ScriptComponent/ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f>
+  PrefabRemaps:
+    []
+  Name: ShadowSubtitleBoard
+  Enabled: true
+  ScriptAsset: !<reference> 2e80a0b7-e874-4635-91c1-34981b5ad97b
+  ScriptInputsDefault:
+    glyphHeight: true
+    wrapWidth: true
+    floatAmp: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
+      glyphHeight: 1.600000
+      wrapWidth: !<float> 28.000000
+      floatAmp: 0.600000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f0394c5d-4c44-4c65-a77c-e1c7e05ca905>
   PrefabRemaps:
     []
@@ -2833,6 +2897,36 @@
   Components:
     - !<own> d3e2fbc5-8795-4913-9af6-c8626f8e6d9c
     - !<own> 275aeb4d-77ac-4b1b-811e-907652542110
+- !<ScriptComponent/f3989050-ef86-41f7-8b90-850f4f4bddff>
+  PrefabRemaps:
+    []
+  Name: IntroNarrationLevel
+  Enabled: true
+  ScriptAsset: !<reference> 72740ea4-10b3-4ae9-8b06-e7e6dccf83b9
+  ScriptInputsDefault:
+    coverPage: true
+    playOncePerSession: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      popUpBook: !<MappingBased.AssignableType_2> 489ace21-ec83-4bff-af30-3a3844982423
+      subtitles: !<MappingBased.AssignableType_3> ebe2f212-9f07-42ff-ac82-f8dfc37a6f4f
+      prologueTracks:
+        - !<reference.AudioTrackAsset> 67edc424-c77d-40fb-bda0-c7a0920c92bc
+        - !<reference.AudioTrackAsset> a6dd76df-2e52-449d-947c-2f5be577f4a1
+        - !<reference.AudioTrackAsset> b92db90b-aebf-45d9-93bc-89f6043e31f1
+        - !<reference.AudioTrackAsset> d2496c42-fe60-4e61-b398-91e208d220d6
+        - !<reference.AudioTrackAsset> a93daeea-c710-40e8-8b4f-086760bf8890
+        - !<reference.AudioTrackAsset> 88737880-053d-4a29-bd79-6cbd0a0541d9
+        - !<reference.AudioTrackAsset> f127a469-c95b-42b3-a9bd-1a0e0d1f7d93
+        - !<reference.AudioTrackAsset> 0d1b3a0b-73e1-423f-bec8-6e41d2d1450c
+      coverPage: !<float> 0.000000
+      playOncePerSession: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f5d74682-203a-4970-81ea-9fa7b88c96bb>
   PrefabRemaps:
     - 0847d2bb-a13f-4c4a-a404-169f67308f6f: d4da8107-4c33-4f45-469e-e20df6a6ac7e
@@ -2957,3 +3051,4 @@
     - !<own> bb75b5ea-8baf-4d8d-bcf8-49bd79873881
   Components:
     []
+

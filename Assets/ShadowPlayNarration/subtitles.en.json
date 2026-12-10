@@ -1,0 +1,442 @@
+{
+  "version": 1,
+  "language": "en",
+  "sections": {
+    "prologue": [
+      {
+        "id": "prologue-01",
+        "file": "prologue/prologue-01.wav",
+        "text": "My mother used to leave a lamp in the window.",
+        "duration_ms": 3680,
+        "source_in_ms": 0,
+        "source_out_ms": 3680
+      },
+      {
+        "id": "prologue-02",
+        "file": "prologue/prologue-02.wav",
+        "text": "On foggy nights I could see it from halfway down the lane.",
+        "duration_ms": 5590,
+        "source_in_ms": 3680,
+        "source_out_ms": 9270
+      },
+      {
+        "id": "prologue-03",
+        "file": "prologue/prologue-03.wav",
+        "text": "One afternoon I went to the fair and she said, 'Don't wait for the rain.'",
+        "duration_ms": 6490,
+        "source_in_ms": 9270,
+        "source_out_ms": 15760
+      },
+      {
+        "id": "prologue-04",
+        "file": "prologue/prologue-04.wav",
+        "text": "Of course I did.",
+        "duration_ms": 2060,
+        "source_in_ms": 15760,
+        "source_out_ms": 17820
+      },
+      {
+        "id": "prologue-05",
+        "file": "prologue/prologue-05.wav",
+        "text": "By the time I turned for home, the lamps were out and the sea was over the road.",
+        "duration_ms": 7280,
+        "source_in_ms": 17820,
+        "source_out_ms": 25100
+      },
+      {
+        "id": "prologue-06",
+        "file": "prologue/prologue-06.wav",
+        "text": "That was the day I found out a shadow could do more than follow me.",
+        "duration_ms": 5390,
+        "source_in_ms": 25100,
+        "source_out_ms": 30490
+      },
+      {
+        "id": "prologue-07",
+        "file": "prologue/prologue-07.wav",
+        "text": "Will you lend me your hands?",
+        "duration_ms": 3150,
+        "source_in_ms": 30490,
+        "source_out_ms": 33640
+      },
+      {
+        "id": "prologue-08",
+        "file": "prologue/prologue-08.wav",
+        "text": "I'll show you the way I went.",
+        "duration_ms": 2200,
+        "source_in_ms": 33640,
+        "source_out_ms": 35840
+      }
+    ],
+    "bridge": [
+      {
+        "id": "bridge-01",
+        "file": "bridge/bridge-01.wav",
+        "text": "The sea had washed the road away.",
+        "duration_ms": 3240,
+        "source_in_ms": 0,
+        "source_out_ms": 3240
+      },
+      {
+        "id": "bridge-02",
+        "file": "bridge/bridge-02.wav",
+        "text": "The driver couldn't wait all day.",
+        "duration_ms": 2580,
+        "source_in_ms": 3240,
+        "source_out_ms": 5820
+      },
+      {
+        "id": "bridge-03",
+        "file": "bridge/bridge-03.wav",
+        "text": "I heard him count. He'd have to go.",
+        "duration_ms": 3250,
+        "source_in_ms": 5820,
+        "source_out_ms": 9070
+      },
+      {
+        "id": "bridge-04",
+        "file": "bridge/bridge-04.wav",
+        "text": "The tide was rising down below.",
+        "duration_ms": 3830,
+        "source_in_ms": 9070,
+        "source_out_ms": 12900
+      },
+      {
+        "id": "bridge-05",
+        "file": "bridge/bridge-05.wav",
+        "text": "Join both your shadows end to end,",
+        "duration_ms": 3950,
+        "source_in_ms": 12900,
+        "source_out_ms": 16850
+      },
+      {
+        "id": "bridge-06",
+        "file": "bridge/bridge-06.wav",
+        "text": "And let the lorry cross, my friend.",
+        "duration_ms": 2870,
+        "source_in_ms": 16850,
+        "source_out_ms": 19720
+      }
+    ],
+    "shield": [
+      {
+        "id": "shield-01",
+        "file": "shield/shield-01.wav",
+        "text": "A little cat sat in the rain,",
+        "duration_ms": 3700,
+        "source_in_ms": 0,
+        "source_out_ms": 3700
+      },
+      {
+        "id": "shield-02",
+        "file": "shield/shield-02.wav",
+        "text": "And shook one paw, and shook again.",
+        "duration_ms": 4130,
+        "source_in_ms": 3700,
+        "source_out_ms": 7830
+      },
+      {
+        "id": "shield-03",
+        "file": "shield/shield-03.wav",
+        "text": "Make her a roof. Hold both hands high,",
+        "duration_ms": 4530,
+        "source_in_ms": 7830,
+        "source_out_ms": 12360
+      },
+      {
+        "id": "shield-04",
+        "file": "shield/shield-04.wav",
+        "text": "And let the rain go running by.",
+        "duration_ms": 3040,
+        "source_in_ms": 12360,
+        "source_out_ms": 15400
+      }
+    ],
+    "steer": [
+      {
+        "id": "steer-01",
+        "file": "steer/steer-01.wav",
+        "text": "A stone came rolling down the hill.",
+        "duration_ms": 4320,
+        "source_in_ms": 0,
+        "source_out_ms": 4320
+      },
+      {
+        "id": "steer-02",
+        "file": "steer/steer-02.wav",
+        "text": "The house below stood small and still.",
+        "duration_ms": 4720,
+        "source_in_ms": 4320,
+        "source_out_ms": 9040
+      },
+      {
+        "id": "steer-03",
+        "file": "steer/steer-03.wav",
+        "text": "I put my palm beneath its flight,",
+        "duration_ms": 3380,
+        "source_in_ms": 9040,
+        "source_out_ms": 12420
+      },
+      {
+        "id": "steer-04",
+        "file": "steer/steer-04.wav",
+        "text": "And sent it sailing out of sight.",
+        "duration_ms": 3260,
+        "source_in_ms": 12420,
+        "source_out_ms": 15680
+      }
+    ],
+    "stop": [
+      {
+        "id": "stop-01",
+        "file": "stop/stop-01.wav",
+        "text": "A little bird was flying low.",
+        "duration_ms": 3450,
+        "source_in_ms": 0,
+        "source_out_ms": 3450
+      },
+      {
+        "id": "stop-02",
+        "file": "stop/stop-02.wav",
+        "text": "A hawk dropped down. I whispered, 'No.'",
+        "duration_ms": 4230,
+        "source_in_ms": 3450,
+        "source_out_ms": 7680
+      },
+      {
+        "id": "stop-03",
+        "file": "stop/stop-03.wav",
+        "text": "I slipped my hand between the two.",
+        "duration_ms": 3040,
+        "source_in_ms": 7680,
+        "source_out_ms": 10720
+      },
+      {
+        "id": "stop-04",
+        "file": "stop/stop-04.wav",
+        "text": "The little bird went straight on through.",
+        "duration_ms": 3000,
+        "source_in_ms": 10720,
+        "source_out_ms": 13720
+      }
+    ],
+    "find": [
+      {
+        "id": "find-01",
+        "file": "find/find-01.wav",
+        "text": "I took the path behind the mill,",
+        "duration_ms": 3050,
+        "source_in_ms": 0,
+        "source_out_ms": 3050
+      },
+      {
+        "id": "find-02",
+        "file": "find/find-02.wav",
+        "text": "The leaves were dripping, dripping still.",
+        "duration_ms": 4030,
+        "source_in_ms": 3050,
+        "source_out_ms": 7080
+      },
+      {
+        "id": "find-03",
+        "file": "find/find-03.wav",
+        "text": "Mum said, 'Where the mushrooms grow,",
+        "duration_ms": 4070,
+        "source_in_ms": 7080,
+        "source_out_ms": 11150
+      },
+      {
+        "id": "find-04",
+        "file": "find/find-04.wav",
+        "text": "Look for the bend. That's where you go.'",
+        "duration_ms": 3630,
+        "source_in_ms": 11150,
+        "source_out_ms": 14780
+      },
+      {
+        "id": "find-05",
+        "file": "find/find-05.wav",
+        "text": "Make me a window, small and round.",
+        "duration_ms": 4240,
+        "source_in_ms": 14780,
+        "source_out_ms": 19020
+      },
+      {
+        "id": "find-06",
+        "file": "find/find-06.wav",
+        "text": "There's one right there, low to the ground.",
+        "duration_ms": 3740,
+        "source_in_ms": 19020,
+        "source_out_ms": 22760
+      }
+    ],
+    "morph": [
+      {
+        "id": "morph-01",
+        "file": "morph/morph-01.wav",
+        "text": "I saw a moose beside the track,",
+        "duration_ms": 3620,
+        "source_in_ms": 0,
+        "source_out_ms": 3620
+      },
+      {
+        "id": "morph-02",
+        "file": "morph/morph-02.wav",
+        "text": "With rain like silver on his back.",
+        "duration_ms": 3380,
+        "source_in_ms": 3620,
+        "source_out_ms": 7000
+      },
+      {
+        "id": "morph-03",
+        "file": "morph/morph-03.wav",
+        "text": "I made his shadow on the hill.",
+        "duration_ms": 3330,
+        "source_in_ms": 7000,
+        "source_out_ms": 10330
+      },
+      {
+        "id": "morph-04",
+        "file": "morph/morph-04.wav",
+        "text": "Spread out your fingers. Hold them still.",
+        "duration_ms": 3630,
+        "source_in_ms": 10330,
+        "source_out_ms": 13960
+      }
+    ],
+    "cut": [
+      {
+        "id": "cut-01",
+        "file": "cut/cut-01.wav",
+        "text": "The grass had grown across the track.",
+        "duration_ms": 3450,
+        "source_in_ms": 0,
+        "source_out_ms": 3450
+      },
+      {
+        "id": "cut-02",
+        "file": "cut/cut-02.wav",
+        "text": "I'd come too far for turning back.",
+        "duration_ms": 3270,
+        "source_in_ms": 3450,
+        "source_out_ms": 6720
+      },
+      {
+        "id": "cut-03",
+        "file": "cut/cut-03.wav",
+        "text": "Snip through the grass. One blade, then more.",
+        "duration_ms": 4480,
+        "source_in_ms": 6720,
+        "source_out_ms": 11200
+      },
+      {
+        "id": "cut-04",
+        "file": "cut/cut-04.wav",
+        "text": "The path runs down towards the shore.",
+        "duration_ms": 3520,
+        "source_in_ms": 11200,
+        "source_out_ms": 14720
+      }
+    ],
+    "pop": [
+      {
+        "id": "pop-01",
+        "file": "pop/pop-01.wav",
+        "text": "The fair was closing for the night.",
+        "duration_ms": 3550,
+        "source_in_ms": 0,
+        "source_out_ms": 3550
+      },
+      {
+        "id": "pop-02",
+        "file": "pop/pop-02.wav",
+        "text": "A box went drifting into sight.",
+        "duration_ms": 3580,
+        "source_in_ms": 3550,
+        "source_out_ms": 7130
+      },
+      {
+        "id": "pop-03",
+        "file": "pop/pop-03.wav",
+        "text": "A little candle, safe and dry,",
+        "duration_ms": 3670,
+        "source_in_ms": 7130,
+        "source_out_ms": 10800
+      },
+      {
+        "id": "pop-04",
+        "file": "pop/pop-04.wav",
+        "text": "Hung from balloons against the sky.",
+        "duration_ms": 4100,
+        "source_in_ms": 10800,
+        "source_out_ms": 14900
+      },
+      {
+        "id": "pop-05",
+        "file": "pop/pop-05.wav",
+        "text": "Pop them, love, and bring it down.",
+        "duration_ms": 3700,
+        "source_in_ms": 14900,
+        "source_out_ms": 18600
+      },
+      {
+        "id": "pop-06",
+        "file": "pop/pop-06.wav",
+        "text": "Let's take that candle back to town.",
+        "duration_ms": 3320,
+        "source_in_ms": 18600,
+        "source_out_ms": 21920
+      }
+    ],
+    "ending": [
+      {
+        "id": "ending-01",
+        "file": "ending/ending-01.wav",
+        "text": "Mum was in the doorway with the cat tucked under her arm.",
+        "duration_ms": 4720,
+        "source_in_ms": 0,
+        "source_out_ms": 4720
+      },
+      {
+        "id": "ending-02",
+        "file": "ending/ending-02.wav",
+        "text": "'I wondered who'd been keeping her dry,' she said.",
+        "duration_ms": 3970,
+        "source_in_ms": 4720,
+        "source_out_ms": 8690
+      },
+      {
+        "id": "ending-03",
+        "file": "ending/ending-03.wav",
+        "text": "We lit the candle and set it in the window.",
+        "duration_ms": 4250,
+        "source_in_ms": 8690,
+        "source_out_ms": 12940
+      },
+      {
+        "id": "ending-04",
+        "file": "ending/ending-04.wav",
+        "text": "Then I showed her the moose.",
+        "duration_ms": 2560,
+        "source_in_ms": 12940,
+        "source_out_ms": 15500
+      },
+      {
+        "id": "ending-05",
+        "file": "ending/ending-05.wav",
+        "text": "She gave him bigger antlers, of course.",
+        "duration_ms": 3490,
+        "source_in_ms": 15500,
+        "source_out_ms": 18990
+      },
+      {
+        "id": "ending-06",
+        "file": "ending/ending-06.wav",
+        "text": "She always did.",
+        "duration_ms": 1810,
+        "source_in_ms": 18990,
+        "source_out_ms": 20800
+      }
+    ]
+  }
+}

@@ -23,11 +23,14 @@ import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProv
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
 import {FINGER_STARTS, PALM_LOOP} from "./HandPoseSource"
 import {ShadowBoard} from "./ShadowBoard"
+import {BRIDGE_LINES} from "./NarrationLines"
+import {NarrationPlayer} from "./NarrationPlayer"
 import {ShadowRenderer} from "./ShadowRenderer"
+import {ShadowSubtitleBoard} from "./ShadowSubtitleBoard"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
-type State = "hidden" | "countdown" | "driving" | "won" | "fell"
+type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell"
 
 /** Points along a circular arc, angles in degrees (y up), in digit units (1 = digit height). */
 function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
@@ -154,6 +157,20 @@ export class BridgeLevel extends BaseScriptComponent {
   @allowUndefined
   @hint("Optional SFX bank (lorry engine, splash, success, countdown).")
   sfx: ShadowPlaySfxBank
+
+  @input
+  @allowUndefined
+  @hint("Floating shadow subtitles during Bridge intro narration (cleared when the lorry countdown starts).")
+  subtitles: ShadowSubtitleBoard
+
+  @input
+  @allowUndefined
+  @hint("Bridge intro line WAVs in order (bridge-01 .. bridge-06). Empty = timed text only, then countdown.")
+  bridgeIntroTracks: AudioTrackAsset[]
+
+  @input
+  @hint("Play Bridge intro narration once on chapter entry before the 3-2-1 countdown.")
+  playIntroNarration: boolean = true
 
   @input
   @hint("Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast).")
@@ -332,6 +349,9 @@ export class BridgeLevel extends BaseScriptComponent {
   private holdX = 0
   private holdY = 0
   private holdSpin = 0
+  /** Bridge intro narration (once per visit to the page, before the first countdown). */
+  private narration: NarrationPlayer
+  private introPlayedThisEntry = false
   /** Squish (0..1, flattens the lorry), whether it is being pressed this frame, and contacts per hand. */
   private squash = 0
   private pressDown = false
@@ -404,6 +424,9 @@ export class BridgeLevel extends BaseScriptComponent {
     this.rightCliff = this.makeStatic("RightCliff")
     this.makeLorry()
     this.makeHandColliders()
+
+    this.narration = new NarrationPlayer(this.getSceneObject(), "BridgeNarrationVoice")
+    this.narration.prepare()
 
     this.createEvent("UpdateEvent").bind(() => this.tick())
   }
@@ -562,7 +585,44 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorry.angularVelocity = vec3.zero()
   }
 
+  /** Skip remaining Bridge intro lines and start the countdown. */
+  skipIntro(): void {
+    if (this.state === "intro" && this.narration) this.narration.skip()
+  }
+
+  /**
+   * First entry to the page: the narration plays with floating shadow subtitles, the lorry parked and
+   * the level not drawn yet; when it ends (or is skipped) the game starts.
+   */
+  private startIntro(): void {
+    this.introPlayedThisEntry = true
+    this.parkLorry()
+    this.setLayersVisible(false)
+    this.physicsRoot.enabled = false
+    this.state = "intro"
+    print("[BridgeLevel] Bridge intro narration")
+    this.narration.play(
+      BRIDGE_LINES,
+      this.bridgeIntroTracks,
+      (line) => {
+        if (this.subtitles) this.subtitles.setText(line ? line.text : "")
+      },
+      () => {
+        if (this.state === "intro") this.beginPlay()
+      }
+    )
+  }
+
+  /** Shows the level and starts the first countdown. */
+  private beginPlay(): void {
+    this.setLayersVisible(true)
+    this.physicsRoot.enabled = true
+    print("[BridgeLevel] Bridge: 3, 2, 1...")
+    this.startCountdown()
+  }
+
   private startCountdown(): void {
+    if (this.subtitles) this.subtitles.clear()
     this.finSent = false
     // Haul the FAIL sign back up out of the way.
     if (this.failSign.length > 0) this.failLifting = true
@@ -580,8 +640,12 @@ export class BridgeLevel extends BaseScriptComponent {
   private tick(): void {
     const dt = Math.min(0.05, getDeltaTime())
     this.time += dt
+    if (this.narration) this.narration.tick(dt)
     if (!this.isActive()) {
       if (this.state !== "hidden") {
+        if (this.narration) this.narration.cancel()
+        if (this.subtitles) this.subtitles.clear()
+        this.introPlayedThisEntry = false
         this.state = "hidden"
         this.setLayersVisible(false)
         this.physicsRoot.enabled = false
@@ -592,11 +656,11 @@ export class BridgeLevel extends BaseScriptComponent {
     if (this.state === "hidden") {
       this.layoutCliffs()
       this.layoutLayers()
-      this.setLayersVisible(true)
-      this.physicsRoot.enabled = true
-      print("[BridgeLevel] Bridge: 3, 2, 1...")
-      this.startCountdown()
+      if (this.playIntroNarration && !this.introPlayedThisEntry && this.narration) this.startIntro()
+      else this.beginPlay()
     }
+    // During the intro only the narration runs (ticked above): no level, no physics.
+    if (this.state === "intro") return
     this.layoutCliffs()
     this.updateHandNear()
     this.updateGrab(dt)

@@ -81,6 +81,9 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
   const wallMat = (w.material || flatMat).clone()
   if (w.texture) wallMat.mainPass.baseTex = w.texture
   wallMat.mainPass.baseColor = new vec4(1, 1, 1, 1)
+  // Draw the wall light over the real room regardless of room depth, always behind the book (order 4 < 10).
+  wallMat.mainPass.depthTest = false
+  wallMat.mainPass.depthWrite = false
   const pool = meshObject(
     root, NAMES.wall,
     toRenderMesh(gridQuad(poolW, poolH, 24, 12, (x, y) => {

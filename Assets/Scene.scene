@@ -930,7 +930,6 @@
     wallMaterial: true
     wallTexture: true
     wallTint: true
-    wallIntensity: true
     wallWidth: true
     wallHeight: true
     wallCenterY: true
@@ -953,7 +952,7 @@
       wallMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       wallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       wallTint: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.590000, w: 1.000000}
-      wallIntensity: 0.200000
+      wallIntensity: 0.500000
       wallWidth: !<float> 130.000000
       wallHeight: !<float> 64.000000
       wallCenterY: !<float> 9.000000

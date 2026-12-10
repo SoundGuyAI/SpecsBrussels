@@ -67,7 +67,7 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @hint("Wall brightness / opacity, 0 = invisible, 1 = full.")
-  wallIntensity: number = 0.2
+  wallIntensity: number = 0.5
 
   @input
   @hint("Wall panel width in cm.")

@@ -91,7 +91,7 @@
     - '// @input Asset.Material wallMaterial {"hint":"Optional: your own material for the shadow wall panel (any material). Empty = built-in soft light pool made from the base material."}'
     - '// @input Asset.Texture wallTexture {"hint":"Optional texture on the wall panel (e.g. a wall surface or a gradient). Multiplied by the tint."}'
     - '// @input vec4 wallTint = {1,0.82,0.59,1} {"hint":"Wall light colour.", "widget":"color"}'
-    - '// @input float wallIntensity = 0.2 {"hint":"Wall brightness / opacity, 0 = invisible, 1 = full."}'
+    - '// @input float wallIntensity = 0.5 {"hint":"Wall brightness / opacity, 0 = invisible, 1 = full."}'
     - '// @input float wallWidth = 130 {"hint":"Wall panel width in cm."}'
     - '// @input float wallHeight = 64 {"hint":"Wall panel height in cm."}'
     - '// @input float wallCenterY = 9 {"hint":"Wall panel centre height in cm (world Y)."}'

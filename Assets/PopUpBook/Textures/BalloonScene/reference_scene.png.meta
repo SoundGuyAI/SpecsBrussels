@@ -1,0 +1,18 @@
+- !<AssetImportMetadata/8d28625f-9e81-4521-88e5-67b7b05fe79b>
+  ImportedAssetIds:
+    Texture: !<reference> 1f4ed0cf-a1af-456e-a425-6a7b2473728f
+  ImporterName: FileTextureImporter
+  PrimaryAsset: !<reference> 1f4ed0cf-a1af-456e-a425-6a7b2473728f
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    {}
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<PerformanceCompressionSettings>
+    Level: Medium
+    Mipmap: false

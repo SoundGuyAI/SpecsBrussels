@@ -1724,48 +1724,6 @@
     - !<own> 8cb3dd13-6ebf-41e6-9a23-94a69dd96f87
   Components:
     []
-- !<ScriptComponent/9099f306-693d-4761-a28e-941a9a74d03a>
-  PrefabRemaps:
-    []
-  Name: BridgeLevel
-  Enabled: true
-  ScriptAsset: !<reference> e0176318-19a1-49f5-aae0-6a5476982694
-  ScriptInputsDefault:
-    page: true
-    gapWidth: true
-    cliffHeight: true
-    lorrySpeed: true
-    enginePower: true
-    tyreGrip: true
-    lorryLength: true
-    lorryMass: true
-    frontWeight: true
-    seaHeight: true
-    digitHeight: true
-    debugColliders: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
-      shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
-      popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
-      shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
-      page: !<float> 1.000000
-      gapWidth: !<float> 44.000000
-      cliffHeight: 0.500000
-      lorrySpeed: !<float> 16.000000
-      enginePower: !<float> 60000.000000
-      tyreGrip: 1.200000
-      lorryLength: !<float> 16.000000
-      lorryMass: !<float> 4.000000
-      frontWeight: 0.450000
-      seaHeight: 0.200000
-      digitHeight: !<float> 8.000000
-      debugColliders: false
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/9468c53c-f76f-49b7-8a49-b5ec6af1c5a3>
   PrefabRemaps:
     []
@@ -1970,11 +1928,7 @@
     - !<own> 5b957063-366a-401c-96fd-cbafe415bee2
     - !<own> cc926c4a-45f0-4140-b85c-013f76d512d3
     - !<own> 00e180c5-2601-48eb-a561-be60b5fa2f99
-<<<<<<< LOCAL
     - !<own> 4465e8ba-5775-4a44-a651-2e5826a79044
-=======
-    - !<own> 9099f306-693d-4761-a28e-941a9a74d03a
->>>>>>> REMOTE
 - !<SceneObject/a7da4af4-3d84-4acd-a31e-920a56b4c5c8>
   PrefabRemaps:
     []

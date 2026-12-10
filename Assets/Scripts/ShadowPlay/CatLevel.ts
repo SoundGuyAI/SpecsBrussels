@@ -36,6 +36,8 @@ const CAT_CROP = [0.315, 0.0, 0.64, 0.57]
  * art is only the bolt, which is stretched up to the top of the screen so it strikes from above the level.
  */
 const BOLT_V = 0.57 * (168 / 400)
+/** Seconds the lightning crackles after it strikes. */
+const ZAP_TIME = 0.5
 /** Frame pixel size the cat parts below are measured in (04-cat.png). */
 const CAT_PX_W = 1681
 const CAT_PX_H = 1200
@@ -247,9 +249,7 @@ export class CatLevel extends BaseScriptComponent {
   private near: ArtLayer
   private ground: ArtLayer
   private cat: ArtLayer
-  /** The electric cat's lightning bolt, stretched from the top of the screen down to the cat. */
-  private bolt: ArtLayer
-  /** The electric cat is showing (the cat sheet is cropped below the bolt, and the bolt sheet is on). */
+  /** The electric cat is showing (the cat sheet is cropped below the art's own bolt; the lightning is drawn live). */
   private catElectric = false
   private shown = false
   private catShowing: Texture = null
@@ -279,6 +279,8 @@ export class CatLevel extends BaseScriptComponent {
   private lastHit = -100
   /** When the lightning struck (s), for the flicker. */
   private zapAt = 0
+  /** Seed of the lightning's shape (changes every re-strike). */
+  private seed = 1
   private layoutKey = ""
   /** The art frame on the board: width, height and centre (board cm). */
   private fw = 1
@@ -304,7 +306,6 @@ export class CatLevel extends BaseScriptComponent {
     this.ground = this.makeArtLayer("CatMeadow", this.foregroundTexture, 0)
     this.cat = this.makeArtLayer("CatCat", this.catTexture, 0)
     this.catShowing = this.catTexture
-    this.bolt = this.makeArtLayer("CatBolt", this.catElectricTexture, 0)
 
     const dropObj = global.scene.createSceneObject("CatRain")
     dropObj.setParent(boardObj)
@@ -569,30 +570,12 @@ export class CatLevel extends BaseScriptComponent {
   }
 
   /**
-   * The cat sheet, and for the electric cat the bolt: the cat is cropped just below where the bolt meets it, and
-   * the bolt (the art above that line) is stretched up from there to the top of the screen.
+   * The cat sheet. The electric (x-ray) cat is cropped just below where the art's own bolt meets it: the lightning
+   * itself is drawn live (drawLightning), from the top of the screen to the cat.
    */
   private buildCat(): void {
-    const [cu0, cv0, cu1, cv1] = CAT_CROP
+    const [cu0, , cu1, cv1] = CAT_CROP
     this.frameQuad(this.cat.builder, this.catElectric ? [cu0, BOLT_V, cu1, cv1] : CAT_CROP, 0, 0, 1, 0.07, "cat")
-    const v: number[] = []
-    if (this.catElectric) {
-      const xa = this.catX(cu0 * CAT_PX_W)
-      const xb = this.catX(cu1 * CAT_PX_W)
-      const yb = this.catY(BOLT_V * CAT_PX_H)
-      const yt = this.halfH
-      // Texture v (up) of the bolt's bottom in the electric image; its top is the image's top.
-      const vb = 1 - (BOLT_V - cv0) / (cv1 - cv0)
-      const x0 = Math.max(xa, -this.halfW)
-      const x1 = Math.min(xb, this.halfW)
-      const tu = (x: number): number => (x - xa) / Math.max(0.001, xb - xa)
-      if (x1 > x0 && yt > yb) {
-        const corners = [[x0, yb, vb], [x1, yb, vb], [x1, yt, 1], [x0, yt, 1]]
-        for (const [x, y, tv] of corners) pushVertex(v, x, y, 0.07, tu(x), tv, 1, 1, 1, 1)
-      }
-    }
-    replaceMesh(this.bolt.builder, v, v.length > 0 ? [0, 1, 2, 0, 2, 3] : [])
-    this.bolt.visual.enabled = this.shown && this.catElectric
   }
 
   // ---------- game loop ----------
@@ -606,7 +589,6 @@ export class CatLevel extends BaseScriptComponent {
   private setShown(on: boolean): void {
     this.shown = on
     for (const l of [this.far, this.near, this.ground, this.cat]) l.visual.enabled = on
-    this.bolt.visual.enabled = on && this.catElectric
     this.fxVisual.enabled = on
     this.dropVisual.enabled = on
     this.physicsRoot.enabled = on
@@ -656,7 +638,7 @@ export class CatLevel extends BaseScriptComponent {
     this.lg = light.y
     this.lb = light.z
     const tint = new vec4(this.lr, this.lg, this.lb, 1)
-    for (const l of [this.far, this.near, this.ground, this.cat, this.bolt]) l.mat.mainPass.baseColor = tint
+    for (const l of [this.far, this.near, this.ground, this.cat]) l.mat.mainPass.baseColor = tint
     ;(this.dropVisual.mainMaterial as Material).mainPass.baseColor = tint
     this.updateHandColliders()
 
@@ -680,6 +662,7 @@ export class CatLevel extends BaseScriptComponent {
       case "zapped":
         this.spawnRain(dt)
         this.flicker()
+        if (this.time - this.zapAt < ZAP_TIME) this.sparks(4)
         this.timer -= dt
         if (this.timer <= 0) this.startCountdown()
         break
@@ -877,15 +860,105 @@ export class CatLevel extends BaseScriptComponent {
     this.timer = 3.5
     this.zapAt = this.time
     this.setCat(this.catElectricTexture)
+    this.sparks(26)
     print("[CatLevel] Too wet for too long: ZAP! Fail.")
     if (this.sfx) this.sfx.playZap()
   }
 
-  /** The lightning flickers between strike and no strike for a moment, then holds. */
+  /** The x-ray cat flickers while the lightning crackles, then holds. */
   private flicker(): void {
     const t = this.time - this.zapAt
-    const on = t > 0.7 || Math.floor(t * 14) % 2 === 0
+    const on = t > ZAP_TIME || Math.floor(t * 14) % 2 === 0
     this.setCat(on ? this.catElectricTexture : this.catTexture)
+  }
+
+  /** Where the lightning hits the cat: the top of its head (board cm). */
+  private hitPoint(): number[] {
+    return [this.catX(CAT_HEAD.x), this.catY(CAT_HEAD.y - CAT_HEAD.r * 0.85)]
+  }
+
+  /** Sparks fly up and out of the hit point. */
+  private sparks(n: number): void {
+    const [hx, hy] = this.hitPoint()
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.05 + Math.random() * 0.9)
+      const sp = 25 + Math.random() * 45
+      this.bits.push({
+        x: hx, y: hy, vx: Math.cos(a) * sp * 1.3, vy: Math.sin(a) * sp, age: 0, life: 0.15 + Math.random() * 0.3,
+        s: 0.25 + Math.random() * 0.35, shade: 0.12 + Math.random() * 0.2, a: 0, spin: 0, ph: 0, confetti: false
+      })
+    }
+  }
+
+  /** A small seeded random, so each lightning frame holds its shape until the next re-strike. */
+  private rnd(): number {
+    this.seed = (this.seed * 1664525 + 1013904223) % 4294967296
+    return this.seed / 4294967296
+  }
+
+  /** A jagged line from a to b (midpoint displacement), drawn as tapering segments. */
+  private jag(ax: number, ay: number, bx: number, by: number, rough: number, t0: number, t1: number, shade: number): number[][] {
+    let pts = [[ax, ay], [bx, by]]
+    let off = rough
+    for (let k = 0; k < 5; k++) {
+      const next: number[][] = [pts[0]]
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1]
+        const [x1, y1] = pts[i]
+        const dx = x1 - x0
+        const dy = y1 - y0
+        const len = Math.max(0.001, Math.sqrt(dx * dx + dy * dy))
+        const d = (this.rnd() - 0.5) * 2 * off
+        next.push([(x0 + x1) / 2 + (-dy / len) * d, (y0 + y1) / 2 + (dx / len) * d], pts[i])
+      }
+      pts = next
+      off *= 0.55
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const th = t0 + ((t1 - t0) * i) / pts.length
+      this.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], th, shade)
+      this.disc(pts[i][0], pts[i][1], th * 0.5, shade)
+    }
+    return pts
+  }
+
+  /**
+   * The strike, for ZAP_TIME after the zap: a jagged bolt from an anchor at the top of the screen to the hit point
+   * on the cat, random forks off it, and crackling arcs around the cat; it re-strikes in a new shape every 50 ms.
+   */
+  private drawLightning(): void {
+    if (this.state !== "zapped") return
+    const t = this.time - this.zapAt
+    if (t > ZAP_TIME) return
+    this.seed = Math.floor(t * 20) * 7919 + 17
+    const [hx, hy] = this.hitPoint()
+    const top = this.halfH
+    const tx = hx + (this.rnd() - 0.5) * 6
+    const len = top - hy
+    // The top anchor: where the bolt leaves the sky.
+    this.ellipse(tx, top - 0.6, 3.2, 1.4, 0.2)
+    // The main bolt.
+    const main = this.jag(tx, top - 1, hx, hy, len * 0.12, 1.4, 0.7, 0.1)
+    // The connection point on the cat.
+    this.disc(hx, hy, 1.1 + this.rnd() * 0.5, 0.1)
+    // Forks off the main bolt.
+    const forks = 2 + Math.floor(this.rnd() * 3)
+    for (let f = 0; f < forks; f++) {
+      const p = main[Math.floor(main.length * (0.2 + this.rnd() * 0.6))]
+      const a = -Math.PI / 2 + (this.rnd() - 0.5) * 1.8
+      const fl = len * (0.08 + this.rnd() * 0.12)
+      this.jag(p[0], p[1], p[0] + Math.cos(a) * fl, p[1] + Math.sin(a) * fl, fl * 0.25, 0.6, 0.15, 0.3)
+    }
+    // Random electricity crackling around the cat from the hit point.
+    const r = CAT_HEAD.r * this.catK
+    const arcs = 3 + Math.floor(this.rnd() * 3)
+    for (let i = 0; i < arcs; i++) {
+      const a = this.rnd() * Math.PI * 2
+      const al = r * (1.2 + this.rnd() * 1.6)
+      const ex = hx + Math.cos(a) * al
+      const ey = Math.max(this.catY(CAT_BODY.y + CAT_BODY.hh), hy + Math.sin(a) * al)
+      this.jag(hx, hy, ex, ey, al * 0.3, 0.45, 0.12, 0.25)
+    }
   }
 
   private confettiBurst(): void {
@@ -998,7 +1071,7 @@ export class CatLevel extends BaseScriptComponent {
         this.disc(b.x, b.y, b.s * Math.sqrt(k), b.shade)
       }
     }
-    this.drawDryClock()
+    this.drawLightning()
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
       // Same place as the Truck level's countdown: top middle, below the light's soft top edge.
@@ -1006,24 +1079,6 @@ export class CatLevel extends BaseScriptComponent {
       this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
-  }
-
-  /** Above the cat's head: one tick per dry second (they reset when a drop lands on the cat). */
-  private drawDryClock(): void {
-    if (this.state !== "raining" && this.state !== "won") return
-    const n = Math.max(1, Math.round(this.dryTime))
-    const done = this.state === "won" ? n : Math.min(n, Math.floor(this.dryFor))
-    const k = this.catK
-    const cx = this.catX(CAT_HEAD.x)
-    const cy = this.catY(CAT_HEAD.y)
-    const r = CAT_HEAD.r * k + 2.2
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI * (0.95 - (0.9 * i) / Math.max(1, n - 1))
-      const x = cx + Math.cos(a) * r
-      const y = cy + Math.sin(a) * r
-      if (i < done) this.disc(x, y, 0.55, 0.35)
-      else this.disc(x, y, 0.22, 0.7)
-    }
   }
 
   private digit(d: number, cx: number, y0: number, h: number): void {

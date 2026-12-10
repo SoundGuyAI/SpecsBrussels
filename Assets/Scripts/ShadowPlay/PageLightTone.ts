@@ -15,7 +15,8 @@ const TONES: {color: vec3; amount: number}[] = [
   {color: new vec3(0.8, 0.6, 0.96), amount: 0.88},
   {color: new vec3(0.86, 0.92, 1.0), amount: 0.35}, // Balloon: soft sky
   {color: new vec3(1.0, 0.84, 0.66), amount: 0.3}, // Rock Rescue: warm earth
-  {color: new vec3(0.9, 0.95, 1.0), amount: 0.3}, // Bird: fresh morning sky
+  // Bird: sky-blue cyan. Like the Cat's mauve, it takes most of the way to beat the lamp's warm yellow.
+  {color: new vec3(0.55, 0.88, 1.0), amount: 0.85},
   {color: new vec3(1, 1, 1), amount: 0} // The End: the plain lamp
 ]
 

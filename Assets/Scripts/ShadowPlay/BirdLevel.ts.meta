@@ -1,0 +1,92 @@
+- !<AssetImportMetadata/48820cf0-15e9-4936-b657-a5b723ae35a2>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 85701693-616d-4dd9-a178-aa420220c9c5
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 85701693-616d-4dd9-a178-aa420220c9c5
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> bb0d505b-8d65-4275-a3f7-bcde2bc60342
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/bb0d505b-8d65-4275-a3f7-bcde2bc60342>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e194292d-da36-44ef-8aae-30242c208e4f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    artMaterial: false
+    autoTurnOnWin: false
+    autoTurnTime: false
+    birdSize: false
+    board: false
+    crossTime: false
+    digitHeight: false
+    hawkSize: false
+    hawkSpeed: false
+    page: false
+    popUpBook: false
+    sfx: false
+    shadowMaterial: false
+    shadows: false
+    stopGrace: false
+    testWithoutBook: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - board: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      shadows: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      popUpBook: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      testWithoutBook: false
+      sfx: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      shadowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      artMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      page: !<float> 5.000000
+      crossTime: !<float> 10.000000
+      hawkSpeed: 2.600000
+      birdSize: 0.110000
+      hawkSize: 0.300000
+      stopGrace: 0.350000
+      digitHeight: !<float> 8.000000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 board
+    - // @input AssignableType_2 shadows
+    - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page. Empty = the level stays off."}'
+    - '// @input bool testWithoutBook {"hint":"Testing only: run this level on every page without the book. Leave off; it logs a warning when on."}'
+    - '// @input AssignableType_4 sfx {"hint":"Shadow Play sounds (optional)."}'
+    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): scenery, countdown, confetti."}'
+    - '// @input Asset.Material artMaterial {"hint":"Textured material (PopUpBookBase) cloned for the birds and clouds."}'
+    - '// @input float page = 5 {"hint":"Book spread this level plays on (5 = Bird)."}'
+    - '// @input float crossTime = 10 {"hint":"Seconds the small bird takes to cross the screen."}'
+    - "// @input float hawkSpeed = 2.6 {\"hint\":\"Hawk top speed, as a multiple of the small bird's speed.\"}"
+    - '// @input float birdSize = 0.11 {"hint":"Small bird width, as a fraction of the screen height."}'
+    - '// @input float hawkSize = 0.3 {"hint":"Hawk width, as a fraction of the screen height."}'
+    - '// @input float stopGrace = 0.35 {"hint":"Seconds a hand has to hold the small bird up before the hawk comes for it."}'
+    - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
+    - '// @input bool autoTurnOnWin = true {"hint":"After a win, turn to the next page by itself (else the level just starts again)."}'
+    - '// @input float autoTurnTime = 1.4 {"hint":"How long the automatic page turn takes, s (medium = 1.4)."}'

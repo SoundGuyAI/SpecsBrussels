@@ -101,6 +101,8 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private balloonOne: AudioComponent | null = null
   private failOne: AudioComponent | null = null
   private zapOne: AudioComponent | null = null
+  private wingOne: AudioComponent | null = null
+  private birdsLoop: AudioComponent | null = null
   private successBase = 0
 
   private lastTickDigit = -1
@@ -119,7 +121,7 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.breeze = this.make("GrassBreeze", this.grassBreeze, this.ambientVolume * 0.7, true)
     this.lamp = this.make("LampHum", this.lampHum, this.ambientVolume * 0.45, true)
     this.rainLoop = this.make("Rain", this.rain, this.ambientVolume * 0.8, true)
-    this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.45, true) // a subtle purr
+    this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.9, true) // a soft purr (the file is quiet)
     this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.8, false)
     this.successBase = this.sfxVolume * 0.175 // a quarter of before
     this.successOne = this.make("Success", this.success, this.successBase, false)
@@ -129,7 +131,10 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.balloonOne = this.make("BalloonPop", this.balloonPop, this.sfxVolume, false)
     this.failOne = this.make("FailThud", this.failThud, this.sfxVolume * 0.9, false)
     const zap = this.electricZap || (requireAsset("../../GeneratedSFX/electric_zap.wav") as AudioTrackAsset)
-    this.zapOne = this.make("ElectricZap", zap, this.sfxVolume * 0.6, false)
+    this.zapOne = this.make("ElectricZap", zap, this.sfxVolume * 0.9, false)
+    // Bird level: a wing flap when the hawk swoops / hits a hand, and quiet birdsong behind it.
+    this.wingOne = this.make("WingFlap", requireAsset("../../GeneratedSFX/wing_flap.wav") as AudioTrackAsset, this.sfxVolume * 0.8, false)
+    this.birdsLoop = this.make("QuietBirds", requireAsset("../../GeneratedSFX/quiet_birds.wav") as AudioTrackAsset, this.ambientVolume * 0.9, true)
 
     // Soft lamp hum is always on while the bank is enabled.
     this.loop(this.lamp)
@@ -173,12 +178,15 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.stopBridgeAmbient()
     this.stopUmbrellaAmbient()
     this.stopLorryEngine()
+    this.stopBirdAmbient()
     if (levelId === "bridge") {
       this.startBridgeAmbient()
     } else if (levelId === "umbrella" || levelId === "cat") {
       this.startUmbrellaAmbient()
     } else if (levelId === "balloon") {
       this.startBalloonAmbient()
+    } else if (levelId === "bird") {
+      this.startBirdAmbient()
     }
   }
 
@@ -237,6 +245,22 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.stopLorryEngine()
     if (this.successOne) this.successOne.volume = this.successBase * Math.max(0, scale)
     this.oneshot(this.successOne)
+  }
+
+  /** Bird level: quiet birdsong and a breeze. */
+  startBirdAmbient(): void {
+    this.loop(this.birdsLoop)
+    this.loop(this.breeze)
+  }
+
+  stopBirdAmbient(): void {
+    this.stop(this.birdsLoop)
+    this.stop(this.breeze)
+  }
+
+  /** Bird level: the hawk's wings. */
+  playWingFlap(): void {
+    this.oneshot(this.wingOne)
   }
 
   /** Electric strike: lightning hits the cat. */

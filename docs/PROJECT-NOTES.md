@@ -1,6 +1,7 @@
 # Shadow Play: project notes (living doc)
 
-Read this before working on the project. The design source of truth is `devpost/design-brief.md`.
+Read this before working on the project. The game design document is `GDD/GDD.md`; the build brief
+and done criteria are in `devpost/design-brief.md`.
 Tech details are in `docs/TECH.md`. On-device test items are in `docs/DEVICE-TESTING.md`.
 
 ## Pitch

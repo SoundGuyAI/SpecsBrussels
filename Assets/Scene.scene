@@ -7,7 +7,7 @@
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
     - !<own> 8b619bd2-da33-44f6-a01c-0dbfbfb7de54
     - !<own> b3b66b8a-7766-4a72-89d5-5ef74254630d
-    - !<own> 9366a3ba-efec-4d08-a3e8-1b0052be6202
+    - !<own> 6ba530b7-3c9f-403c-ac6b-229681a73c74
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -1043,6 +1043,7 @@
   ScriptInputsDefault:
     ghostHandsInEditor: true
     forceGhostHands: true
+    ghostReach: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1050,6 +1051,7 @@
       board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
       ghostHandsInEditor: true
       forceGhostHands: false
+      ghostReach: !<float> 45.000000
   ScriptTypes:
     "":
       {}
@@ -1182,6 +1184,22 @@
     - !<own> ca40734c-262f-48d3-affa-9f99cd2940f7
   Components:
     []
+- !<SceneObject/6ba530b7-3c9f-403c-ac6b-229681a73c74>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9503f263-a8bb-4619-b4a5-318dfda2b063
+    - !<own> bd87559d-523b-4047-aaf4-b08fbf288536
 - !<SceneObject/6c1f70d7-86d0-4972-b203-29780f8798e6>
   PrefabRemaps:
     []
@@ -1597,21 +1615,6 @@
     - !<own> 8cb3dd13-6ebf-41e6-9a23-94a69dd96f87
   Components:
     []
-- !<SceneObject/9366a3ba-efec-4d08-a3e8-1b0052be6202>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> ad4ce4bb-baf4-4773-b8a7-9803c530d002
 - !<SceneObject/9468c53c-f76f-49b7-8a49-b5ec6af1c5a3>
   PrefabRemaps:
     []
@@ -1628,6 +1631,22 @@
     - !<own> e9454e66-5d09-4a8a-bcd7-dea762326a48
   Components:
     []
+- !<ScriptComponent/9503f263-a8bb-4619-b4a5-318dfda2b063>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/988c408a-99dc-47e6-b7c4-efbf4bf8dc3c>
   PrefabRemaps:
     []
@@ -1861,22 +1880,6 @@
     - !<own> f6687ab7-52ac-408d-a892-8a9559125450
   Components:
     []
-- !<ScriptComponent/ad4ce4bb-baf4-4773-b8a7-9803c530d002>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/b22d97e6-4c06-4135-af29-d26adb2b9d86>
   PrefabRemaps:
     []
@@ -2057,6 +2060,22 @@
     - !<own> fe93d992-1114-4f1f-8bef-0a0bbd75747d
   Components:
     []
+- !<ScriptComponent/bd87559d-523b-4047-aaf4-b08fbf288536>
+  PrefabRemaps:
+    []
+  Name: AgentInteractScript
+  Enabled: true
+  ScriptAsset: !<reference> 29091811-e792-46be-bfa4-28ddec5f11be
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/bf2095b6-c6f8-48c8-b840-e0a6cec0dc99>
   PrefabRemaps:
     []
@@ -2126,6 +2145,9 @@
     intensity: true
     shadowStrength: true
     edgeFade: true
+    patchRadius: true
+    patchSoftness: true
+    patchCenter: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -2139,6 +2161,9 @@
       intensity: 0.750000
       shadowStrength: 0.920000
       edgeFade: 2.500000
+      patchRadius: !<float> 34.000000
+      patchSoftness: !<float> 16.000000
+      patchCenter: !<Vec2> {x: 0.000000, y: 2.000000}
   ScriptTypes:
     "":
       {}

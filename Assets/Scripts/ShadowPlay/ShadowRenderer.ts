@@ -70,6 +70,18 @@ export class ShadowRenderer extends BaseScriptComponent {
   @hint("Width of the soft fade at the window edge, cm.")
   edgeFade: number = 2.5
 
+  @input
+  @hint("On the book's wall: radius of the lamp's light patch, cm.")
+  patchRadius: number = 34
+
+  @input
+  @hint("On the book's wall: width of the patch's soft edge, cm.")
+  patchSoftness: number = 16
+
+  @input
+  @hint("On the book's wall: patch centre in board cm (x right, y up from the wall centre).")
+  patchCenter: vec2 = new vec2(0, 2)
+
   /** Surface albedo tint, set by SurfaceTint from the camera image (1,1,1 = neutral). */
   surfaceTint: vec3 = new vec3(1, 1, 1)
   /** Brightness compensation for the room's ambient light (set by SurfaceTint). */
@@ -82,6 +94,8 @@ export class ShadowRenderer extends BaseScriptComponent {
   private joints: vec3[][] = [[], []]
   private lampLocal: vec3 = vec3.zero()
   private poolRgb: vec3 = vec3.one()
+  /** Light-patch coverage at the last poolAt() point: 1 inside, 0 outside (always 1 when not pinned). */
+  private poolSpot = 1
 
   // Per hand (index 0 = left, 1 = right), per joint, in board cm.
   private pxs = [new Float32Array(JOINT_COUNT), new Float32Array(JOINT_COUNT)]
@@ -136,12 +150,13 @@ export class ShadowRenderer extends BaseScriptComponent {
     visual.mesh = this.poolBuilder.getMesh()
     if (this.poolMaterial) visual.mainMaterial = this.poolMaterial
     visual.setRenderOrder(1)
-    // On the book's wall the wall panel is already the lit surface: shadows darken it directly.
-    if (this.board.isPinned) visual.enabled = false
+    // On the book's wall: a soft round lamp patch over the wall (order 5), behind the shadows and the book.
+    if (this.board.isPinned) visual.setRenderOrder(5)
   }
 
   /** Lamp light arriving at board point (x, y), already tinted, as rgb in poolRgb. */
   private poolAt(x: number, y: number): void {
+    this.poolSpot = this.board.isPinned ? this.spotAt(x, y) : 1
     const L = this.lampLocal
     if (L.z <= 1) {
       this.poolRgb.x = this.poolRgb.y = this.poolRgb.z = 0
@@ -164,6 +179,14 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.poolRgb.z = Math.min(1, this.lampColor.z * this.surfaceTint.z * k)
   }
 
+  /** Soft round patch on the book's wall: 1 inside patchRadius, smooth fade over patchSoftness. */
+  private spotAt(x: number, y: number): number {
+    const dx = x - this.patchCenter.x
+    const dy = y - this.patchCenter.y
+    const t = Math.min(1, Math.max(0, (this.patchRadius - Math.sqrt(dx * dx + dy * dy)) / Math.max(0.001, this.patchSoftness)))
+    return t * t * (3 - 2 * t)
+  }
+
   private fillPool(): void {
     const w = this.board.width
     const h = this.board.height
@@ -175,7 +198,7 @@ export class ShadowRenderer extends BaseScriptComponent {
         const x = (u - 0.5) * w
         const y = (v - 0.5) * h
         this.poolAt(x, y)
-        o = this.writeVertex(this.poolVerts, o, x, y, 0, u, v, this.poolRgb.x, this.poolRgb.y, this.poolRgb.z, 1)
+        o = this.writeVertex(this.poolVerts, o, x, y, 0, u, v, this.poolRgb.x, this.poolRgb.y, this.poolRgb.z, this.poolSpot)
       }
     }
   }
@@ -229,8 +252,8 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.shadowBuilder.updateMesh()
     visual.mesh = this.shadowBuilder.getMesh()
     if (this.shadowMaterial) visual.mainMaterial = this.shadowMaterial
-    // Pinned: after the book's wall (order 4), before the book itself (order 10).
-    visual.setRenderOrder(this.board.isPinned ? 5 : 2)
+    // Pinned: after the wall (4) and the lamp patch (5), before the book itself (10).
+    visual.setRenderOrder(this.board.isPinned ? 6 : 2)
   }
 
   private jointRadius(j: number): number {
@@ -313,7 +336,12 @@ export class ShadowRenderer extends BaseScriptComponent {
     const cy = Math.max(-hh, Math.min(hh, y))
     this.poolAt(cx, cy)
     const k = 1 - c * this.shadowStrength
-    return this.writeVertex(this.shadowVerts, o, cx, cy, 0.05, 0, 0, this.poolRgb.x * k, this.poolRgb.y * k, this.poolRgb.z * k, 1)
+    // Min blending: outside the lamp patch (spot 0) the shadow is white = no change to the wall.
+    const s = this.poolSpot
+    const r = this.poolRgb.x * k * s + (1 - s)
+    const g = this.poolRgb.y * k * s + (1 - s)
+    const b = this.poolRgb.z * k * s + (1 - s)
+    return this.writeVertex(this.shadowVerts, o, cx, cy, 0.05, 0, 0, r, g, b, 1)
   }
 
   private writeHand(hand: number, visible: boolean): void {

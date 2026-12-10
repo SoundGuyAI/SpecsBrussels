@@ -1,17 +1,18 @@
 # Shadow Play — GeneratedSFX
 
 Import this folder in Lens Studio, then assign tracks on `ShadowPlaySfxBank`.
+Action one-shots are Mixkit / CC0 **real** recordings, gain-trimmed to stay subtle.
 
 ## Bridge (lorry)
 | File | Role | Source |
 | --- | --- | --- |
 | `lorry_idle.wav` | Engine loop | CC0 [qubodup](https://freesound.org/people/qubodup/sounds/187564/) |
-| `sea_wash.wav` | Sea bed | Mixkit License preview |
+| `sea_wash.wav` | Sea bed | Mixkit License |
 | `grass_breeze.wav` | Outdoor bed | CC0 [kyles](https://freesound.org/people/kyles/sounds/454359/) |
 | `splash.wav` | Fail splash | CC0 [cookies+policy](https://freesound.org/people/cookies+policy/sounds/563021/) |
-| `success_fanfare.wav` | Win | Local synth |
-| `countdown_tick.wav` | 3-2-1 | Local synth |
-| `lamp_hum.wav` | Lamp bed | Local synth |
+| `success_fanfare.wav` | Win (soft confirmation) | Mixkit [confirmation tone](https://mixkit.co/free-sound-effects/download/2867/) |
+| `countdown_tick.wav` | 3-2-1 (real clock tick) | Mixkit [clock ticker single](https://mixkit.co/free-sound-effects/download/1061/) |
+| `lamp_hum.wav` | Lamp bed | Local soft hum |
 
 ## Umbrella / cat
 | File | Role | Source |
@@ -23,12 +24,17 @@ Import this folder in Lens Studio, then assign tracks on `ShadowPlaySfxBank`.
 | File | Role | Source |
 | --- | --- | --- |
 | `balloon_pop.wav` | Per-pop | CC0 [qubodup](https://freesound.org/people/qubodup/sounds/182856/) |
-| `fail_thud.wav` | Gift escapes | Local synth |
+| `fail_thud.wav` | Soft wood fail | Mixkit [wood hard hit](https://mixkit.co/free-sound-effects/download/2182/) |
 
 ## Book
-`page_turn.wav`, `pop_up.wav` — local synth (also used by `PopUpBookAudioController` via `requireAsset`).
+| File | Role | Source |
+| --- | --- | --- |
+| `page_turn.wav` | Page flip | Mixkit [page turn single](https://mixkit.co/free-sound-effects/download/1104/) |
+| `pop_up.wav` | Pop-up rise | Mixkit [paper slide](https://mixkit.co/free-sound-effects/download/1530/) |
+
+Also used by `PopUpBookAudioController` via `requireAsset` when Inspector slots are empty.
 
 ## Wiring
 1. SceneObject `ShadowPlayAudio` with `ShadowPlaySfxBank` + `LevelAmbientDirector`.
-2. Assign the WAV tracks on the bank.
+2. Assign the WAV tracks on the bank (same filenames → re-import / refresh if needed).
 3. `BridgeLevel.sfx` / `BalloonLevel.sfx` → bank; director `bookLevels` → `BookLevels`.

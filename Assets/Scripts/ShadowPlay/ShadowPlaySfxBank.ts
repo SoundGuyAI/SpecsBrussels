@@ -83,7 +83,7 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   lorryVolume: number = 0.3
 
   @input
-  @hint("Volume for one-shot SFX.")
+  @hint("Volume for one-shot SFX (kept modest so book/UI cues stay soft).")
   sfxVolume: number = 0.45
 
   private root: SceneObject
@@ -125,11 +125,11 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.8, false)
     this.successBase = this.sfxVolume * 0.175 // a quarter of before
     this.successOne = this.make("Success", this.success, this.successBase, false)
-    this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.6, false)
-    this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume, false)
-    this.popOne = this.make("PopUp", this.popUp, this.sfxVolume * 0.6, false)
-    this.balloonOne = this.make("BalloonPop", this.balloonPop, this.sfxVolume, false)
-    this.failOne = this.make("FailThud", this.failThud, this.sfxVolume * 0.9, false)
+    this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.55, false)
+    this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume * 0.75, false)
+    this.popOne = this.make("PopUp", this.popUp, this.sfxVolume * 0.65, false)
+    this.balloonOne = this.make("BalloonPop", this.balloonPop, this.sfxVolume * 0.8, false)
+    this.failOne = this.make("FailThud", this.failThud, this.sfxVolume * 0.65, false)
     const zap = this.electricZap || (requireAsset("../../GeneratedSFX/electric_zap.wav") as AudioTrackAsset)
     this.zapOne = this.make("ElectricZap", zap, this.sfxVolume * 0.9, false)
     // Bird level: a wing flap when the hawk swoops / hits a hand, and quiet birdsong behind it.

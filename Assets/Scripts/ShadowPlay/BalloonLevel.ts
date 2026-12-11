@@ -73,6 +73,9 @@ const FLIGHTS = [
   {dir: 1, v: 0.64}
 ]
 
+/** Which pitch each parcel's balloon pops at (ShadowPlaySfxBank.playBalloonPop: 0 low, 1 normal, 2 high). */
+const POP_PITCH = [2, 0, 1]
+
 /** Seconds per frame of the pop animation (balloon_pop_1..4), before the limp string (pop_5) falls away. */
 const POP_FRAME_TIME = 0.06
 
@@ -232,7 +235,7 @@ export class BalloonLevel extends BaseScriptComponent {
 
   @input
   @hint("Balloon width, as a fraction of the art frame's width.")
-  balloonSize: number = 0.1
+  balloonSize: number = 0.08
 
   @input
   @hint("Cat height, as a fraction of the art frame's height.")
@@ -942,7 +945,8 @@ export class BalloonLevel extends BaseScriptComponent {
     if (b.phase !== "up") return
     b.phase = "popping"
     b.t = 0
-    if (this.sfx) this.sfx.playBalloonPop()
+    // Each balloon has its own pitch (high, low, normal) so three pops in a row don't sound the same.
+    if (this.sfx) this.sfx.playBalloonPop(POP_PITCH[this.parcels.indexOf(p) % POP_PITCH.length])
     let left = 0
     for (const q of this.parcels) if (!q.waiting && q.balloon.phase === "up") left++
     print("[BalloonLevel] Pop! " + left + " balloon(s) still flying.")

@@ -23,7 +23,8 @@ Action one-shots are Mixkit / CC0 **real** recordings, gain-trimmed to stay subt
 ## Balloon
 | File | Role | Source |
 | --- | --- | --- |
-| `balloon_pop.wav` | Per-pop | CC0 [qubodup](https://freesound.org/people/qubodup/sounds/182856/) |
+| `balloon_pop.wav` | Per-pop (normal pitch) | CC0 [LilMati – Pop 01](https://freesound.org/people/LilMati/sounds/506546/) |
+| `balloon_pop_low.wav` / `balloon_pop_high.wav` | Same pop pitched ×0.84 / ×1.19, one per balloon | CC0 LilMati (as above) |
 | `fail_thud.wav` | Soft wood fail | Mixkit [wood hard hit](https://mixkit.co/free-sound-effects/download/2182/) |
 
 ## Book

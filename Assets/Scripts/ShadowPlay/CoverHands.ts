@@ -9,7 +9,7 @@
  * Editor: the book is never locked (pull it open as usual). To try the pose, hold the mouse on the screen to raise both hands,
  * and drag them into place.
  */
-import {getSpreadIndex, setOpenLocked} from "../../PopUpBook/Scripts/PopUpBookRuntime"
+import {bookRuntime, getSpreadIndex, setOpenLocked} from "../../PopUpBook/Scripts/PopUpBookRuntime"
 import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 import {DASH_FITS, DASH_PERIOD, DASH_STEPS, DASH_WAITING, DASH_WIDTH, drawDash, resample} from "./Dashes"
 import {drawCountdown} from "./Countdown"
@@ -123,21 +123,26 @@ export class CoverHands {
 
   /** Call every frame, after the hand shadows have been worked out. */
   update(): void {
-    const spread = getSpreadIndex()
+    const spread = bookRuntime.openSpread
     // Done once per opening of the book: coming back to How to play from a level doesn't ask again.
-    if (spread === 0) this.opened = false
-    // Gone as soon as the page starts to turn forward (the spread itself only changes halfway over).
+    if (spread === 0 && getSpreadIndex() === 0) this.opened = false
     const book = this.board.popUpBook
-    const turningOn = !!book && book.getBookPosition() > HANDS_SPREAD + TURN_STARTED
-    const asking = spread === HANDS_SPREAD && !this.opened && !turningOn
+    const position = book ? book.getBookPosition() : spread
+    const turning = Math.abs(position - Math.round(position)) > TURN_STARTED
+    // Shown from when the page is half way over until the next is (TurnFade fades them with the turn), but only
+    // asked for while it lies flat.
+    const showing = spread === HANDS_SPREAD && !this.opened
+    const asking = showing && !turning
     // In the editor the page can also just be pulled over.
     setOpenLocked(!this.opened && !this.isEditor, HANDS_SPREAD)
-    this.visual.enabled = asking
+    this.visual.enabled = showing
     this.hands.posedHands = asking ? this.worldPose() : null
     if (!asking) {
       this.held = 0
       this.celebrating = 0
-      this.drawnKey = ""
+      this.fits[0] = this.fits[1] = false
+      if (showing) this.draw()
+      else this.drawnKey = ""
       return
     }
     if (this.celebrating > 0) {

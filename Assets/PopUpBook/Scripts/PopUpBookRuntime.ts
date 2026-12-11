@@ -11,7 +11,10 @@ export interface WallRect {
 
 export const bookRuntime = {
   wallRect: {width: 130, height: 64, centerY: 9} as WallRect,
+  /** The spread the book has settled on (set once a turn finishes). */
   spreadIndex: 0,
+  /** The spread showing right now: changes as a turning page passes half way. */
+  openSpread: 0,
   /** The page can't be turned forward from spread `lockedSpread` (CoverHands: the hand pose comes first). */
   openLocked: false,
   /** The spread the lock holds (CoverHands: the How to play page). */

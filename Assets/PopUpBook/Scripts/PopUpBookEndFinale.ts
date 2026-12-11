@@ -12,7 +12,7 @@
 import {LAYOUT, SHADOW} from "./PopUpBookSceneContracts"
 import {cardQuad, toRenderMesh} from "./PopUpBookMeshBuilder"
 import {PopUpBookPopUpCard} from "./PopUpBookPopUpCard"
-import {getSpreadIndex} from "./PopUpBookRuntime"
+import {bookRuntime} from "./PopUpBookRuntime"
 import {makeTextureSilhouette} from "./PopUpBookShadowQuad"
 
 /** Seconds after the page is fully open before the rock comes in. */
@@ -125,12 +125,12 @@ export class PopUpBookEndFinale extends BaseScriptComponent {
   private tick(): void {
     if (!this.card) return
     const s = this.card.getShadowState()
-    const here = getSpreadIndex() === this.spread && s.rise > 0.03
+    const here = bookRuntime.openSpread === this.spread && s.rise > 0.03
     if (!here) {
       this.show(this.title, false)
       for (const f of this.figures) this.show(f, false)
       this.show(this.rock, false)
-      if (getSpreadIndex() !== this.spread) this.reset()
+      if (bookRuntime.openSpread !== this.spread) this.reset()
       return
     }
     const dt = Math.min(0.05, getDeltaTime())

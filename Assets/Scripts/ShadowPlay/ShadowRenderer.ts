@@ -6,6 +6,7 @@ import {CoverLogo} from "./CoverLogo"
 import {pageLight} from "./PageLight"
 import {Projector} from "./Projector"
 import {StarPage} from "./StarPage"
+import {TurnFade} from "./TurnFade"
 import {createFlatBuilder, FLOATS_PER_VERTEX} from "./FlatMesh"
 import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 
@@ -178,6 +179,8 @@ export class ShadowRenderer extends BaseScriptComponent {
   private projector: Projector | null = null
   /** The stars shown once a page is solved (only on the book's wall). */
   private starPage: StarPage | null = null
+  /** Fades the shadows as a page turns (only on the book's wall). */
+  private turnFade: TurnFade | null = null
   private perHandVerts = 0
 
   onAwake(): void {
@@ -200,6 +203,7 @@ export class ShadowRenderer extends BaseScriptComponent {
       this.coverLogo = new CoverLogo(this.board)
       this.projector = new Projector(this.board, this)
       this.starPage = new StarPage(this.board, this)
+      if (this.poolMaterial) this.turnFade = new TurnFade(this.board, this)
     })
     this.createEvent("LateUpdateEvent").bind(() => {
       this.render()
@@ -207,6 +211,7 @@ export class ShadowRenderer extends BaseScriptComponent {
       if (this.coverLogo) this.coverLogo.update()
       if (this.projector) this.projector.update()
       if (this.starPage) this.starPage.update()
+      if (this.turnFade) this.turnFade.update()
     })
   }
 

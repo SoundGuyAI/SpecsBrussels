@@ -9,6 +9,7 @@ import {CardDef, clamp01} from "./PopUpBookSpreadData"
 import {PopUpBookPage} from "./PopUpBookPage"
 import {PopUpBookPopUpCard} from "./PopUpBookPopUpCard"
 import {BuiltCard} from "./PopUpBookBuilder"
+import {bookRuntime} from "./PopUpBookRuntime"
 
 function smooth(x: number): number {
   const t = clamp01(x)
@@ -136,6 +137,7 @@ export class PopUpBookPoseController extends BaseScriptComponent {
   setLeafTurn(k: number, t: number): void {
     this.turn[k] = clamp01(t)
     this.pages[k].setTurn(this.turn[k])
+    bookRuntime.openSpread = this.getSpreadIndex()
     this.refreshAll()
   }
 

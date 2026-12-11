@@ -17,6 +17,11 @@ const LEVEL_BY_SPREAD: (string | null)[] = [
   null // The End
 ]
 
+/** The level on a spread, or null. */
+export function levelAt(spread: number): string | null {
+  return LEVEL_BY_SPREAD[spread] || null
+}
+
 const NAME_BY_SPREAD: string[] = [
   "Cover",
   "How to play",

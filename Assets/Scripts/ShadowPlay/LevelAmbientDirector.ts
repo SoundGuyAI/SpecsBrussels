@@ -1,10 +1,12 @@
 /**
  * LevelAmbientDirector: listens to BookLevels and drives ShadowPlaySfxBank ambients.
  * Attach next to BookLevels + ShadowPlaySfxBank. Optional cat purr after umbrella settle time.
- * Also enables CatLevelHost only on the cat page (host stays disabled at boot so it does not
- * crash Preview by touching ShadowBoard before that component is awake).
+ * Also enables the cat, balloon and bird hosts only for their pages (they stay disabled at boot so they do not
+ * crash Preview by touching ShadowBoard before that component is awake): on as the page turning to them passes half
+ * way, so that their shadows fade in with it, and off once the book has settled on another page.
  */
-import {BookLevels, LevelState} from "./BookLevels"
+import {bookRuntime} from "../../PopUpBook/Scripts/PopUpBookRuntime"
+import {BookLevels, LevelState, levelAt} from "./BookLevels"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 
 @component
@@ -73,7 +75,15 @@ export class LevelAmbientDirector extends BaseScriptComponent {
     return null
   }
 
+  /** The page turning over has passed half way: its level has to be ready to fade in. */
+  private enableComingLevel(): void {
+    const id = levelAt(bookRuntime.openSpread)
+    const host = id === "cat" ? this.catHost : id === "balloon" ? this.balloonHost : id === "bird" ? this.birdHost : null
+    if (host && !host.enabled) host.enabled = true
+  }
+
   private tick(): void {
+    this.enableComingLevel()
     if (this.purrAt < 0) return
     if (getTime() < this.purrAt) return
     this.purrAt = -1

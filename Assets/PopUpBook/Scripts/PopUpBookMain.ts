@@ -144,6 +144,21 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("Balloon page: Balloon Scene/Book/balloon-book-tree.png (the tree and its branch)")
+  balloonTreeTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Balloon page: Balloon Scene/Book/balloon-book-ground.png (the meadow)")
+  balloonGroundTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Balloon page: Balloon Scene/Book/balloon-book-cat.png (the cat, a V-fold in the middle)")
+  balloonCatTexture: Texture
+
+  @input
+  @allowUndefined
   @hint("Optional page-turn SFX.")
   pageTurnSfx: AudioTrackAsset
 
@@ -321,7 +336,10 @@ export class PopUpBookMain extends BaseScriptComponent {
         bridgeSeaFar: this.bridgeSeaFarTexture || null,
         bridgeSeaNear: this.bridgeSeaNearTexture || null,
         bridgeCloud: this.bridgeCloudTexture || null,
-        bridgeGulls: this.bridgeGullsTexture || null
+        bridgeGulls: this.bridgeGullsTexture || null,
+        balloonTree: this.balloonTreeTexture || null,
+        balloonGround: this.balloonGroundTexture || null,
+        balloonCat: this.balloonCatTexture || null
       },
       wall: {
         material: this.wallMaterial || null,

@@ -252,80 +252,139 @@ function rockDiorama(): CardDef[] {
  * Unfolds back to front: hills, trees, grass, the front hill, then the cat on its crest.
  */
 const CAT_SPREAD = 2
-/** Landscape width across the open book, cm (19 cm on each page). */
-const CAT_SCENE_W = 38
-/** The cat's width, cm: the hero of the page. */
-const CAT_W = 8
 
-/** One landscape layer (art w x h px) split at the spine into a left-page and a right-page card. */
-function catLayer(id: string, slot: string, artW: number, artH: number, hinge: number, riseFrom: number,
-  riseTo: number, order: number): CardDef[] {
-  const half = CAT_SCENE_W / 2
-  const h = (CAT_SCENE_W * artH) / artW
-  // The right half drops to meet the left at the spine, so its bottom strip sinks into its higher page. Trim the
-  // same strip off the left half's bottom (and raise it by as much) so the two bottoms meet level at the spine
-  // instead of making a step in the layer.
-  const step = Math.max(0, -pageFit(CAT_SPREAD, "right", 0).liftCm)
+/**
+ * The right page rides higher than the left on the unturned leaves (by this much at the spine, cm). Pieces split
+ * at the spine hang from the left page's height there, so their right halves' bottom strip sinks into the right
+ * page; trimming the same strip off the left halves (and raising them by as much) keeps the halves level.
+ */
+function spineStep(spread: number): number {
+  return Math.max(0, -pageFit(spread, "right", 0).liftCm)
+}
+
+interface SceneLayer {
+  spread: number
+  id: string
+  slot: string
+  /** The art's size in px (the layer is sceneW wide, height to scale). */
+  artW: number
+  artH: number
+  sceneW: number
+  hinge: number
+  riseFrom: number
+  riseTo: number
+  order: number
+}
+
+/** One landscape layer split at the spine into a left-page and a right-page card that meet level there. */
+function sceneLayer(l: SceneLayer): CardDef[] {
+  const half = l.sceneW / 2
+  const h = (l.sceneW * l.artH) / l.artW
+  const step = spineStep(l.spread)
+  const common = {slot: l.slot, hinge: l.hinge, riseFrom: l.riseFrom, riseTo: l.riseTo, order: l.order,
+    spread: l.spread, w: half}
   return [
-    bookPiece({id: id + "L", slot, side: "left", x: -half / 2, w: half, h: h - step, lift: step, hinge, riseFrom,
-      riseTo, order, spread: CAT_SPREAD, uv: [0, step / h, 0.5, 1]}),
-    bookPiece({id: id + "R", slot, side: "right", x: half / 2, w: half, h, hinge, riseFrom, riseTo, order,
-      spread: CAT_SPREAD, uv: [0.5, 0, 1, 1]})
+    bookPiece({...common, id: l.id + "L", side: "left", x: -half / 2, h: h - step, lift: step, uv: [0, step / h, 0.5, 1]}),
+    bookPiece({...common, id: l.id + "R", side: "right", x: half / 2, h, uv: [0.5, 0, 1, 1]})
   ]
 }
 
-/**
- * The cat (cat-book-cat.png, 475 x 380 px): a rigid V-fold split at its centre column, crease on the spine at
- * the back and the halves coming forward at 30 deg, so it reads as a V as it unfolds. It sits on the crest of the
- * front hill (lifted by CAT_ON_HILL, the mound's height at the spine), standing 1.7 cm in front of that hill's
- * card so the fold never reaches into it; the V's forward reach (4 cm x sin 30 = 2 cm) stays inside the page.
- */
-const CAT_VFOLD_DEG = 30
-/** Height of the front hill's crest above the page at the spine (cat-book-foreground.png, 6.2 cm card), cm. */
-const CAT_ON_HILL = 3.6
-const CAT_FRONT_HILL_HINGE = 470
+interface Figure {
+  spread: number
+  id: string
+  slot: string
+  artW: number
+  artH: number
+  /** Width on the book, cm. */
+  w: number
+  hinge: number
+  /** V angle, degrees (crease at the back on the spine, halves coming forward). */
+  vfoldDeg: number
+  /** Raises the figure onto the ground it stands on, cm above the page at the spine. */
+  onGround: number
+  order: number
+}
 
-function catVFold(): CardDef[] {
-  const h = (CAT_W * 380) / 475
-  // Both halves hang from the lower (left) spine hinge, so the right half's bottom strip sinks into its page,
-  // which rides this much higher on the unturned leaves. Trim the same strip off the left half's bottom (and lift
-  // it by as much) so the two halves meet level at the spine instead of the cat looking broken.
-  const step = Math.max(0, -pageFit(CAT_SPREAD, "right", 0).liftCm)
-  const v0 = step / h
+/** A figure as a rigid V-fold split at its centre column, crease on the spine; its halves meet level there. */
+function figureVFold(f: Figure): CardDef[] {
+  const h = (f.w * f.artH) / f.artW
+  const step = spineStep(f.spread)
   const sides: Side[] = ["left", "right"]
   return sides.map((side) =>
-    card(side === "left" ? "CatCatL" : "CatCatR", side, CAT_FRONT_HILL_HINGE + 50, "#ffffff", {
+    card(f.id + (side === "left" ? "L" : "R"), side, f.hinge, "#ffffff", {
       lean: 0,
       xOffset: side === "right" ? -10 : 10,
       pivot: "inner",
       vfold: true,
-      vfoldGroup: "cat",
-      vfoldDeg: CAT_VFOLD_DEG,
-      textureSlot: "catCat",
-      uvRect: side === "left" ? [0, v0, 0.5, 1] : [0.5, 0, 1, 1],
-      widthCm: CAT_W / 2,
+      vfoldGroup: f.id,
+      vfoldDeg: f.vfoldDeg,
+      textureSlot: f.slot,
+      uvRect: side === "left" ? [0, step / h, 0.5, 1] : [0.5, 0, 1, 1],
+      widthCm: f.w / 2,
       heightCm: side === "left" ? h - step : h,
-      liftCm: CAT_ON_HILL + (side === "left" ? step : 0),
-      renderOrder: 15,
+      liftCm: f.onGround + (side === "left" ? step : 0),
+      renderOrder: f.order,
       castShadow: false
     })
   )
 }
 
+/** Landscape width across the open book, cm (19 cm on each page). */
+const SCENE_W = 38
+
+/**
+ * The Cat page's cat (cat-book-cat.png, 475 x 380 px, 8 cm wide): a 30 deg V-fold sitting on the crest of the
+ * front hill (3.6 cm above the page at the spine), 1.7 cm in front of that hill's card so the fold never reaches
+ * into it; the V's forward reach (4 cm x sin 30 = 2 cm) stays inside the page.
+ */
+const CAT_FRONT_HILL_HINGE = 470
+
 function catDiorama(): CardDef[] {
+  const layer = (id: string, slot: string, artW: number, artH: number, hinge: number, riseFrom: number,
+    riseTo: number, order: number) =>
+    sceneLayer({spread: CAT_SPREAD, id, slot, artW, artH, sceneW: SCENE_W, hinge, riseFrom, riseTo, order})
   return [
     // Hills with little pines at the back (6.8 cm tall: hinge 210 = 7 cm).
-    ...catLayer("CatDistant", "catDistant", 1673, 298, 210, 0, 0.35, 10),
+    ...layer("CatDistant", "catDistant", 1673, 298, 210, 0, 0.35, 10),
     // The tall pines (11.9 cm: hinge 365 = 12.2 cm).
-    ...catLayer("CatMid", "catMid", 1533, 480, 365, 0.1, 0.45, 11),
+    ...layer("CatMid", "catMid", 1533, 480, 365, 0.1, 0.45, 11),
     // Grass with the mushroom and plants (7 cm), just in front of the pines.
-    ...catLayer("CatGround", "catGround", 1272, 235, 400, 0.2, 0.55, 12),
+    ...layer("CatGround", "catGround", 1272, 235, 400, 0.2, 0.55, 12),
     // The front hill: grass tufts on a strip of solid ground (6.2 cm), well in from the front edge (clear of the
-    // stacked leaves' edges). The cat sits on its crest, 1.7 cm in front of it. The right half drops ~1.3 cm into its higher page to meet the left at the
-    // spine; the solid base is what sinks, so the tufts stay whole.
-    ...catLayer("CatForeground", "catForeground", 1393, 225, CAT_FRONT_HILL_HINGE, 0.3, 0.65, 14),
+    // stacked leaves' edges); the solid base is what sinks on the higher right page, so the tufts stay whole.
+    ...layer("CatForeground", "catForeground", 1393, 225, CAT_FRONT_HILL_HINGE, 0.3, 0.65, 14),
     // The cat on the crest of the front hill, folding as a V in the middle of the book.
-    ...catVFold()
+    ...figureVFold({spread: CAT_SPREAD, id: "CatCat", slot: "catCat", artW: 475, artH: 380, w: 8,
+      hinge: CAT_FRONT_HILL_HINGE + 50, vfoldDeg: 30, onGround: 3.6, order: 15})
+  ]
+}
+
+/**
+ * Balloon page (spread 3): the wall game's scene as cardboard cut-outs (Balloon Scene/Book) in the same kraft
+ * palette. The tree stands at the back left with its leafy branch reaching over the scene (as in the wall's top
+ * left); the meadow (grass, bushes, the mound and mushrooms) spans both pages; the cat looking up at the balloons
+ * sits on the grass in the middle as a V-fold. No balloons, gift or clouds on the book: BalloonLevel draws them.
+ * On this spread both pages sit at the same height, so nothing steps at the spine.
+ * Unfolds: the meadow, the tree, then the cat.
+ */
+const BALLOON_SPREAD = 3
+const BALLOON_TREE_H = 14.5
+const BALLOON_MEADOW_HINGE = 400
+
+function balloonDiorama(): CardDef[] {
+  const treeW = (BALLOON_TREE_H * 840) / 900
+  return [
+    // The tree (840 x 900 px, 13.5 x 14.5 cm): its trunk on the left page's outer edge, standing just in front of
+    // the meadow, the branch reaching over the scene (hinge 445 = 14.8 cm >= its height).
+    bookPiece({id: "BalloonTree", slot: "balloonTree", side: "left", spread: BALLOON_SPREAD, x: -19.4 + treeW / 2,
+      w: treeW, h: BALLOON_TREE_H, hinge: 445, riseFrom: 0.2, riseTo: 0.6, order: 13}),
+    // The meadow (1396 x 200 px, 5.4 cm), across both pages.
+    ...sceneLayer({spread: BALLOON_SPREAD, id: "BalloonGround", slot: "balloonGround", artW: 1396, artH: 200,
+      sceneW: SCENE_W, hinge: BALLOON_MEADOW_HINGE, riseFrom: 0.15, riseTo: 0.5, order: 11}),
+    // The cat (514 x 482 px, 7.5 cm wide) on the grass at the dip in the middle (0.85 cm above the page), looking
+    // up at the balloons: a 30 deg V-fold 1.7 cm in front of the meadow.
+    ...figureVFold({spread: BALLOON_SPREAD, id: "BalloonCat", slot: "balloonCat", artW: 514, artH: 482, w: 7.5,
+      hinge: BALLOON_MEADOW_HINGE + 50, vfoldDeg: 30, onGround: 0.85, order: 12})
   ]
 }
 
@@ -449,16 +508,11 @@ export const SPREADS: SpreadDef[] = [
   {
     name: "Balloon",
     levelId: "balloon",
-    left: flat("#e4eef6"),
-    right: flat("#e4eef6"),
-    cards: [
-      levelTitleCard("balloon", "BALLOON", "#5a9ec4"),
-      card("BalloonHint", "left", 280, "#a8cfe0", {
-        lean: 0,
-        scale: 0.7,
-        label: "POP THE\nBALLOONS"
-      })
-    ]
+    left: flat("#ece6dc"),
+    right: flat("#ece6dc"),
+    // Page 3: the tree, the meadow and the cat as cardboard (see balloonDiorama). Playable: BalloonLevel draws
+    // the wall (balloons, gift, clouds), so these don't cast shadows.
+    cards: balloonDiorama()
   },
   {
     name: "Rock Rescue",

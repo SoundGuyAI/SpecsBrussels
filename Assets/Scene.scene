@@ -1244,6 +1244,9 @@
       bridgeSeaNearTexture: !<reference.Texture> 0ac08d41-930a-4bbc-9e23-26382dcec182
       bridgeCloudTexture: !<reference.Texture> 97ef4f81-a125-43af-9734-671975bcb4d4
       bridgeGullsTexture: !<reference.Texture> 5a91cc7a-e492-443b-88c7-feed2d7212d9
+      balloonTreeTexture: !<reference.Texture> 9fa7c9b8-da63-4660-b294-5597561e01fd
+      balloonGroundTexture: !<reference.Texture> dc99a7ee-bacd-493d-ba90-d00409ce7464
+      balloonCatTexture: !<reference.Texture> c0b45fed-e156-4b58-abb9-47bb7674e690
       pageTurnSfx: !<reference.AudioTrackAsset> 0fae2d0a-790a-47b9-8fef-8f70b965323b
       popUpSfx: !<reference.AudioTrackAsset> b39ffd92-2014-4cbe-8910-c95068b2a024
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000

@@ -29,6 +29,9 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    balloonCatTexture: false
+    balloonGroundTexture: false
+    balloonTreeTexture: false
     baseMaterial: false
     bookShadows: false
     bridgeCliffTexture: false
@@ -107,6 +110,9 @@
       bridgeSeaNearTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       bridgeCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       bridgeGullsTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      balloonTreeTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      balloonGroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      balloonCatTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -155,6 +161,9 @@
     - '// @input Asset.Texture bridgeSeaNearTexture {"hint":"Bridge page, back: Truck Scene/Book/bridge-book-sea-near.png (near row of waves, a V-fold across the spine)"}'
     - '// @input Asset.Texture bridgeCloudTexture {"hint":"Bridge page, sky: Truck Scene/Book/bridge-book-cloud.png"}'
     - '// @input Asset.Texture bridgeGullsTexture {"hint":"Bridge page, sky: Truck Scene/Book/bridge-book-gulls.png"}'
+    - '// @input Asset.Texture balloonTreeTexture {"hint":"Balloon page: Balloon Scene/Book/balloon-book-tree.png (the tree and its branch)"}'
+    - '// @input Asset.Texture balloonGroundTexture {"hint":"Balloon page: Balloon Scene/Book/balloon-book-ground.png (the meadow)"}'
+    - '// @input Asset.Texture balloonCatTexture {"hint":"Balloon page: Balloon Scene/Book/balloon-book-cat.png (the cat, a V-fold in the middle)"}'
     - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'

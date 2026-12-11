@@ -7,7 +7,7 @@
  * The sign is drawn solid (not Min blended like the shadows), in the lamp's light, so it reads the same whatever
  * scenery is behind it.
  */
-import {FailSign} from "./FailSign"
+import {FRONT_ORDER, FailSign} from "./FailSign"
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
@@ -19,8 +19,6 @@ const REST_Y = -0.17
 export const RETRY_DELAY = 1.0
 const RISE_TIME = 0.6
 const SINK_TIME = 0.4
-/** In front of the level's art and the hand shadows (7), behind the book's pop-ups (10). */
-const RENDER_ORDER = 8
 
 function arc(cx: number, cy: number, r: number, a0: number, a1: number): number[][] {
   const n = 14
@@ -81,7 +79,7 @@ export class RetrySign {
     mat.mainPass.depthTest = false
     mat.mainPass.depthWrite = false
     this.visual.mainMaterial = mat
-    this.visual.setRenderOrder(RENDER_ORDER)
+    this.visual.setRenderOrder(FRONT_ORDER)
     this.visual.enabled = false
   }
 

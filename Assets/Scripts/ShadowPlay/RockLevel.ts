@@ -108,6 +108,9 @@ const RUBBLE = [
   [0.604, 0.95],
   [0.594, 0.905]
 ]
+/** The RETRY sign stands midway between the cliff's side and the smashed house's rubble (frame u). */
+const RETRY_U0 = 0.29
+const RETRY_U1 = 0.565
 /** Frame u where the near row of houses (02-house-bg-1) ends and the far row's buildings begin. */
 const NEAR_ROW_END_U = 0.805
 /** Ground among the near houses, frame u (a rock landing here hits the village). */
@@ -480,7 +483,6 @@ export class RockLevel extends BaseScriptComponent {
     // Drawn over the art, not Min blended: its lit middle has to show on the dark houses.
     this.impactLayer = this.makeArtLayer("RockImpacts", IMPACT_TEX, 0)
     this.impactLayer.mat.mainPass.blendMode = BlendMode.Normal
-    this.impactLayer.visual.setRenderOrder(this.board.isPinned ? 8 : 3)
 
     const batObj = global.scene.createSceneObject("RockBats")
     batObj.setParent(this.board.getSceneObject())
@@ -605,6 +607,7 @@ export class RockLevel extends BaseScriptComponent {
       this.fw = (this.fh * FRAME_W) / FRAME_H
     }
     print("[RockLevel] Light: bright from y " + lo.toFixed(1) + " to " + hi.toFixed(1) + " cm; ground at " + this.groundY.toFixed(1) + ", scene " + this.fw.toFixed(1) + " cm wide.")
+    this.retry.x = this.fx((RETRY_U0 + RETRY_U1) / 2)
     // The hill carries on up and off the left of the screen.
     const hillX = Math.min(this.fx(0), -this.halfW) - HILL_RUN
     this.cliffPts = [hillX, this.fy(CLIFF[1]) + (this.fx(0) - hillX) * HILL_RISE]

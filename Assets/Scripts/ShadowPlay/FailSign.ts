@@ -2,10 +2,21 @@
  * FailSign: the letters F, A, I, L that drop from above the screen on chains when a try fails, on every Shadow
  * Play level (RetrySign owns it). They fall one after another, snap taut, swing and knock into each other, and are
  * hauled back up when the next try starts.
+ *
+ * Drawn over everything else on the screen: a solid lit backing first, then the letters' soft shadows on it, so they
+ * stand out from dark scenery too. On the plain light the backing can't be seen.
  */
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
+
+/**
+ * Draw order of the FAIL letters and the RETRY sign: in front of everything on the screen (the levels' art, effects
+ * and the hand shadows are 8 or less), behind the book's pop-ups (10).
+ */
+export const FRONT_ORDER = 9
+/** The FAIL letters' lit backing: just under them. */
+const BACKING_ORDER = 8
 
 /** Letter height, as a fraction of the screen's height, and the soft edge of the shadows, cm. */
 const LETTER_H = 0.16
@@ -47,6 +58,10 @@ export class FailSign {
   private visual: RenderMeshVisual
   private verts: number[] = []
   private idx: number[] = []
+  /** The letters' shapes again, plain lit. */
+  private backBuilder: MeshBuilder
+  private backVisual: RenderMeshVisual
+  private backVerts: number[] = []
   private light: vec3 = vec3.one()
   private time = 0
   /** The letters (none = no sign), and whether they are being hauled back up. */
@@ -60,8 +75,18 @@ export class FailSign {
     this.visual = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     this.visual.mesh = this.builder.getMesh()
     this.visual.mainMaterial = shadows.shadowMaterial
-    this.visual.setRenderOrder(board.isPinned ? 7 : 2)
+    this.visual.setRenderOrder(FRONT_ORDER)
     this.visual.enabled = false
+
+    this.backBuilder = createFlatBuilder()
+    this.backVisual = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.backVisual.mesh = this.backBuilder.getMesh()
+    const mat = shadows.poolMaterial.clone()
+    mat.mainPass.depthTest = false
+    mat.mainPass.depthWrite = false
+    this.backVisual.mainMaterial = mat
+    this.backVisual.setRenderOrder(BACKING_ORDER)
+    this.backVisual.enabled = false
   }
 
   private get failH(): number {
@@ -115,7 +140,7 @@ export class FailSign {
   hide(): void {
     this.failSign = []
     this.failLifting = false
-    this.visual.enabled = false
+    this.visual.enabled = this.backVisual.enabled = false
   }
 
   /** Call every frame. */
@@ -125,7 +150,7 @@ export class FailSign {
       this.time += dt
       this.simulate(dt)
     }
-    this.visual.enabled = this.failSign.length > 0
+    this.visual.enabled = this.backVisual.enabled = this.failSign.length > 0
     if (this.visual.enabled) this.drawFailSign()
   }
 
@@ -228,11 +253,11 @@ export class FailSign {
     }
   }
 
-  /** The chains (links alternately face-on rings and edge-on bars) and the letters, as shadow. */
+  /** The chains (links alternately face-on rings and edge-on bars) and the letters. */
   private drawFailSign(): void {
     this.verts.length = 0
     this.idx.length = 0
-    this.light = this.shadows.lightAt(0, 0)
+    this.backVerts.length = 0
     const h = this.failH
     for (const L of this.failSign) {
       const n = L.pts.length
@@ -277,12 +302,20 @@ export class FailSign {
       }
     }
     replaceMesh(this.builder, this.verts, this.idx)
+    replaceMesh(this.backBuilder, this.backVerts, this.idx)
   }
 
   // ---------- drawing (Min blended: shade 0 = full shadow, 1 = the plain light, i.e. nothing) ----------
 
+  /** Takes the lamp's light on the wall at (x, y) for the next shape. */
+  private lightFrom(x: number, y: number): void {
+    const l = this.shadows.lightAt(x, y)
+    this.light = l.uniformScale(this.shadows.visibilityAt(x, y))
+  }
+
   private vertex(x: number, y: number, shade: number): void {
     pushVertex(this.verts, x, y, 0.1, 0, 0, this.light.x * shade, this.light.y * shade, this.light.z * shade, 1)
+    pushVertex(this.backVerts, x, y, 0.1, 0, 0, this.light.x, this.light.y, this.light.z, 1)
   }
 
   /** Joins consecutive rows of `n` vertices into a band, from vertex `first`; closed = each row is a loop. */
@@ -305,6 +338,7 @@ export class FailSign {
     const nx = -dy / len
     const ny = dx / len
     const f = Math.min(EDGE, thick)
+    this.lightFrom((x0 + x1) / 2, (y0 + y1) / 2)
     const first = this.verts.length / FLOATS_PER_VERTEX
     for (const [off, shade] of [[thick / 2 + f, 1], [thick / 2, 0], [-thick / 2, 0], [-thick / 2 - f, 1]]) {
       this.vertex(x0 + nx * off, y0 + ny * off, shade)
@@ -315,6 +349,7 @@ export class FailSign {
 
   private disc(cx: number, cy: number, r: number): void {
     const n = 12
+    this.lightFrom(cx, cy)
     const first = this.verts.length / FLOATS_PER_VERTEX
     for (const [radius, shade] of [[0, 0], [r, 0], [r + Math.min(EDGE, r * 2), 1]]) {
       for (let i = 0; i < n; i++) {
@@ -332,6 +367,7 @@ export class FailSign {
     const uy = ay / l
     const n = 12
     const t = thick * 0.5
+    this.lightFrom(cx, cy)
     const f = Math.min(EDGE, thick)
     const first = this.verts.length / FLOATS_PER_VERTEX
     for (const [off, shade] of [[t + f, 1], [t, 0], [-t, 0], [-t - f, 1]]) {

@@ -440,7 +440,7 @@ export class PopUpBookMain extends BaseScriptComponent {
     this.pose.init(b.pages, b.cards, b.poseRoot)
 
     this.turn = b.touch.createComponent(PopUpBookTurnController.getTypeName()) as PopUpBookTurnController
-    this.turn.init(this.pose, b.bookRoot, 450, 0.5)
+    this.turn.init(this.pose, b.bookRoot, 450, 0.9)
 
     this.zoom = b.controllers.createComponent(PopUpBookCardZoomController.getTypeName()) as PopUpBookCardZoomController
     this.zoom.init(b.zoomTarget, b.zoomCard, 350)

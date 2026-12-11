@@ -1,9 +1,9 @@
 /**
  * PopUpBookTurnController: InteractionKit pinch-drag page turning.
- * Pinch the book and pull: the page is held by the pinch. The pinched spot of the page stays under the hand all the
- * way over (left = the next page, right = the previous one), so the book only opens as far as it is pulled, and
- * sliding back lowers the page again. Keep pulling after a page has landed to take hold of the next one.
- * Letting go past halfway finishes the turn, else the page falls back; a pinch without a pull does nothing.
+ * Pinch the book and pull: the page is held by the pinch and turns evenly with the hand (left = the next page,
+ * right = the previous one), so the book only opens as far as it is pulled, and sliding back lowers the page again.
+ * It has to be pulled (nearly) all the way over: let go sooner and the page falls back. One page per pinch; a pinch
+ * without a pull does nothing.
  * A spread can be locked (PopUpBookRuntime.openLocked / lockedSpread): it then only turns on when requestOpen() is called.
  * turnNext() turns the next page by itself (a level was won): one smooth ease-in-out turn.
  * Owns: the invisible touch collider + Interactable on its own scene object.
@@ -17,9 +17,10 @@ import {PopUpBookPoseController} from "./PopUpBookPoseController"
 import {bookRuntime, canTurnOnFrom} from "./PopUpBookRuntime"
 
 /** How far the pinch must pull before it takes hold of a page, cm. */
-const PULL_START = 1.2
-/** A page is held at least this far out from the spine (nearer, tiny pulls would fling it over), cm. */
-const MIN_HOLD = 10
+const PULL_START = 2.5
+/** The pull that turns a page right over, cm: from where it was pinched to as far the other side of the spine, within this. */
+const PULL_MIN = 26
+const PULL_MAX = 36
 /** How long the cover takes to open by itself, ms. */
 const OPEN_MS = 1400
 
@@ -29,13 +30,14 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   private bookTr: Transform
   private interactable: Interactable | null = null
   private durationMs: number = 450
-  private threshold: number = 0.5
+  /** How far over (0 to 1) a page must be pulled to stay there when it is let go. */
+  private threshold: number = 0.9
 
   /** The hand (or mouse) pinching the book, else null. */
   private holder: Interactor | null = null
-  /** Where the pinch took hold, and how far out from the spine it holds the page (book cm, x). */
+  /** Where the pinch took hold (book cm, x), and the pull that turns the page right over (cm). */
   private grabX = 0
-  private hold = PAGE_CM
+  private travel = PAGE_CM * 2
   private leaf = -1
   private forward = true
   private cur = 0
@@ -123,14 +125,14 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     }
     this.leaf = next ? spread : spread - 1
     this.forward = next
-    this.hold = Math.max(MIN_HOLD, Math.min(PAGE_CM, Math.abs(this.grabX)))
+    this.travel = Math.max(PULL_MIN, Math.min(PULL_MAX, Math.abs(this.grabX) * 2))
     this.grabX = x
     this.cur = this.pose.getTurn(this.leaf)
     this.shown = this.cur
     this.startEvent.invoke(this.leaf)
   }
 
-  /** While pinched: the held page turns so the pinched spot stays under the hand. */
+  /** While pinched: the held page turns evenly with the hand. */
   private pull(): void {
     const x = this.pinchX(this.holder)
     if (x === null) return
@@ -138,17 +140,15 @@ export class PopUpBookTurnController extends BaseScriptComponent {
       this.grabLeaf(x)
       if (this.leaf < 0) return
     }
-    // The held spot swings round the spine, `hold` out from it: at turn t it is hold x cos(pi t) across.
-    const across = (this.forward ? this.hold : -this.hold) + x - this.grabX
-    this.cur = Math.acos(Math.max(-1, Math.min(1, across / this.hold))) / Math.PI
+    this.cur = Math.max(0, Math.min(1, (this.forward ? 0 : 1) - (x - this.grabX) / this.travel))
     // Frame-rate independent exponential follow toward the hand.
     this.shown += (this.cur - this.shown) * (1 - Math.exp(-this.followRate * getDeltaTime()))
-    // Pulled right over: the page lands, and pulling on takes hold of the next one.
+    // Pulled right over: the page lands, and the pinch lets go of it.
     const end = this.forward ? 1 : 0
     if (this.cur === end && Math.abs(this.shown - end) < 0.01) {
       this.pose.setLeafTurn(this.leaf, end)
       this.leaf = -1
-      this.grabX = x
+      this.holder = null
       this.finishEvent.invoke(this.pose.getSpreadIndex())
       return
     }
@@ -159,7 +159,8 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     this.holder = null
     if (this.leaf < 0) return
     // Decide on the target the hand reached, but start the settle from what is on screen (no jump).
-    this.animateTo(this.leaf, this.shown, this.cur >= this.threshold ? 1 : 0)
+    const over = this.forward ? this.cur >= this.threshold : this.cur > 1 - this.threshold
+    this.animateTo(this.leaf, this.shown, over ? 1 : 0)
   }
 
   /**

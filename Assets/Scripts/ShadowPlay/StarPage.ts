@@ -1,7 +1,7 @@
 /**
  * StarPage: the success page, shown on the screen in place of a solved level until the page is turned. Three dashed
- * stars, one to three of them filled in for how quickly the page was solved (StarRules), over "Turn the page to
- * continue". Made and updated by ShadowRenderer, so it needs no scene set-up.
+ * stars, one to three of them filled in for how quickly the page was solved (StarRules), and then, once
+ * they are all in, "Turn the page to continue". Made and updated by ShadowRenderer, so it needs no scene set-up.
  */
 import {DASH_FITS, DASH_STEPS, DASH_WAITING, DASH_WIDTH, drawDash, resample, shadowColor} from "./Dashes"
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
@@ -10,14 +10,18 @@ import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
 
 /** The stars, board cm: their centres, and the size of their points and of the dips between. */
-const STARS = [[-27, 4], [0, 8], [27, 4]]
-const STAR_OUTER = 13
-const STAR_INNER = 6.2
+const STARS = [[-13.5, 0], [0, 4], [13.5, 0]]
+const STAR_OUTER = 6.5
+const STAR_INNER = 3.1
+/** The dashes round them are finer than the hands', to suit their size. */
+const STAR_DASH_WIDTH = DASH_WIDTH * 0.6
 /** A filled star's size inside its dashes, and when the stars fill: the first, then one after another (s). */
 const FILL_SIZE = 0.82
 const FILL_FIRST = 0.6
 const FILL_EVERY = 0.45
 const FILL_TIME = 0.3
+/** How long after the last star has filled the message comes up (s). */
+const MESSAGE_AFTER = 0.25
 
 const MESSAGE = "Turn the page to continue"
 /** The message: its capitals' height and its baseline, board cm; line width and gap between letters, in heights. */
@@ -117,7 +121,8 @@ export class StarPage {
   }
 
   private draw(): void {
-    const filling = this.age < FILL_FIRST + FILL_EVERY * 2 + FILL_TIME + 0.1
+    const starsIn = FILL_FIRST + FILL_EVERY * Math.max(0, starsWon() - 1) + FILL_TIME
+    const filling = this.age < starsIn + 0.1
     // Settled: only redraw as the light changes (it drifts with the head, and blends as the page turns).
     const c = this.shadows.tonedLampColor
     const key = [c.x, c.y, c.z].map((v) => v.toFixed(3)).join() + "/" + Math.floor(this.age * 4)
@@ -129,11 +134,11 @@ export class StarPage {
       const k = s < starsWon() ? (this.age - FILL_FIRST - FILL_EVERY * s) / FILL_TIME : 0
       const line = this.outlines[s]
       for (let from = 0; from < line.length; from += DASH_STEPS) {
-        drawDash(this.shadows, verts, idx, line, from, DASH_WIDTH, k > 0 ? DASH_FITS : DASH_WAITING)
+        drawDash(this.shadows, verts, idx, line, from, STAR_DASH_WIDTH, k > 0 ? DASH_FITS : DASH_WAITING)
       }
       if (k > 0) this.fillStar(verts, idx, s, Math.min(1, k))
     }
-    this.message(verts, idx)
+    if (this.age >= starsIn + MESSAGE_AFTER) this.message(verts, idx)
     replaceMesh(this.builder, verts, idx)
   }
 

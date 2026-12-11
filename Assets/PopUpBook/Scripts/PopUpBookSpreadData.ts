@@ -99,8 +99,8 @@ export interface SpreadDef {
 }
 
 const paper: FaceStyle = {a: "#e8d4b8", b: "#c9a87a", axis: "z"}
-/** The cover: kraft board with the pitch deck's title art (Cover/cover-art.png) lying on it. */
-const cover: FaceStyle = {a: "#d4a574", b: "#d4a574", axis: "z", image: "coverArt", imageCm: 19.6}
+/** The cover: deep kraft board with the title art (Cover/cover-art.png, coverart.swift) lying on it. */
+const cover: FaceStyle = {a: "#8a5a34", b: "#8a5a34", axis: "z", image: "coverArt", imageCm: 19.6}
 const ink = "#3b2a1f"
 const flat = (c: string): FaceStyle => ({a: c, b: c, axis: "z"})
 
@@ -494,10 +494,12 @@ function birdDiorama(): CardDef[] {
 
 /**
  * How to play (spread 1, right after the cover): the pitch deck's "How it works" as cardboard pop-ups (Cover/howto-*).
- * Left page: the desk lamp, its beam, a hand held in it, and the hand's big shadow on a standing screen. Right page:
+ * Left page: the deck's illustration in pieces: the desk lamp, its red beam, a hand held in it, and the hand's big
+ * shadow on a glowing screen. Right page:
  * the title card and three numbered steps. Cards here stand on their own page (none crosses the spine), so they take
  * the page's lean but not the spine-matching lift. hinge >= 30 x (height + lift) keeps each inside the closed book.
- * Unfolds back to front: the screen and the title, the beam and the lamp, then the hand and the steps.
+ * Pops up as the page opens, each piece springing past upright and settling: the screen and the beam, the title and
+ * the lamp, the hand, then the three steps one after another.
  */
 const HOWTO_SPREAD = 1
 
@@ -514,6 +516,10 @@ interface HowToPiece {
   riseFrom: number
   riseTo: number
   order: number
+  /** Springs past upright as it pops up, then settles (easeOutBack strength). */
+  overshoot?: number
+  /** Throws its silhouette on the wall like the level pop-ups (the texture's alpha, at shadowShade darkness). */
+  wallShadow?: boolean
 }
 
 function howToPiece(p: HowToPiece): CardDef {
@@ -527,31 +533,47 @@ function howToPiece(p: HowToPiece): CardDef {
     heightCm: p.h,
     riseFrom: p.riseFrom,
     riseTo: p.riseTo,
+    overshoot: p.overshoot,
     renderOrder: p.order,
-    castShadow: false
+    shadowShade: p.wallShadow ? 0.85 : undefined,
+    castShadow: !!p.wallShadow
   })
+}
+
+/** The slide's illustration (deck image3, 1500 x 1000 px) to book cm: its 1428 px span across 19.4 cm of page. */
+const HOWTO_CM_PER_PX = 19.4 / 1428
+/** Book x (cm) of a slide pixel column: px 40 at the left page's outer edge. */
+function howToX(px: number): number {
+  return -19.6 + (px - 40) * HOWTO_CM_PER_PX
 }
 
 function howToDiorama(): CardDef[] {
   return [
-    // Left: the shadow screen by the spine (7 x 9 cm, hinge 300 = 10 cm), the beam reaching it, the lamp, the hand.
-    howToPiece({id: "HowToShadow", slot: "howtoShadow", side: "left", x: -4.5, w: 7, h: 9, hinge: 300,
-      riseFrom: 0, riseTo: 0.4, order: 10}),
-    howToPiece({id: "HowToBeam", slot: "howtoBeam", side: "left", x: -11.5, w: 9, h: 6, lift: 1, hinge: 340,
-      riseFrom: 0.15, riseTo: 0.5, order: 11}),
-    howToPiece({id: "HowToLamp", slot: "howtoLamp", side: "left", x: -17, w: 4.5, h: 5.5, hinge: 380,
-      riseFrom: 0.2, riseTo: 0.55, order: 12}),
-    howToPiece({id: "HowToHand", slot: "howtoHand", side: "left", x: -10, w: 2.6, h: 3.2, lift: 3.4, hinge: 400,
-      riseFrom: 0.4, riseTo: 0.75, order: 13}),
-    // Right: the title card at the back (15 x 6.6 cm), the three steps in front.
-    howToPiece({id: "HowToTitle", slot: "howtoTitle", side: "right", x: 10, w: 15, h: 6.6, hinge: 230,
-      riseFrom: 0, riseTo: 0.4, order: 10}),
-    howToPiece({id: "HowToStep1", slot: "howtoStep1", side: "right", x: 3.9, w: 4.6, h: 4, hinge: 440,
-      riseFrom: 0.35, riseTo: 0.65, order: 12}),
-    howToPiece({id: "HowToStep2", slot: "howtoStep2", side: "right", x: 10, w: 4.6, h: 4, hinge: 440,
-      riseFrom: 0.42, riseTo: 0.72, order: 12}),
-    howToPiece({id: "HowToStep3", slot: "howtoStep3", side: "right", x: 16.1, w: 4.6, h: 4, hinge: 440,
-      riseFrom: 0.49, riseTo: 0.79, order: 12})
+    // Left: the glowing screen with the hand's shadow (cut from the pitch deck's "How it works" slide, deckcut.py)
+    // stands by the spine; a copper desk lamp at the outer edge shines a glow beam onto it, with the hand in the beam.
+    howToPiece({id: "HowToShadow", slot: "howtoShadow", side: "left", x: howToX(1240), w: 456 * HOWTO_CM_PER_PX,
+      h: 786 * HOWTO_CM_PER_PX, hinge: 330, riseFrom: 0.05, riseTo: 0.45, order: 10, overshoot: 1.2}),
+    // The copper desk lamp (as in the portfolio pop-up book: Cover/howto-lamp.png, lampbeam.swift) stands on the page
+    // at the outer edge (8.5 x 8.9 cm) and throws its shadow on the wall; its mouth is 5.06 cm up at x -12.2.
+    howToPiece({id: "HowToLamp", slot: "howtoLamp", side: "left", x: -15.25, w: 387 * 0.022, h: 405 * 0.022,
+      hinge: 370, riseFrom: 0.1, riseTo: 0.5, order: 12, overshoot: 1.6, wallShadow: true}),
+    // The glow beam from the lamp's mouth to the screen's left edge (5.9 x 10 cm, Cover/howto-beam.png).
+    howToPiece({id: "HowToBeam", slot: "howtoBeam", side: "left", x: -9.25, w: 5.9, h: 10, hinge: 345,
+      riseFrom: 0.3, riseTo: 0.65, order: 11, overshoot: 1.2}),
+    // The hand, held in the beam between the lamp and the screen.
+    howToPiece({id: "HowToHand", slot: "howtoHand", side: "left", x: -9.3, w: 215 * HOWTO_CM_PER_PX,
+      h: 200 * HOWTO_CM_PER_PX, lift: 3.85, hinge: 355, riseFrom: 0.45, riseTo: 0.8, order: 12, overshoot: 1.6}),
+    // Right: the title, die-cut around its letters (15 x 4.6 cm, cropped to its outline so it stands on the page),
+    // at the back; the three steps along the front edge, clear of it. Everything springs up as the page opens:
+    // the title first, then the steps one after another.
+    howToPiece({id: "HowToTitle", slot: "howtoTitle", side: "right", x: 10, w: 15, h: (15 * 431) / 1407, hinge: 250,
+      riseFrom: 0.2, riseTo: 0.6, order: 10, overshoot: 1.7, wallShadow: true}),
+    howToPiece({id: "HowToStep1", slot: "howtoStep1", side: "right", x: 3.9, w: 4.6, h: 4, hinge: 540,
+      riseFrom: 0.45, riseTo: 0.75, order: 12, overshoot: 1.5}),
+    howToPiece({id: "HowToStep2", slot: "howtoStep2", side: "right", x: 10, w: 4.6, h: 4, hinge: 540,
+      riseFrom: 0.52, riseTo: 0.82, order: 12, overshoot: 1.5}),
+    howToPiece({id: "HowToStep3", slot: "howtoStep3", side: "right", x: 16.1, w: 4.6, h: 4, hinge: 540,
+      riseFrom: 0.59, riseTo: 0.89, order: 12, overshoot: 1.5})
   ]
 }
 

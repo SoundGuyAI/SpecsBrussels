@@ -1,12 +1,14 @@
 /**
  * BookLevels: maps pop-up book spreads to Shadow Play levels.
- * Page order: 1 Truck (bridge), 2 Cat, 3 Balloon, 4 Rock Rescue, 5 Bird. Cover (0) and The End (6) are not levels. Listens via PopUpBookRuntime.
+ * Page order: 2 Truck (bridge), 3 Cat, 4 Balloon, 5 Rock Rescue, 6 Bird. Cover (0), How to play (1) and The End (7)
+ * are not levels. Listens via PopUpBookRuntime.
  * Keep LEVEL_BY_SPREAD in sync with PopUpBookSpreadData.SPREADS.
  */
 import {addSpreadListener, getSpreadIndex} from "../../PopUpBook/Scripts/PopUpBookRuntime"
 
 const LEVEL_BY_SPREAD: (string | null)[] = [
   null, // Cover
+  null, // How to play
   "bridge",
   "cat",
   "balloon",
@@ -17,6 +19,7 @@ const LEVEL_BY_SPREAD: (string | null)[] = [
 
 const NAME_BY_SPREAD: string[] = [
   "Cover",
+  "How to play",
   "Bridge",
   "Cat",
   "Balloon",

@@ -1,5 +1,5 @@
 /**
- * CatLevel: the wet cat on the Shadow Play screen (book page 2, after the truck).
+ * CatLevel: the wet cat on the Shadow Play screen (book page 3, after the truck).
  *
  * The screen is built from the Cat Scene art (Assets/Puzzles/Cat Scene, one 1680 x 1200 frame, see
  * placement.ai), baked into shadow silhouettes (Shadows/*.png: white = no shadow, grey = ink):
@@ -170,8 +170,8 @@ export class CatLevel extends BaseScriptComponent {
   raindropTexture: Texture
 
   @input
-  @hint("Book spread the level lives on (2 = Cat, after the truck).")
-  page: number = 2
+  @hint("Book spread the level lives on (3 = Cat, after the truck).")
+  page: number = 3
 
   @input
   @hint("Seconds the cat must stay dry (no drop on it) to win.")

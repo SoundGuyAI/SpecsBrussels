@@ -255,8 +255,8 @@ export class BridgeLevel extends BaseScriptComponent {
   shadowMaterial: Material
 
   @input
-  @hint("Book spread the level lives on (1 = first page).")
-  page: number = 1
+  @hint("Book spread the level lives on (2 = the first level, after How to play).")
+  page: number = 2
 
   @input
   @hint("Gap between the cliffs, cm on the screen.")

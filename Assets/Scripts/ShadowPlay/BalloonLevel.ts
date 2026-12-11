@@ -486,7 +486,9 @@ export class BalloonLevel extends BaseScriptComponent {
       const ox = layer.depth > 0 ? eye.x * (1 - k) : 0
       const oy = layer.depth > 0 ? eye.y * (1 - k) : 0
       const z = 0.06 - layer.depth * toward
-      this.sheetQuad(layer.builder, artScale, ox, oy, k, z, layer === this.ground)
+      // The tree grows in from off screen: its sheet slides left until the art's cut left edge is at the screen's.
+      const slide = layer === this.near ? Math.min(0, this.fw * artScale * 0.5 - this.halfW) : 0
+      this.sheetQuad(layer.builder, artScale, ox, oy, k, z, layer === this.ground, slide)
     }
   }
 
@@ -494,10 +496,11 @@ export class BalloonLevel extends BaseScriptComponent {
    * One sheet's art: the frame scaled by artScale about its centre, drawn at (ox + k x, oy + k y, z), clipped to
    * the screen. With runOn, the quad also reaches the screen's left, right and bottom edges past the art: the
    * texture's edge pixels carry on (clamped), so the meadow's soil runs on into the light's soft edge.
+   * slide shifts the art sideways, board cm.
    */
-  private sheetQuad(builder: MeshBuilder, artScale: number, ox: number, oy: number, k: number, z: number, runOn: boolean): void {
-    const ax0 = -this.fw * artScale * 0.5
-    const ax1 = -ax0
+  private sheetQuad(builder: MeshBuilder, artScale: number, ox: number, oy: number, k: number, z: number, runOn: boolean, slide = 0): void {
+    const ax0 = slide - this.fw * artScale * 0.5
+    const ax1 = slide + this.fw * artScale * 0.5
     const ay0 = this.fcy - this.fh * artScale * 0.5
     const ay1 = this.fcy + this.fh * artScale * 0.5
     const v: number[] = []

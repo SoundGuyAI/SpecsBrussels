@@ -2,7 +2,7 @@ import {IK} from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import {InteractorInputType} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
-import {LAYOUT} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
+import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 import {ShadowBoard} from "./ShadowBoard"
 
 /**
@@ -19,6 +19,9 @@ import {ShadowBoard} from "./ShadowBoard"
  * Ghost Hands exist because Preview's mouse can't make finger poses. They are
  * scripted flat hands hovering over the board, gently moving toward and away
  * from the lamp so the shadow scaling is visible. Real hands always win.
+ *
+ * Mouse hand (editor): hold the mouse button on the screen for a steady, flat right hand pointing left.
+ * The shadow of its middle fingertip sits under the pointer; let go and the hand goes away.
  */
 export const JOINT_COUNT = 26
 export const FINGER_STARTS = [1, 6, 11, 16, 21]
@@ -35,6 +38,14 @@ const GHOST_LAYOUT: number[][] = [
   [-0.8, 1.5], [-1.9, 9.0], [-1.8, 12.9], [-1.75, 15.3], [-1.7, 17.3], // ring
   [-1.6, 1.3], [-3.8, 8.2], [-3.6, 11.2], [-3.5, 13.2], [-3.4, 14.9] // pinky
 ]
+
+/** Mouse hand: the same flat hand with the thumb tucked along the index finger, so its top edge is level. */
+const MOUSE_THUMB: number[][] = [[1.6, 1.2], [2.4, 3.0], [2.8, 5.0], [3.0, 7.0], [3.0, 8.7]]
+const MOUSE_LAYOUT: number[][] = GHOST_LAYOUT.map((p, i) => (i >= 1 && i <= 5 ? MOUSE_THUMB[i - 1] : p))
+const MIDDLE_TIP = 15
+const RIGHT_HAND = 1
+/** How quickly the mouse hand catches up with the pointer (1/s). */
+const MOUSE_FOLLOW = 25
 
 @component
 export class HandPoseSource extends BaseScriptComponent {
@@ -66,6 +77,10 @@ export class HandPoseSource extends BaseScriptComponent {
   private ghostShown = false
   /** Editor: the Ghost Hands are pinching (P toggles), to try out pinch interactions in the Preview. */
   private ghostPinch = false
+  /** Editor: pointer position (0..1) while the mouse button is held on the screen, else null. */
+  private mousePos: vec2 | null = null
+  /** Editor: where the mouse hand's middle fingertip is (world), null while it is off. */
+  private mouseTip: vec3 | null = null
 
   onAwake(): void {
     this.hands = [IK.HandInputData.getHand("left"), IK.HandInputData.getHand("right")]
@@ -82,12 +97,75 @@ export class HandPoseSource extends BaseScriptComponent {
         this.ghostShown = !this.ghostShown
         print("[HandPoseSource] Ghost Hands " + (this.ghostShown ? "shown" : "hidden") + " (press H to toggle)")
       })
+      this.createEvent("TouchStartEvent").bind((e: TouchStartEvent) => {
+        // Only presses on the screen turn the hand on: presses on the book still just turn its pages.
+        if (!this.mouseOnBoard(e.getTouchPosition(), true)) return
+        this.mousePos = e.getTouchPosition()
+        this.updateMouseHand()
+      })
+      this.createEvent("TouchMoveEvent").bind((e: TouchMoveEvent) => {
+        if (this.mousePos) this.mousePos = e.getTouchPosition()
+      })
+      this.createEvent("TouchEndEvent").bind(() => {
+        this.mousePos = null
+        this.mouseTip = null
+      })
     }
     this.camera = WorldCameraFinderProvider.getInstance()
     this.createEvent("UpdateEvent").bind(() => {
       this.ghostTime += getDeltaTime()
       if (this.board.isPinned) this.updateGhostAnchor()
+      if (this.mousePos) this.updateMouseHand()
     })
+  }
+
+  /** Where the pointer (0..1 on the Preview) meets the board, in world space; null if it misses. */
+  private mouseOnBoard(pos: vec2, insideOnly: boolean): vec3 | null {
+    const a = this.board.worldToLocal(this.camera.screenSpaceToWorldSpace(pos.x, pos.y, 1))
+    const b = this.board.worldToLocal(this.camera.screenSpaceToWorldSpace(pos.x, pos.y, 100))
+    const dz = b.z - a.z
+    // The pointer must be in front of the board and aimed at it.
+    if (a.z <= 0 || dz > -0.001) return null
+    const hit = a.add(b.sub(a).uniformScale(-a.z / dz))
+    const outside = Math.abs(hit.x) > this.board.width * 0.5 || Math.abs(hit.y) > this.board.height * 0.5
+    if (insideOnly && outside) return null
+    return this.board.localToWorld(hit)
+  }
+
+  /** Moves the mouse hand so its middle fingertip's shadow follows the pointer. */
+  private updateMouseHand(): void {
+    const hit = this.mousePos ? this.mouseOnBoard(this.mousePos, false) : null
+    if (!hit) return
+    let target: vec3
+    if (this.board.isPinned) {
+      // Undo the wall projection (ShadowRenderer.projectHandLikeBook) to find the spot over the book.
+      const book = LAYOUT.bookPosition
+      const k = SHADOW.factor * SHADOW.magnify
+      target = new vec3(book.x + (hit.x - book.x) / k, book.y + (hit.y - LAYOUT.shadowBottomY) / k, book.z)
+    } else {
+      target = hit.add(this.board.normal().uniformScale(2))
+    }
+    if (!this.mouseTip) {
+      this.mouseTip = target
+      return
+    }
+    this.mouseTip = vec3.lerp(this.mouseTip, target, 1 - Math.exp(-MOUSE_FOLLOW * getDeltaTime()))
+  }
+
+  /** True when the mouse is holding up this hand (the right one, in the editor). */
+  private isMouseHand(handIndex: number): boolean {
+    return handIndex === RIGHT_HAND && this.mouseTip !== null
+  }
+
+  /** Right hand held flat and level, pointing left, palm toward the player and thumb on top. */
+  private mousePose(out: vec3[]): void {
+    const fwd = this.board.right().uniformScale(-1)
+    const side = this.board.up()
+    const [tipSide, tipFwd] = MOUSE_LAYOUT[MIDDLE_TIP]
+    for (let i = 0; i < JOINT_COUNT; i++) {
+      const [s, f] = MOUSE_LAYOUT[i]
+      out[i] = this.mouseTip.add(side.uniformScale(s - tipSide)).add(fwd.uniformScale(f - tipFwd))
+    }
   }
 
   /**
@@ -123,7 +201,7 @@ export class HandPoseSource extends BaseScriptComponent {
     // A really tracked hand always casts its own shadow: never hidden, never replaced by a Ghost Hand
     // (the H toggle and Force Ghost Hands only affect untracked hands).
     if (this.hands[handIndex].isTracked()) return false
-    if (this.forceGhostHands) return true
+    if (this.isMouseHand(handIndex) || this.forceGhostHands) return true
     return this.isEditor && this.ghostHandsInEditor && this.ghostShown
   }
 
@@ -140,7 +218,8 @@ export class HandPoseSource extends BaseScriptComponent {
    */
   getJoints(handIndex: number, out: vec3[]): boolean {
     if (this.isGhost(handIndex)) {
-      this.ghostPose(handIndex, out)
+      if (this.isMouseHand(handIndex)) this.mousePose(out)
+      else this.ghostPose(handIndex, out)
       return true
     }
     const hand = this.hands[handIndex]

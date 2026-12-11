@@ -179,6 +179,16 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("The End page: Cover/end-art.png (THE END over the team's paper-doll chain)")
+  endArtTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("The End page: Cover/end-shadow.png (the same, drawn for the wall shadow: plain letters, big names)")
+  endShadowTexture: Texture
+
+  @input
+  @allowUndefined
   @hint("How to play page: Cover/howto-step1.png")
   howtoStep1Texture: Texture
 
@@ -405,7 +415,9 @@ export class PopUpBookMain extends BaseScriptComponent {
         howtoLamp: this.howtoLampTexture || null,
         howtoBeam: this.howtoBeamTexture || null,
         howtoHand: this.howtoHandTexture || null,
-        howtoShadow: this.howtoShadowTexture || null
+        howtoShadow: this.howtoShadowTexture || null,
+        endArt: this.endArtTexture || null,
+        endShadow: this.endShadowTexture || null
       },
       wall: {
         material: this.wallMaterial || null,

@@ -1022,7 +1022,6 @@
     digitHeight: true
     splashSize: true
     confettiSize: true
-    failLetterSize: true
     cloudShade: true
     cloudSpeed: true
     nearWaterDepth: true
@@ -1078,7 +1077,6 @@
       digitHeight: !<float> 8.000000
       splashSize: !<float> 1.000000
       confettiSize: !<float> 1.000000
-      failLetterSize: 0.160000
       failTime: !<float> 3.000000
       cloudShade: 0.600000
       cloudSpeed: 1.500000
@@ -1248,6 +1246,8 @@
       birdCityFrontTexture: !<reference.Texture> 9f531dbb-4524-467e-b336-1e5155703e7a
       coverArtTexture: !<reference.Texture> 2064f308-6651-4afe-b0d6-c7dee4aacbd3
       howtoTitleTexture: !<reference.Texture> 1466f6b1-49cb-4fdd-8366-f4ab9f8fb343
+      endArtTexture: !<reference.Texture> ea0892c0-0fa3-42fa-8530-3004f94faa13
+      endShadowTexture: !<reference.Texture> 5659e543-2e77-4923-a978-f8983defe29f
       howtoStep1Texture: !<reference.Texture> f5cca494-cff2-473d-84aa-e726af1e635e
       howtoStep2Texture: !<reference.Texture> 38881644-232d-4860-9ef1-58fc3d2c8dc8
       howtoStep3Texture: !<reference.Texture> b1482180-bb16-47a6-abd2-6d6d7cf6bebb

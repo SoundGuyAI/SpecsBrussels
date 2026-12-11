@@ -51,6 +51,8 @@
     catTexture: false
     coverArtTexture: false
     defaultLeanDeg: false
+    endArtTexture: false
+    endShadowTexture: false
     fitWallToView: false
     howtoBeamTexture: false
     howtoHandTexture: false
@@ -128,6 +130,8 @@
       birdCityFrontTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       coverArtTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       howtoTitleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      endArtTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      endShadowTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       howtoStep1Texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       howtoStep2Texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       howtoStep3Texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
@@ -190,6 +194,8 @@
     - '// @input Asset.Texture birdCityFrontTexture {"hint":"Bird page: Bird Scene/Book/bird-book-city-front.png (houses and trees, in front)"}'
     - '// @input Asset.Texture coverArtTexture {"hint":"Cover: Cover/cover-art.png (the title art lying on the kraft cover)"}'
     - '// @input Asset.Texture howtoTitleTexture {"hint":"How to play page: Cover/howto-title.png (the title card)"}'
+    - "// @input Asset.Texture endArtTexture {\"hint\":\"The End page: Cover/end-art.png (THE END over the team's paper-doll chain)\"}"
+    - '// @input Asset.Texture endShadowTexture {"hint":"The End page: Cover/end-shadow.png (the same, drawn for the wall shadow: plain letters, big names)"}'
     - '// @input Asset.Texture howtoStep1Texture {"hint":"How to play page: Cover/howto-step1.png"}'
     - '// @input Asset.Texture howtoStep2Texture {"hint":"How to play page: Cover/howto-step2.png"}'
     - '// @input Asset.Texture howtoStep3Texture {"hint":"How to play page: Cover/howto-step3.png"}'

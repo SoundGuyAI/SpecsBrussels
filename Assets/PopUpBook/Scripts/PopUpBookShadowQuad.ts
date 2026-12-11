@@ -133,7 +133,7 @@ function makeLabelSilhouette(label: string): Texture {
  * shade 0..1 = how dark the shape is, so far layers read as misty grey and near ones as solid black.
  * Returns null when the texture can't be read back (e.g. GPU-compressed); the caller falls back.
  */
-function makeTextureSilhouette(art: Texture, shade: number, uv: number[] = [0, 0, 1, 1]): Texture | null {
+export function makeTextureSilhouette(art: Texture, shade: number, uv: number[] = [0, 0, 1, 1]): Texture | null {
   try {
     const src = ProceduralTextureProvider.createFromTexture(art)
     const sw = src.getWidth()
@@ -185,7 +185,8 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.sync())
   }
 
-  init(card: PopUpBookPopUpCard, material: Material, bookCenterX: number): void {
+  /** `shadowArt`: a picture made for the wall (the card's shadowSlot), used in place of the card's own artwork. */
+  init(card: PopUpBookPopUpCard, material: Material, bookCenterX: number, shadowArt: Texture | null = null): void {
     this.card = card
     this.bookCenterX = bookCenterX
     const vis = this.obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -197,7 +198,7 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     mat.mainPass.depthTest = false
     mat.mainPass.depthWrite = false
     mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
-    const art = card.def.shadowShade !== undefined ? card.getShadowState().texture : null
+    const art = card.def.shadowShade !== undefined ? shadowArt || card.getShadowState().texture : null
     this.artShadow = !!art
     mat.mainPass.baseTex = (art && makeTextureSilhouette(art, card.def.shadowShade, card.def.uvRect)) ||
       makeSilhouette(card.def.id, card.def.shadowLabel)
@@ -230,7 +231,10 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     const w = Math.max(0.01, s.widthCm * Math.abs(Math.cos(s.turnRad)) * k * labelBoost)
     // Artwork layers keep their true proportions and stand on the baseline; block/label shadows are squashed.
     const h = Math.max(0.01, s.heightCm * sinR * k * (this.artShadow ? 1 : 0.55))
-    const x = (s.worldX - this.bookCenterX) * k
+    // shadowScale makes the shadow bigger, not further out to the side (it would slide off the light pool);
+    // shadowX pins it to a spot on the wall instead (0 = the middle of the light).
+    const x = this.card.def.shadowX !== undefined ? this.card.def.shadowX
+      : (s.worldX - this.bookCenterX) * SHADOW.factor * SHADOW.magnify
     // The quad's pivot is its bottom edge (cardQuad spans y 0..h), so artwork silhouettes stand exactly on the
     // baseline near the bottom of the light pool; block/label shadows keep their original lift.
     const y = LAYOUT.shadowBottomY + s.gapCm * sinR * k + (this.artShadow ? 0 : h * 0.35)

@@ -12,6 +12,7 @@ import {boxMesh, gridQuad, toRenderMesh} from "./PopUpBookMeshBuilder"
 import {PopUpBookPage} from "./PopUpBookPage"
 import {PopUpBookPopUpCard} from "./PopUpBookPopUpCard"
 import {PopUpBookShadowQuad} from "./PopUpBookShadowQuad"
+import {PopUpBookEndFinale} from "./PopUpBookEndFinale"
 import {makeEspressoWallTexture} from "./PopUpBookWallGradient"
 
 export interface BuildOptions {
@@ -138,7 +139,14 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
 
       const q = child(band, def.id + "Shadow")
       const sq = q.createComponent(PopUpBookShadowQuad.getTypeName()) as PopUpBookShadowQuad
-      sq.init(card, o.material, LAYOUT.bookPosition.x)
+      const shadowArt = def.shadowSlot ? o.textures[def.shadowSlot] || null : null
+      sq.init(card, o.material, LAYOUT.bookPosition.x, shadowArt)
+      if (def.finale && shadowArt) {
+        // Outside the shadow band: the book's shadow switch-off only touches the band.
+        const f = child(root, def.id + "Finale")
+        const fin = f.createComponent(PopUpBookEndFinale.getTypeName()) as PopUpBookEndFinale
+        fin.init(card, o.material, shadowArt, s)
+      }
     }
   }
 

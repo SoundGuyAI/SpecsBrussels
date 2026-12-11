@@ -47,8 +47,8 @@ const FRAME_W = 1822
 const FRAME_H = 1080
 /** The boulder in the reference: radius, frame px (the small rocks are a fraction of it). */
 const BOULDER_R = 110
-/** The mix of rock sizes, times the Inspector's sizes: every ten rocks are these, in a random order. */
-const ROCK_MIX = [1, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.7, 0.7]
+/** The mix of rock sizes, times the Inspector's sizes: every twelve rocks are these, in a random order. */
+const ROCK_MIX = [1, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.7, 0.7, 1.5, 1.5]
 /** rock-shadow.png: the rock's radius as a fraction of the texture's width. */
 const ROCK_TEX_R = 0.484
 /** The hill carries on this far past the left of the screen, cm, rising this much per cm: rocks roll in from there. */
@@ -1134,12 +1134,11 @@ export class RockLevel extends BaseScriptComponent {
     r.counted = true
     this.hits++
     this.shakeAt = this.time
-    this.shakeAmp = 0.5
+    this.shakeAmp = 0.5 * this.sizeOf(r.r)
     print("[RockLevel] A rock hit the houses (" + this.hits + " of " + Math.round(this.hitsToFail) + ").")
     if (this.sfx) this.sfx.playRockHitBuilding()
     if (this.hits >= Math.max(1, Math.round(this.hitsToFail))) {
       this.crash(x, y, r.r)
-      this.impact(ix, iy, r.r * 2)
     }
   }
 
@@ -1415,10 +1414,17 @@ export class RockLevel extends BaseScriptComponent {
     this.impacts.push({x, y, w: size * IMPACT_SIZE, ang: (Math.random() - 0.5) * 1.2, age: 0})
   }
 
+  /** A rock's radius next to a normal rock's (1 = normal). */
+  private sizeOf(radius: number): number {
+    return radius / Math.max(0.01, this.boulderR * (this.rockSizeMin + this.rockSizeMax) * 0.5)
+  }
+
+  /** A puff of dust, its spread and bits in proportion to `size` (the rock's radius). */
   private dustPuff(x: number, y: number, size: number, n: number): void {
+    const k = this.sizeOf(size)
     for (let i = 0; i < n; i++) {
       const a = Math.PI * (0.05 + 0.9 * Math.random())
-      const sp = 10 + Math.random() * 25
+      const sp = (10 + Math.random() * 25) * k
       this.bits.push({
         x: x + (Math.random() - 0.5) * size,
         y,

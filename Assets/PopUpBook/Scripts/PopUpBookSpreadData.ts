@@ -123,16 +123,6 @@ function card(
 /** Each open page rolls about the spine by this much per leaf stacked beneath it (stackTiltDeg 2.8 x 0.4). */
 const STACK_STEP_DEG = 2.8 * 0.4
 
-/** Title pop-up that rises on a level spread and casts its name as a wall shadow. */
-function levelTitleCard(levelId: string, title: string, color: string): CardDef {
-  return card(levelId + "Title", "right", 260, color, {
-    lean: 0,
-    scale: 0.95,
-    label: title,
-    shadowLabel: title
-  })
-}
-
 /**
  * Gutter alignment for any spread: open pages rest tilted by the leaves stacked under them, so
  * a card leans back to true vertical and its bottom drops to the left page's spine height.
@@ -276,16 +266,23 @@ interface SceneLayer {
   order: number
 }
 
-/** One landscape layer split at the spine into a left-page and a right-page card that meet level there. */
+/**
+ * One landscape layer split at the spine into a left-page and a right-page card that meet level there.
+ * Right page higher (early spreads): the right half sinks into its page, so the left half is trimmed to match.
+ * Left page higher (late spreads): both halves rest at the right page's height and the left half's solid base sinks
+ * into its page (the art needs a solid base at least that deep).
+ */
 function sceneLayer(l: SceneLayer): CardDef[] {
   const half = l.sceneW / 2
   const h = (l.sceneW * l.artH) / l.artW
   const step = spineStep(l.spread)
+  const down = Math.max(0, pageFit(l.spread, "right", 0).liftCm)
   const common = {slot: l.slot, hinge: l.hinge, riseFrom: l.riseFrom, riseTo: l.riseTo, order: l.order,
     spread: l.spread, w: half}
   return [
-    bookPiece({...common, id: l.id + "L", side: "left", x: -half / 2, h: h - step, lift: step, uv: [0, step / h, 0.5, 1]}),
-    bookPiece({...common, id: l.id + "R", side: "right", x: half / 2, h, uv: [0.5, 0, 1, 1]})
+    bookPiece({...common, id: l.id + "L", side: "left", x: -half / 2, h: h - step, lift: step - down,
+      uv: [0, step / h, 0.5, 1]}),
+    bookPiece({...common, id: l.id + "R", side: "right", x: half / 2, h, lift: -down, uv: [0.5, 0, 1, 1]})
   ]
 }
 
@@ -471,6 +468,25 @@ function bridgeDiorama(): CardDef[] {
   ]
 }
 
+/**
+ * Bird page (spread 5): a cardboard town in two rows across both pages (Bird Scene/Book), the shapes BirdLevel
+ * scrolls along the bottom of the wall: tall blocks with water towers and aerials behind, houses with pitched roofs
+ * and chimneys and round trees in front, windows and doors cut out. No birds, hawk or clouds on the book: BirdLevel
+ * draws them. Each strip has a 2.2 cm solid base, which sinks into the higher left page at the spine.
+ */
+const BIRD_SPREAD = 5
+
+function birdDiorama(): CardDef[] {
+  return [
+    // The tall blocks (1140 x 378 px, 12.6 cm: hinge 385 = 12.8 cm), lighter, behind.
+    ...sceneLayer({spread: BIRD_SPREAD, id: "BirdCityBack", slot: "birdCityBack", artW: 1140, artH: 378,
+      sceneW: SCENE_W, hinge: 385, riseFrom: 0, riseTo: 0.4, order: 10}),
+    // The houses and trees (1140 x 258 px, 8.6 cm), darker, in front.
+    ...sceneLayer({spread: BIRD_SPREAD, id: "BirdCityFront", slot: "birdCityFront", artW: 1140, artH: 258,
+      sceneW: SCENE_W, hinge: 480, riseFrom: 0.2, riseTo: 0.6, order: 11})
+  ]
+}
+
 export const SPREADS: SpreadDef[] = [
   {
     name: "Cover",
@@ -528,9 +544,11 @@ export const SPREADS: SpreadDef[] = [
   {
     name: "Bird",
     levelId: "bird",
-    left: flat("#e2ecf2"),
-    right: flat("#e2ecf2"),
-    cards: [levelTitleCard("bird", "BIRD", "#6f9bb8")]
+    left: flat("#ece6dc"),
+    right: flat("#ece6dc"),
+    // Page 5: the town as cardboard (see birdDiorama). Playable: BirdLevel draws the wall (the birds, the hawk,
+    // the clouds), so these don't cast shadows.
+    cards: birdDiorama()
   },
   {
     name: "The End",

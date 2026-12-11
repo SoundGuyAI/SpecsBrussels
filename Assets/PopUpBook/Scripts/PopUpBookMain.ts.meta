@@ -33,6 +33,8 @@
     balloonGroundTexture: false
     balloonTreeTexture: false
     baseMaterial: false
+    birdCityBackTexture: false
+    birdCityFrontTexture: false
     bookShadows: false
     bridgeCliffTexture: false
     bridgeCloudTexture: false
@@ -113,6 +115,8 @@
       balloonTreeTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       balloonGroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       balloonCatTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      birdCityBackTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      birdCityFrontTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -164,6 +168,8 @@
     - '// @input Asset.Texture balloonTreeTexture {"hint":"Balloon page: Balloon Scene/Book/balloon-book-tree.png (the tree and its branch)"}'
     - '// @input Asset.Texture balloonGroundTexture {"hint":"Balloon page: Balloon Scene/Book/balloon-book-ground.png (the meadow)"}'
     - '// @input Asset.Texture balloonCatTexture {"hint":"Balloon page: Balloon Scene/Book/balloon-book-cat.png (the cat, a V-fold in the middle)"}'
+    - '// @input Asset.Texture birdCityBackTexture {"hint":"Bird page: Bird Scene/Book/bird-book-city-back.png (the tall blocks, behind)"}'
+    - '// @input Asset.Texture birdCityFrontTexture {"hint":"Bird page: Bird Scene/Book/bird-book-city-front.png (houses and trees, in front)"}'
     - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'

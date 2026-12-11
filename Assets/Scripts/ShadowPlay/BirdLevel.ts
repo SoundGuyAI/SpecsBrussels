@@ -10,8 +10,8 @@
  *    texture (bird-scenery-shadow.png, baked from cityscape, house-1..3, the clouds and the small bird) and one mesh: one draw call.
  *
  * Play (after the 3-2-1, same place as the other levels' countdown):
- *  - The small bird flies on from the left and tries to reach the right. Past half way the hawk swoops down from
- *    above to snatch it.
+ *  - The small bird flies on from the left and tries to reach the right. Before half way the hawk swoops in from
+ *    beyond the top left corner to snatch it.
  *  - The hands are walls: the hawk bounces off them and tries to fly up and over or down and under to get the
  *    bird. The small bird flies one layer further back (lighter, with head parallax): it passes behind the hands.
  *  - Small bird reaches the right edge: win (the hawk gives up). Hawk reaches it: it flies off with the bird in its
@@ -67,6 +67,8 @@ const HOUSE_VARY = 0.03
 const HOUSE_DROP = 0.25
 /** The ground is where the lamp's light has faded to this (0..1) toward the bottom of the screen. */
 const GROUND_LIGHT = 0.3
+/** Where the small bird is when the hawk sets off, in half widths from the middle: early, as the hawk has far to come. */
+const HAWK_LAUNCH = -0.25
 /** In the hawk texture (u right, v up from the bottom): its body centre and where its claws hold the bird. */
 const HAWK_BODY = {u: 0.55, v: 0.5}
 const HAWK_CLAWS = {u: 0.7, v: 0.16}
@@ -460,7 +462,8 @@ export class BirdLevel extends BaseScriptComponent {
 
   private launchHawk(): void {
     this.hawkOn = true
-    this.hx = Math.max(-this.halfW * 0.8, this.bx - this.board.width * 0.25)
+    // Off the page, beyond the top left corner of the screen.
+    this.hx = -this.halfW - this.hawkW * 0.6
     this.hy = this.halfH + this.hawkW * 0.6
     const sp = this.birdSpeed * this.hawkSpeed
     this.hvx = sp * 0.35
@@ -475,7 +478,7 @@ export class BirdLevel extends BaseScriptComponent {
 
   private updateHawk(dt: number): void {
     if (!this.hawkOn) {
-      if (this.bx >= 0) this.launchHawk()
+      if (this.bx >= this.halfW * HAWK_LAUNCH) this.launchHawk()
       return
     }
     const sp = this.birdSpeed * this.hawkSpeed

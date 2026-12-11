@@ -21,7 +21,8 @@ export class NarrationPlayer {
     const o = global.scene.createSceneObject(name)
     o.setParent(parent)
     this.audio = o.createComponent("Component.AudioComponent") as AudioComponent
-    this.audio.volume = 1
+    // No sound in the Lens peaks above 35% of full loudness (the recordings peak at 100%).
+    this.audio.volume = 0.35
   }
 
   /** Specs: set playback mode in OnStart, not onAwake. */

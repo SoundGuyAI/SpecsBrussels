@@ -12,6 +12,7 @@ import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 /** Per spread (same order as PopUpBookSpreadData.SPREADS): the light's target colour and how far toward it. */
 const TONES: {color: vec3; amount: number}[] = [
   {color: new vec3(1, 1, 1), amount: 0}, // Cover: the plain lamp
+  {color: new vec3(1, 1, 1), amount: 0}, // How to play: the plain lamp
   {color: new vec3(1.0, 0.9, 0.62), amount: 0.3}, // Bridge: warm daylight
   // Cat: mauve rain light. The lamp is warm yellow, so it takes most of the way to read as mauve, not peach.
   {color: new vec3(0.8, 0.6, 0.96), amount: 0.88},
@@ -36,7 +37,7 @@ export class PageLightTone extends BaseScriptComponent {
   strength: number = 1
 
   @input
-  @hint("Testing: hold the light at this spread's tone (2 = Cat). -1 = follow the book.")
+  @hint("Testing: hold the light at this spread's tone (3 = Cat). -1 = follow the book.")
   previewSpread: number = -1
 
   onAwake(): void {

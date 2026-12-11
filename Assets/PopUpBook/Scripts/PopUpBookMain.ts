@@ -169,6 +169,51 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("Cover: Cover/cover-art.png (the title art lying on the kraft cover)")
+  coverArtTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-title.png (the title card)")
+  howtoTitleTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-step1.png")
+  howtoStep1Texture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-step2.png")
+  howtoStep2Texture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-step3.png")
+  howtoStep3Texture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-lamp.png (the desk lamp)")
+  howtoLampTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-beam.png (the lamp's beam)")
+  howtoBeamTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-hand.png (the hand in the beam)")
+  howtoHandTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("How to play page: Cover/howto-shadow.png (the hand's shadow on the screen)")
+  howtoShadowTexture: Texture
+
+  @input
+  @allowUndefined
   @hint("Optional page-turn SFX.")
   pageTurnSfx: AudioTrackAsset
 
@@ -351,7 +396,16 @@ export class PopUpBookMain extends BaseScriptComponent {
         balloonGround: this.balloonGroundTexture || null,
         balloonCat: this.balloonCatTexture || null,
         birdCityBack: this.birdCityBackTexture || null,
-        birdCityFront: this.birdCityFrontTexture || null
+        birdCityFront: this.birdCityFrontTexture || null,
+        coverArt: this.coverArtTexture || null,
+        howtoTitle: this.howtoTitleTexture || null,
+        howtoStep1: this.howtoStep1Texture || null,
+        howtoStep2: this.howtoStep2Texture || null,
+        howtoStep3: this.howtoStep3Texture || null,
+        howtoLamp: this.howtoLampTexture || null,
+        howtoBeam: this.howtoBeamTexture || null,
+        howtoHand: this.howtoHandTexture || null,
+        howtoShadow: this.howtoShadowTexture || null
       },
       wall: {
         material: this.wallMaterial || null,

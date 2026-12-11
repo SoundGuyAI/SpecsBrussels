@@ -1587,8 +1587,10 @@ export class BridgeLevel extends BaseScriptComponent {
   private drawWater(): void {
     const sea = -this.halfH + this.board.height * this.seaHeight
     const w = this.halfW + 25
-    // Filled far below the screen, so a wave's lower edge never shows, even shifted by parallax.
-    const bottom = -this.halfH * 2 - 40
+    // Filled to just below the screen's bottom edge (the sheets are scaled to line up with the screen from the
+    // viewer's eye, so this is the screen's bottom as you see it). Not further: the water is a Min-blended shadow,
+    // and a fill hanging far below the screen darkened the pop-up book in front of the wall.
+    const bottom = -this.halfH - 3
     const sheets = [
       {layer: this.farLayer, waves: [{shade: 0.45, speed: -2.3, lift: 4.2, amp: 1.3}, {shade: 0.3, speed: 0.9, lift: 2.4, amp: 1.6}]},
       {layer: this.nearLayer, waves: [{shade: 0.35, speed: -1.3, lift: 0.6, amp: 1.6}, {shade: 0.15, speed: 1.7, lift: -1.2, amp: 1.8}]}

@@ -12,7 +12,6 @@ Action one-shots are Mixkit / CC0 **real** recordings, gain-trimmed to stay subt
 | `splash.wav` | Fail splash | CC0 [cookies+policy](https://freesound.org/people/cookies+policy/sounds/563021/) |
 | `success_fanfare.wav` | Win (soft confirmation) | Mixkit [confirmation tone](https://mixkit.co/free-sound-effects/download/2867/) |
 | `countdown_tick.wav` | 3-2-1 (real clock tick) | Mixkit [clock ticker single](https://mixkit.co/free-sound-effects/download/1061/) |
-| `lamp_hum.wav` | Lamp bed | Local soft hum |
 
 ## Umbrella / cat
 | File | Role | Source |

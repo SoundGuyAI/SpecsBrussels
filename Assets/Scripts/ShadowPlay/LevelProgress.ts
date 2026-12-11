@@ -37,8 +37,9 @@ export function pageSolved(levelId: string): void {
   print("[LevelProgress] " + levelId + " solved in " + playTime.toFixed(1) + " s: " + stars + " star(s).")
 }
 
-/** The level has finished celebrating: its success page takes over the screen. */
-export function showSuccess(): void {
+/** The level has finished celebrating: its success page takes over the screen (with `won` stars, if given). */
+export function showSuccess(won?: number): void {
+  if (won !== undefined) stars = won
   successes++
 }
 

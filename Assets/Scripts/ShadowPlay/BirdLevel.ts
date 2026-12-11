@@ -4,8 +4,10 @@
  * Art (Assets/Puzzles/Bird Scene, baked into shadow silhouettes in Shadows/: white = no shadow, grey = ink):
  *  - the small bird: 8 flap frames (small-bird-animated.gif); the hawk: 5 flap frames (hawk-1..5) and the grab
  *    frame (hawk-grab: the hawk with the small bird in its claws); one cloud, baked soft and light for the sky.
- *  - The sky scrolls right to left (we fly with the bird): two layers of clouds at different (medium) speeds,
- *    and along the bottom a row of building tops and, nearer and faster, tree tops.
+ *  - The background scrolls right to left (we fly with the bird): two layers of clouds at different (medium) speeds,
+ *    along the bottom a far city skyline and, nearer, darker and faster, a street of houses. Furthest back of all, a faint
+ *    flock of tiny birds migrates to the right. It is all in one
+ *    texture (bird-scenery-shadow.png, baked from cityscape, house-1..3, the clouds and the small bird) and one mesh: one draw call.
  *
  * Play (after the 3-2-1, same place as the other levels' countdown):
  *  - The small bird flies on from the left and tries to reach the right. Past half way the hawk swoops down from
@@ -37,11 +39,39 @@ type State = "hidden" | "countdown" | "flying" | "won" | "caught" | "done"
 const HAWK_ASPECT = 270 / 320
 const BIRD_ASPECT = 157 / 192
 const CLOUD_ASPECT = 99 / 192
+/** The background texture's size, and where its pictures are in it: left, top, right, bottom (pixels). */
+const ATLAS = 512
+const CITY_ART = [0, 4, 512, 59]
+const HOUSE_ART = [[4, 66, 168, 249], [176, 66, 366, 253], [4, 262, 192, 441]]
+const CLOUD_FAR_ART = [200, 262, 392, 361]
+const CLOUD_NEAR_ART = [200, 366, 392, 465]
+/** The flock's birds: the small bird's flap, four frames, tiny and faint. */
+const FLOCK_ART = [[400, 110, 448, 149], [456, 110, 504, 149], [400, 158, 448, 197], [456, 158, 504, 197]]
+/** The flock: how many birds, how big (of the screen's height), and how fast it goes (of the small bird's speed). */
+const FLOCK_COUNT = 24
+const FLOCK_SIZE = 0.034
+const FLOCK_SPEED = 0.35
+/** Plain house ink, for the ground under the houses. */
+const GROUND_ART = [408, 74, 424, 90]
+/** Plain skyline ink, for below the skyline. */
+const CITY_INK = [200, 50, 216, 58]
+/** One length of the skyline, as a fraction of the screen's width. */
+const CITY_LENGTH = 1.3
+/** How fast the skyline and the houses go by, as a fraction of the small bird's speed. */
+const CITY_SPEED = 0.22
+const HOUSE_SPEED = 0.75
+/** House height, as a fraction of the screen's: the average, and how much they vary either way. */
+const HOUSE_HEIGHT = 0.22
+const HOUSE_VARY = 0.03
+/** How far below the skyline's foot the houses stand, in house heights. */
+const HOUSE_DROP = 0.25
+/** The ground is where the lamp's light has faded to this (0..1) toward the bottom of the screen. */
+const GROUND_LIGHT = 0.3
 /** In the hawk texture (u right, v up from the bottom): its body centre and where its claws hold the bird. */
 const HAWK_BODY = {u: 0.55, v: 0.5}
 const HAWK_CLAWS = {u: 0.7, v: 0.16}
 
-/** One textured sprite mesh (a bird, or all the clouds of one layer). */
+/** One textured sprite mesh (a bird, or the whole background). */
 interface Sprite {
   builder: MeshBuilder
   visual: RenderMeshVisual
@@ -56,13 +86,22 @@ interface Cloud {
   near: boolean
 }
 
-/** One thing along the bottom: a building top or a tree, scrolling left. */
-interface Scenery {
+/** A house along the bottom, scrolling left. */
+interface House {
   x: number
   w: number
   h: number
+  /** Which picture (HOUSE_ART), and whether it is mirrored. */
   kind: number
-  seed: number
+  flip: boolean
+}
+
+/** One of the tiny birds migrating in the distance: its place in the flock, from its leader (board cm). */
+interface FlockBird {
+  dx: number
+  dy: number
+  w: number
+  ph: number
 }
 
 /** A speed line trailing behind a bird. */
@@ -114,7 +153,7 @@ export class BirdLevel extends BaseScriptComponent {
   sfx: ShadowPlaySfxBank
 
   @input
-  @hint("Unlit vertex-colour material with Min blending (ShadowCast): scenery, countdown, confetti.")
+  @hint("Unlit vertex-colour material with Min blending (ShadowCast): speed lines, countdown, confetti.")
   shadowMaterial: Material
 
   @input
@@ -150,8 +189,7 @@ export class BirdLevel extends BaseScriptComponent {
   private birdTex: Texture[] = []
   private hawk: Sprite
   private bird: Sprite
-  private farClouds: Sprite
-  private nearClouds: Sprite
+  private backdrop: Sprite
   private fxBuilder: MeshBuilder
   private fxVisual: RenderMeshVisual
   private verts: number[] = []
@@ -186,7 +224,15 @@ export class BirdLevel extends BaseScriptComponent {
   private birdTexShowing: Texture = null
 
   private clouds: Cloud[] = []
-  private scenery: Scenery[] = []
+  private houses: House[] = []
+  /** The flock, where its leader is, and how far back its last bird is (board cm). */
+  private flock: FlockBird[] = []
+  private flockX = 0
+  private flockY = 0
+  private flockLength = 0
+  /** The skyline's left end, and the ground's height, board cm. */
+  private cityX = 0
+  private groundY = 0
   private bits: Bit[] = []
   private streaks: Streak[] = []
   private streakAccBird = 0
@@ -220,11 +266,9 @@ export class BirdLevel extends BaseScriptComponent {
       requireAsset("../../Puzzles/Bird Scene/Shadows/bird-7-shadow.png") as Texture,
       requireAsset("../../Puzzles/Bird Scene/Shadows/bird-8-shadow.png") as Texture,
     ]
-    const cloudFar = requireAsset("../../Puzzles/Bird Scene/Shadows/cloud-far-shadow.png") as Texture
-    const cloudNear = requireAsset("../../Puzzles/Bird Scene/Shadows/cloud-near-shadow.png") as Texture
+    const scenery = requireAsset("../../Puzzles/Bird Scene/Shadows/bird-scenery-shadow.png") as Texture
 
-    this.farClouds = this.makeSprite("BirdCloudsFar", cloudFar)
-    this.nearClouds = this.makeSprite("BirdCloudsNear", cloudNear)
+    this.backdrop = this.makeSprite("BirdBackdrop", scenery)
     this.bird = this.makeSprite("BirdSmall", this.birdTex[0])
     this.hawk = this.makeSprite("BirdHawk", this.hawkTex[0])
 
@@ -306,7 +350,7 @@ export class BirdLevel extends BaseScriptComponent {
   }
 
   private setShown(on: boolean): void {
-    for (const s of [this.farClouds, this.nearClouds, this.bird, this.hawk]) s.visual.enabled = on
+    for (const s of [this.backdrop, this.bird, this.hawk]) s.visual.enabled = on
     this.fxVisual.enabled = on
   }
 
@@ -340,7 +384,7 @@ export class BirdLevel extends BaseScriptComponent {
     this.lg = light.y
     this.lb = light.z
     const tint = new vec4(this.lr, this.lg, this.lb, 1)
-    for (const s of [this.farClouds, this.nearClouds, this.bird, this.hawk]) s.mat.mainPass.baseColor = tint
+    for (const s of [this.backdrop, this.bird, this.hawk]) s.mat.mainPass.baseColor = tint
 
     this.scrollSky(dt)
     switch (this.state) {
@@ -605,13 +649,39 @@ export class BirdLevel extends BaseScriptComponent {
       const near = i % 3 === 0
       this.clouds.push(this.newCloud(-this.halfW + Math.random() * this.board.width * 1.3, near))
     }
-    this.scenery.length = 0
-    let x = -this.halfW - 10
-    while (x < this.halfW + 30) {
-      const s = this.newScenery(x)
-      this.scenery.push(s)
-      x += s.w + this.board.width * (0.01 + Math.random() * 0.03)
+    this.makeFlock()
+    // The ground: just above where the light gives out.
+    this.groundY = 0
+    while (this.groundY > -this.halfH && this.shadows.visibilityAt(0, this.groundY - 1) > GROUND_LIGHT) this.groundY -= 1
+    this.cityX = -this.halfW
+    this.houses.length = 0
+    let x = -this.halfW - Math.random() * 10
+    while (x < this.halfW + this.board.height * 0.4) {
+      const house = {x, w: 0, h: 0, kind: -1, flip: false}
+      this.newHouse(house, x, this.houses.length > 0 ? this.houses[this.houses.length - 1].kind : -1)
+      this.houses.push(house)
+      x = this.nextHouseX(house)
     }
+  }
+
+  /** The migrating flock: ragged arrowheads, one behind another, already part of the way across. */
+  private makeFlock(): void {
+    const H = this.board.height
+    this.flock.length = 0
+    this.flockLength = 0
+    const perArrow = 8
+    for (let i = 0; i < FLOCK_COUNT; i++) {
+      const arrow = Math.floor(i / perArrow)
+      const k = i % perArrow
+      const row = Math.ceil(k / 2)
+      const arm = k % 2 === 0 ? 1 : -1
+      const dx = -H * (arrow * 0.27 + row * 0.05 + Math.random() * 0.02)
+      const dy = H * ((arrow % 2) * 0.09 + arm * row * 0.03 + (Math.random() - 0.5) * 0.016)
+      this.flock.push({dx, dy, w: H * FLOCK_SIZE * (0.75 + Math.random() * 0.5), ph: Math.random() * 4})
+      this.flockLength = Math.max(this.flockLength, -dx + H * FLOCK_SIZE)
+    }
+    this.flockX = -this.halfW * 0.35
+    this.flockY = this.halfH * (0.3 + Math.random() * 0.15)
   }
 
   private newCloud(x: number, near: boolean): Cloud {
@@ -623,14 +693,22 @@ export class BirdLevel extends BaseScriptComponent {
     return {x, y, w, speed, near}
   }
 
-  /** Building tops (kinds 0-2, slower, further) and trees (kinds 3-4, faster, nearer). */
-  private newScenery(x: number): Scenery {
-    const H = this.board.height
-    const kind = Math.floor(Math.random() * 5)
-    const tree = kind >= 3
-    const w = H * (tree ? 0.07 + Math.random() * 0.06 : 0.1 + Math.random() * 0.1)
-    const h = H * (tree ? 0.1 + Math.random() * 0.08 : 0.12 + Math.random() * 0.14)
-    return {x, w, h, kind, seed: Math.random()}
+  /** Makes `house` a new one at x: any kind but `notKind` (its neighbour's). */
+  private newHouse(house: House, x: number, notKind: number): void {
+    const kinds = HOUSE_ART.length
+    let kind = Math.floor(Math.random() * kinds)
+    if (kind === notKind) kind = (kind + 1 + Math.floor(Math.random() * (kinds - 1))) % kinds
+    const art = HOUSE_ART[kind]
+    house.x = x
+    house.h = this.board.height * (HOUSE_HEIGHT + (Math.random() * 2 - 1) * HOUSE_VARY)
+    house.w = (house.h * (art[2] - art[0])) / (art[3] - art[1])
+    house.kind = kind
+    house.flip = Math.random() < 0.5
+  }
+
+  /** Where the house after this one goes: a small gap on. */
+  private nextHouseX(house: House): number {
+    return house.x + house.w + this.board.height * (0.03 + Math.random() * 0.1)
   }
 
   private scrollSky(dt: number): void {
@@ -645,20 +723,19 @@ export class BirdLevel extends BaseScriptComponent {
         c.speed = n.speed
       }
     }
-    let maxX = -1e9
-    for (const s of this.scenery) maxX = Math.max(maxX, s.x + s.w)
-    for (const s of this.scenery) {
-      const tree = s.kind >= 3
-      s.x -= sp * (tree ? 0.9 : 0.6) * dt
-      if (s.x + s.w < -this.halfW - 6) {
-        const n = this.newScenery(Math.max(this.halfW + 4, maxX + this.board.width * 0.02))
-        s.x = n.x
-        s.w = n.w
-        s.h = n.h
-        s.kind = n.kind
-        s.seed = n.seed
-        maxX = s.x + s.w
-      }
+    // The flock goes the other way; once it has all gone off to the right it comes round again.
+    this.flockX += sp * FLOCK_SPEED * dt
+    if (this.flockX - this.flockLength > this.halfW) this.flockX = -this.halfW
+    const length = this.board.width * CITY_LENGTH
+    this.cityX -= sp * CITY_SPEED * dt
+    if (this.cityX <= -this.halfW - length) this.cityX += length
+    for (const h of this.houses) h.x -= sp * HOUSE_SPEED * dt
+    // The row is in order, left to right: one that has gone by joins the far end as a new house.
+    while (this.houses.length > 1 && this.houses[0].x + this.houses[0].w < -this.halfW) {
+      const last = this.houses[this.houses.length - 1]
+      const h = this.houses.shift()
+      this.newHouse(h, this.nextHouseX(last), last.kind)
+      this.houses.push(h)
     }
   }
 
@@ -788,6 +865,53 @@ export class BirdLevel extends BaseScriptComponent {
     this.si.push(i, i + 1, i + 2, i, i + 2, i + 3)
   }
 
+  /** One picture of the background texture, cut off at the screen's left and right edges. */
+  private art(a: number[], x0: number, x1: number, y0: number, y1: number, flip: boolean, z: number): void {
+    const left = Math.max(x0, -this.halfW)
+    const right = Math.min(x1, this.halfW)
+    if (right <= left) return
+    // Half a pixel in, so its neighbours in the texture don't bleed into it.
+    const a0 = (flip ? a[2] - 0.5 : a[0] + 0.5) / ATLAS
+    const a1 = (flip ? a[0] + 0.5 : a[2] - 0.5) / ATLAS
+    const u0 = a0 + ((a1 - a0) * (left - x0)) / (x1 - x0)
+    const u1 = a0 + ((a1 - a0) * (right - x0)) / (x1 - x0)
+    const v0 = 1 - (a[3] - 0.5) / ATLAS
+    const v1 = 1 - (a[1] + 0.5) / ATLAS
+    const i = this.sv.length / FLOATS_PER_VERTEX
+    pushVertex(this.sv, left, y0, z, u0, v0, 1, 1, 1, 1)
+    pushVertex(this.sv, right, y0, z, u1, v0, 1, 1, 1, 1)
+    pushVertex(this.sv, right, y1, z, u1, v1, 1, 1, 1, 1)
+    pushVertex(this.sv, left, y1, z, u0, v1, 1, 1, 1, 1)
+    this.si.push(i, i + 1, i + 2, i, i + 2, i + 3)
+  }
+
+  /** The background: the clouds, the skyline, the houses and their ground. */
+  private drawBackdrop(): void {
+    const z = 0.04
+    // The flock is lighter than everything else, so (darkest wins) all of it goes behind.
+    for (const b of this.flock) {
+      const x = this.flockX + b.dx
+      const y = this.flockY + b.dy + Math.sin(this.time * 1.3 + b.ph) * b.w * 0.15
+      const h = (b.w * 39) / 48 / 2
+      const f = Math.floor(this.time * 7 + b.ph) % FLOCK_ART.length
+      this.art(FLOCK_ART[f], x - b.w, x, y - h, y + h, false, z)
+    }
+    for (const c of this.clouds) {
+      const h = (c.w * CLOUD_ASPECT) / 2
+      this.art(c.near ? CLOUD_NEAR_ART : CLOUD_FAR_ART, c.x, c.x + c.w, c.y - h, c.y + h, false, z)
+    }
+    const g = this.groundY
+    const length = this.board.width * CITY_LENGTH
+    const tall = (length * (CITY_ART[3] - CITY_ART[1])) / (CITY_ART[2] - CITY_ART[0])
+    for (let x = this.cityX; x < this.halfW; x += length) this.art(CITY_ART, x, x + length, g, g + tall, false, z)
+    this.art(CITY_INK, -this.halfW, this.halfW, -this.halfH, g, false, z)
+    const street = g - this.board.height * HOUSE_HEIGHT * HOUSE_DROP
+    // The houses stand a little way into the ground, which hides their uneven bottom edges.
+    for (const h of this.houses) this.art(HOUSE_ART[h.kind], h.x, h.x + h.w, street - h.h * 0.04, street + h.h * 0.96, h.flip, z)
+    if (street > -this.halfH) this.art(GROUND_ART, -this.halfW, this.halfW, -this.halfH, street, false, z)
+    this.flush(this.backdrop)
+  }
+
   private flush(s: Sprite): void {
     replaceMesh(s.builder, this.sv, this.si)
     this.sv.length = 0
@@ -795,14 +919,7 @@ export class BirdLevel extends BaseScriptComponent {
   }
 
   private draw(): void {
-    // Clouds, one mesh per layer.
-    for (const near of [false, true]) {
-      for (const c of this.clouds) {
-        if (c.near !== near) continue
-        this.quad(c.x + c.w / 2, c.y, c.w, c.w * CLOUD_ASPECT, false, near ? 0.05 : 0.04)
-      }
-      this.flush(near ? this.nearClouds : this.farClouds)
-    }
+    this.drawBackdrop()
 
     // The small bird (hidden once the hawk has it).
     if (this.state !== "caught" && this.state !== "hidden") {
@@ -834,10 +951,9 @@ export class BirdLevel extends BaseScriptComponent {
     }
     this.flush(this.hawk)
 
-    // Scenery, confetti and the countdown in the vertex-colour mesh.
+    // Speed lines, confetti and the countdown in the vertex-colour mesh (no draw call while there are none).
     this.verts.length = 0
     this.idx.length = 0
-    this.drawScenery()
     this.drawStreaks()
     for (const b of this.bits) {
       const c = Math.cos(b.a)
@@ -850,70 +966,9 @@ export class BirdLevel extends BaseScriptComponent {
     if (this.state === "countdown") {
       drawCountdown(this.verts, this.idx, this.board, new vec3(this.lr, this.lg, this.lb), this.timer, this.digitHeight)
     }
-    replaceMesh(this.fxBuilder, this.verts, this.idx)
-  }
-
-  /** Building tops (lighter, further) behind tree tops (darker, nearer), all rising from the bottom. */
-  private drawScenery(): void {
-    const base = -this.halfH - 2
-    const H = this.board.height
-    // Their tops sit in the lit lower part of the screen.
-    const lift = H * 0.12
-    for (const pass of [0, 1]) {
-      for (const s of this.scenery) {
-        const tree = s.kind >= 3
-        if ((pass === 0) === tree) continue
-        const x0 = s.x
-        const x1 = s.x + s.w
-        if (x1 < -this.halfW - 2 || x0 > this.halfW + 2) continue
-        const top = base + lift + s.h
-        if (!tree) {
-          const shade = 0.7 // far: light
-          this.poly([[x0, base], [x1, base], [x1, top], [x0, top]], shade)
-          if (s.kind === 0) {
-            // Water tower on legs.
-            const cx = x0 + s.w * (0.3 + s.seed * 0.4)
-            const tw = s.w * 0.22
-            this.line(cx - tw * 0.4, top, cx - tw * 0.4, top + H * 0.03, 0.5, shade)
-            this.line(cx + tw * 0.4, top, cx + tw * 0.4, top + H * 0.03, 0.5, shade)
-            this.poly([[cx - tw / 2, top + H * 0.03], [cx + tw / 2, top + H * 0.03], [cx + tw / 2, top + H * 0.065], [cx - tw / 2, top + H * 0.065]], shade)
-            this.poly([[cx - tw * 0.6, top + H * 0.065], [cx + tw * 0.6, top + H * 0.065], [cx, top + H * 0.085]], shade)
-          } else if (s.kind === 1) {
-            // Stepped top with an aerial.
-            const sw = s.w * 0.5
-            const sx = x0 + s.w * 0.25
-            this.poly([[sx, top], [sx + sw, top], [sx + sw, top + H * 0.04], [sx, top + H * 0.04]], shade)
-            this.line(sx + sw / 2, top + H * 0.04, sx + sw / 2, top + H * (0.09 + s.seed * 0.04), 0.35, shade)
-          } else {
-            // Pitched roof with a chimney.
-            this.poly([[x0, top], [x1, top], [(x0 + x1) / 2, top + s.w * 0.35]], shade)
-            const cx = x0 + s.w * 0.72
-            this.poly([[cx, top], [cx + s.w * 0.08, top], [cx + s.w * 0.08, top + s.w * 0.28], [cx, top + s.w * 0.28]], shade)
-          }
-        } else {
-          const shade = 0.52 // near: darker
-          const cx = (x0 + x1) / 2
-          const trunkTop = base + lift * 0.6 + s.h * 0.35
-          this.poly([[cx - s.w * 0.06, base], [cx + s.w * 0.06, base], [cx + s.w * 0.05, trunkTop], [cx - s.w * 0.05, trunkTop]], shade)
-          if (s.kind === 3) {
-            // Round, leafy tree: a few overlapping discs.
-            const r = s.w * 0.36
-            const cy = trunkTop + r * 0.6
-            this.disc(cx, cy, r, shade)
-            this.disc(cx - r * 0.6, cy - r * 0.25, r * 0.7, shade)
-            this.disc(cx + r * 0.6, cy - r * 0.2, r * 0.72, shade)
-            this.disc(cx + r * 0.1, cy + r * 0.55, r * 0.65, shade)
-          } else {
-            // Pine: stacked triangles.
-            for (let k = 0; k < 3; k++) {
-              const y0 = trunkTop - s.h * 0.05 + k * s.h * 0.2
-              const hw = s.w * (0.5 - k * 0.12)
-              this.poly([[cx - hw, y0], [cx + hw, y0], [cx, y0 + s.h * 0.34]], shade)
-            }
-          }
-        }
-      }
-    }
+    const any = this.idx.length > 0
+    if (any) replaceMesh(this.fxBuilder, this.verts, this.idx)
+    if (this.fxVisual.enabled !== any) this.fxVisual.enabled = any
   }
 
   private line(x0: number, y0: number, x1: number, y1: number, thick: number, shade: number): void {
@@ -940,15 +995,6 @@ export class BirdLevel extends BaseScriptComponent {
       this.tri(first, prev, cur)
       prev = cur
     }
-  }
-
-  private disc(cx: number, cy: number, r: number, shade: number): void {
-    const pts: number[][] = []
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2
-      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
-    }
-    this.poly(pts, shade)
   }
 
   private tri(a: number, b: number, c: number): void {

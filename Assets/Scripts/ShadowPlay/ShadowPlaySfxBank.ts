@@ -21,11 +21,6 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Soft lamp hum under the theatre.")
-  lampHum: AudioTrackAsset
-
-  @input
-  @allowUndefined
   @hint("Splash when the lorry hits the sea.")
   splash: AudioTrackAsset
 
@@ -90,7 +85,6 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private lorry: AudioComponent | null = null
   private sea: AudioComponent | null = null
   private breeze: AudioComponent | null = null
-  private lamp: AudioComponent | null = null
   private rainLoop: AudioComponent | null = null
   private purr: AudioComponent | null = null
   private splashOne: AudioComponent | null = null
@@ -109,7 +103,11 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private lastTickDigit = -1
   private activeLevel: string | null = null
 
+  /** The scene's sounds, for scripts that have no Inspector inputs (null = none). */
+  static current: ShadowPlaySfxBank | null = null
+
   onAwake(): void {
+    ShadowPlaySfxBank.current = this
     this.createEvent("OnStartEvent").bind(() => this.setup())
   }
 
@@ -120,13 +118,12 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.lorry = this.make("LorryIdle", this.lorryIdle, this.lorryVolume, true)
     this.sea = this.make("SeaWash", this.seaWash, this.ambientVolume * 0.9, true)
     this.breeze = this.make("GrassBreeze", this.grassBreeze, this.ambientVolume * 0.7, true)
-    this.lamp = this.make("LampHum", this.lampHum, this.ambientVolume * 0.45, true)
     this.rainLoop = this.make("Rain", this.rain, this.ambientVolume * 0.8, true)
-    this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.9, true) // a soft purr (the file is quiet)
-    this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.8, false)
+    this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.35, true)
+    this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.2, false)
     this.successBase = this.sfxVolume * 0.175 // a quarter of before
     this.successOne = this.make("Success", this.success, this.successBase, false)
-    this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.55, false)
+    this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.15, false)
     this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume * 0.75, false)
     this.popOne = this.make("PopUp", this.popUp, this.sfxVolume * 0.65, false)
     const popVol = this.sfxVolume * 0.8
@@ -141,9 +138,6 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     // Bird level: a wing flap when the hawk swoops / hits a hand, and quiet birdsong behind it.
     this.wingOne = this.make("WingFlap", requireAsset("../../GeneratedSFX/wing_flap.wav") as AudioTrackAsset, this.sfxVolume * 0.8, false)
     this.birdsLoop = this.make("QuietBirds", requireAsset("../../GeneratedSFX/quiet_birds.wav") as AudioTrackAsset, this.ambientVolume * 0.9, true)
-
-    // Soft lamp hum is always on while the bank is enabled.
-    this.loop(this.lamp)
   }
 
   private make(
@@ -198,13 +192,11 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
 
   startBalloonAmbient(): void {
     this.loop(this.breeze)
-    this.loop(this.lamp)
   }
 
   startBridgeAmbient(): void {
     this.loop(this.sea)
     this.loop(this.breeze)
-    this.loop(this.lamp)
   }
 
   stopBridgeAmbient(): void {
@@ -215,7 +207,6 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   startUmbrellaAmbient(): void {
     this.loop(this.rainLoop)
     this.loop(this.breeze)
-    this.loop(this.lamp)
   }
 
   stopUmbrellaAmbient(): void {

@@ -1,5 +1,5 @@
 /**
- * BalloonLevel: a parcel drifts across the Shadow Play screen on four balloons (book page 3, after the Cat).
+ * BalloonLevel: a parcel drifts across the Shadow Play screen on four balloons (book page 4, after the Cat).
  *
  * The screen is built from the Balloon Scene art (Assets/Puzzles/Balloon Scene, a 1400 x 1000 frame, see
  * LayerArtGuidelines.md), baked into shadow silhouettes (Shadows/*.png: white = no shadow, grey = ink), on the
@@ -187,8 +187,8 @@ export class BalloonLevel extends BaseScriptComponent {
   popTextures: Texture[]
 
   @input
-  @hint("Book spread the level lives on (3 = Balloon, after the Cat).")
-  page: number = 3
+  @hint("Book spread the level lives on (4 = Balloon, after the Cat).")
+  page: number = 4
 
   @input
   @hint("Parcel width, as a fraction of the art frame's width.")

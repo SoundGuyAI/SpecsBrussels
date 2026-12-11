@@ -41,7 +41,6 @@
     digitHeight: false
     edgeSoftness: false
     enginePower: false
-    failLetterSize: false
     failTime: false
     farWaterDepth: false
     flagPosition: false
@@ -108,7 +107,6 @@
       digitHeight: !<float> 8.000000
       splashSize: !<float> 1.000000
       confettiSize: !<float> 1.000000
-      failLetterSize: 0.160000
       failTime: !<float> 5.000000
       cloudShade: 0.600000
       cloudSpeed: 1.500000
@@ -156,7 +154,6 @@
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'
     - '// @input float splashSize = 1 {"hint":"Size of the splash when the lorry falls in the sea (1 = normal, 0 = none)."}'
     - '// @input float confettiSize = 1 {"hint":"Size of the confetti burst from the flag when the lorry makes it across (1 = normal, 0 = none)."}'
-    - '// @input float failLetterSize = 0.16 {"hint":"Height of the hanging FAIL letters, as a fraction of the screen height."}'
     - '// @input float failTime = 3 {"hint":"The RETRY sign counts down from this (1 to 5); the level restarts when it ends."}'
     - '// @input float cloudShade = 0.6 {"hint":"Clouds on the far sheet: how dark they are before the tissue fades them (1 = none, lower = darker)."}'
     - '// @input float cloudSpeed = 1.5 {"hint":"Clouds: drift speed across the sky, cm per second."}'

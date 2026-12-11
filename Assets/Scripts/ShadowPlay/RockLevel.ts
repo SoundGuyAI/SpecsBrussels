@@ -6,15 +6,15 @@
  * (left 30%) and the near houses (about 60-85%), with the far houses behind them on the right. Sizes started from
  * docs/rock-placement-reference.png. Baked into shadow silhouettes (Shadows/*.png: white = no shadow, grey = ink),
  * drawn with Min blending in the lamp's light like the other levels:
- *  - the play paper: the cliff with its pines (solid dark) and the near row of houses (dark);
- *  - a tissue sheet a little behind it: the far row of houses and the pines behind the village (lighter, with head
- *    parallax);
- *  - further back: clouds drifting across the sky;
+ *  - the play paper: the cliff (solid dark) and the near row of houses (dark);
+ *  - a tissue sheet a little behind it: the far row of houses, the pines on the cliff and behind the village
+ *    (lighter, with head parallax);
+ *  - further back: clouds drifting across the sky, and bats circling;
  *  - the rockfall: many small cracked rocks (rock.png), each its own size and spin; a comic burst (impact.png)
  *    flashes where one hits a house or is first blocked by a hand.
  *
- * A rockfall: after the countdown, small rocks keep breaking loose at the top of the cliff by the trees. They roll
- * down the slope (the cliff's top edge, traced from 01-cliff.png, trees left out), roll off the lip of the sheer
+ * A rockfall: after the countdown, small rocks keep rolling in from off the left of the screen. They roll
+ * down the slope (the cliff's top edge, which carries on past the screen's edge), roll off the lip of the sheer
  * face and tumble down in a falling curve into the side of the near houses (no jump: they leave the lip going
  * the way the slope takes them). A small 2D simulation in board cm: circles against the cliff edge, the ground, the house roofs
  * and the hands; no physics bodies.
@@ -49,22 +49,19 @@ const FRAME_H = 1080
 const BOULDER_R = 110
 /** rock-shadow.png: the rock's radius as a fraction of the texture's width. */
 const ROCK_TEX_R = 0.484
-/** Where rocks break loose: on the slope by the trees, frame u range and v (above the slope). */
-const SPAWN_U0 = 0.165
-const SPAWN_U1 = 0.2
-const SPAWN_V = 0.62
+/** The hill carries on this far past the left of the screen, cm, rising this much per cm: rocks roll in from there. */
+const HILL_RUN = 25
+const HILL_RISE = 0.4
+/** Fastest a rock rolls down the hill, as a multiple of its speed across the gap. */
+const ROLL_MAX = 1.3
 
 /**
- * The cliff's top edge without the pines, left to right then down the sheer face to the ground: [u, v] pairs
- * in the frame (u from the left, v from the top). Traced from 01-cliff.png's alpha.
+ * The cliff's top edge, left to right then down the sheer face to the ground: [u, v] pairs in the frame (u from the
+ * left, v from the top). The hill in Shadows/rock-scene-shadow.png is drawn to the same line.
  */
 const CLIFF = [
-  0.0005, 0.6083, 0.0071, 0.5961, 0.0137, 0.5718, 0.0203, 0.5596, 0.0269, 0.5598, 0.0335, 0.5599, 0.0401, 0.56,
-  0.0467, 0.5601, 0.0532, 0.5602, 0.0598, 0.5603, 0.0664, 0.5604, 0.073, 0.5596, 0.0796, 0.5592, 0.0862, 0.5598,
-  0.0928, 0.5603, 0.0993, 0.5609, 0.1059, 0.5614, 0.1125, 0.562, 0.1191, 0.5674, 0.1257, 0.624, 0.1323, 0.6536,
-  0.1389, 0.6588, 0.1454, 0.664, 0.152, 0.671, 0.1586, 0.6788, 0.1652, 0.6797, 0.1718, 0.6806, 0.1784, 0.6815,
-  0.185, 0.6824, 0.1915, 0.6849, 0.1981, 0.7189, 0.2047, 0.7241, 0.2113, 0.7319, 0.2179, 0.7398, 0.2245, 0.7432,
-  0.2311, 0.7438, 0.2377, 0.7445, 0.2442, 0.7452, 0.2508, 0.7459, 0.2574, 0.7624, 0.264, 0.7633, 0.2706, 0.7676,
+  0, 0.53, 0.0215, 0.545, 0.07, 0.58, 0.115, 0.634, 0.135, 0.652, 0.158, 0.677, 0.195, 0.71, 0.2246, 0.743, 0.254, 0.758,
+  0.2706, 0.7676,
   0.2772, 0.8451, 0.2838, 0.8747, 0.2903, 0.9034, 0.2969, 0.9426, 0.2997, 0.9817, 0.3008, 1
 ]
 
@@ -123,7 +120,7 @@ const AMONG_U1 = 0.805
 const GUARD = [0.27, 0.42, 0.52, 1.0]
 
 /**
- * The pines behind the village (Shadows/rock-trees-shadow.png, an atlas of 05-08), on the back sheet: scenery only,
+ * The pines behind the village and on the cliff (Shadows/rock-trees-shadow.png, an atlas of 05-08), on the back sheet: scenery only,
  * the rocks pass in front. Cells in the atlas: [u0, v0, u1, v1] (v up) and the piece's size in px.
  */
 const TREE_CELLS = [
@@ -132,13 +129,20 @@ const TREE_CELLS = [
   [0.4223, 0.0187, 0.7103, 0.9813, 176, 206], // 07 pair, big on the left
   [0.7169, 0.0187, 0.9935, 0.8084, 169, 169] // 08 pair, big on the right
 ]
-/** Where the pines stand: [frame u of the base centre, cell, scale (frame px per art px), mirrored]. */
-const FOREST: [number, number, number, boolean][] = [
-  [0.578, 0, 1.35, false],
-  [0.705, 2, 1.75, false],
-  [0.806, 1, 1.2, true],
-  [0.878, 2, 0.95, false],
-  [0.968, 0, 1.0, true]
+/**
+ * Where the pines stand: [frame u of the base centre, cell, scale (frame px per art px), mirrored, frame v of the
+ * base]. The ones on the cliff are rooted below its edge, so the cliff in front hides their feet.
+ */
+const FOREST: [number, number, number, boolean, number][] = [
+  [0.045, 0, 0.95, false, 0.61],
+  [0.094, 0, 1.0, true, 0.66],
+  [0.174, 1, 1.05, false, 0.74],
+  [0.238, 1, 0.88, true, 0.79],
+  [0.578, 0, 1.35, false, 1],
+  [0.705, 2, 1.75, false, 1],
+  [0.806, 1, 1.2, true, 1],
+  [0.878, 2, 0.95, false, 1],
+  [0.968, 0, 1.0, true, 1]
 ]
 
 /** The Balloon level's clouds (an 840 x 600 sheet), one by one: [x0, y0, x1, y1] px. */
@@ -169,6 +173,25 @@ const IMPACT_TEX: Texture = requireAsset("../../Puzzles/Rock Scene/Shadows/impac
 /** Width of a burst, in radii of the rock that hit, and how long it shows, s. */
 const IMPACT_SIZE = 6.5
 const IMPACT_LIFE = 0.45
+
+/**
+ * The bats, far behind: [circle centre x (fraction of the half width), y (of the half height), circle radius (cm),
+ * seconds per lap (negative = the other way round), where on it it starts (0..1), wingspan (cm)].
+ */
+const BATS = [
+  [-0.1, 0.42, 17, 7, 0, 5],
+  [-0.1, 0.42, 15, 7.6, 0.36, 4.2],
+  [-0.1, 0.42, 18, 6.6, 0.68, 4.6],
+  [0.42, 0.5, 10, -5.2, 0.1, 3.8],
+  [0.42, 0.5, 11, -5.8, 0.6, 4.2]
+]
+/** How far behind the play paper they fly (cm), how dark they are, and their circles' height for their width. */
+const BAT_DEPTH = 20
+const BAT_SHADE = 0.45
+const BAT_TILT = 0.32
+/** A bat's right wing and its body, in half wingspans from its middle (the left wing is mirrored). */
+const BAT_WING = [[0.45, 0.32], [1, 0.12], [0.78, -0.02], [0.62, -0.16], [0.5, -0.02], [0.34, -0.2], [0.2, -0.05], [0.06, -0.2], [0.06, 0.14]]
+const BAT_BODY = [[0, -0.35], [0.1, 0.05], [0.09, 0.3], [0.03, 0.2], [-0.03, 0.2], [-0.09, 0.3], [-0.1, 0.05]]
 
 /** Top of the tallest piece (the cliff's pine tips), frame v: everything from here down must be in the light. */
 const CONTENT_TOP_V = 0.41
@@ -376,6 +399,10 @@ export class RockLevel extends BaseScriptComponent {
   private paper: ArtLayer
   private rockLayer: ArtLayer
   private impactLayer: ArtLayer
+  private batBuilder: MeshBuilder
+  private batVisual: RenderMeshVisual
+  private bverts: number[] = []
+  private bidx: number[] = []
   private impacts: Impact[] = []
   private iverts: number[] = []
   private iidx: number[] = []
@@ -454,6 +481,15 @@ export class RockLevel extends BaseScriptComponent {
     this.impactLayer = this.makeArtLayer("RockImpacts", IMPACT_TEX, 0)
     this.impactLayer.mat.mainPass.blendMode = BlendMode.Normal
     this.impactLayer.visual.setRenderOrder(this.board.isPinned ? 8 : 3)
+
+    const batObj = global.scene.createSceneObject("RockBats")
+    batObj.setParent(this.board.getSceneObject())
+    this.batBuilder = createFlatBuilder()
+    this.batVisual = batObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.batVisual.mesh = this.batBuilder.getMesh()
+    this.batVisual.mainMaterial = this.shadowMaterial
+    this.batVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
+    this.batVisual.enabled = false
 
     const fxObj = global.scene.createSceneObject("RockFx")
     fxObj.setParent(this.board.getSceneObject())
@@ -569,16 +605,18 @@ export class RockLevel extends BaseScriptComponent {
       this.fw = (this.fh * FRAME_W) / FRAME_H
     }
     print("[RockLevel] Light: bright from y " + lo.toFixed(1) + " to " + hi.toFixed(1) + " cm; ground at " + this.groundY.toFixed(1) + ", scene " + this.fw.toFixed(1) + " cm wide.")
-    this.cliffPts = []
+    // The hill carries on up and off the left of the screen.
+    const hillX = Math.min(this.fx(0), -this.halfW) - HILL_RUN
+    this.cliffPts = [hillX, this.fy(CLIFF[1]) + (this.fx(0) - hillX) * HILL_RISE]
     for (let i = 0; i < CLIFF.length; i += 2) this.cliffPts.push(this.fx(CLIFF[i]), this.fy(CLIFF[i + 1]))
     // Run the cliff's last point well below the screen, so nothing slips under the face.
     this.cliffPts.push(this.fx(CLIFF[CLIFF.length - 2]), -this.halfH - 50)
     this.housePts = []
     for (let i = 0; i < HOUSES.length; i += 2) this.housePts.push(this.fx(HOUSES[i]), this.fy(HOUSES[i + 1]))
     const k = this.fw / FRAME_W
-    this.trees = FOREST.map(([u, cell, sc, mirror]) => ({
+    this.trees = FOREST.map(([u, cell, sc, mirror, v]) => ({
       x: this.fx(u),
-      y: this.groundY,
+      y: this.fy(v),
       w: TREE_CELLS[cell][4] * sc * k,
       h: TREE_CELLS[cell][5] * sc * k,
       cell,
@@ -646,6 +684,46 @@ export class RockLevel extends BaseScriptComponent {
     }
     replaceMesh(this.treeLayer.builder, this.tverts, this.tidx)
     this.drawClouds(eye, dist, toward)
+    this.drawBats(eye, dist, toward)
+  }
+
+  /** The bats: each flaps round its own flattened circle, a little bigger on the near side of it. */
+  private drawBats(eye: vec3, dist: number, toward: number): void {
+    this.bverts.length = 0
+    this.bidx.length = 0
+    const k = (dist + BAT_DEPTH) / dist
+    const ox = eye.x * (1 - k)
+    const oy = eye.y * (1 - k)
+    const z = 0.06 - BAT_DEPTH * toward
+    BATS.forEach(([cx, cy, radius, lap, start, span], n) => {
+      const a = (this.time / lap + start) * Math.PI * 2
+      const x = cx * this.halfW + Math.cos(a) * radius
+      const y = cy * this.halfH + Math.sin(a) * radius * BAT_TILT + Math.sin(this.time * 2.3 + n * 2) * 0.7
+      const size = span * 0.5 * (1 - 0.2 * Math.sin(a))
+      const flap = Math.sin(this.time * (13 + n * 0.8) + n * 1.7) * 0.75
+      // Leans into the turn.
+      const lean = -Math.sin(a) * 0.3 * Math.sign(lap)
+      const c = Math.cos(lean) * size
+      const sn = Math.sin(lean) * size
+      const fan = (pts: number[][], side: number, wing: boolean): void => {
+        const first = this.bverts.length / FLOATS_PER_VERTEX
+        for (const [px, py] of pts) {
+          const qx = side * px * (wing ? 1 - 0.2 * Math.abs(flap) : 1)
+          const qy = py + (wing ? px * flap : 0)
+          const bx = x + qx * c - qy * sn
+          const by = y + qx * sn + qy * c
+          pushVertex(this.bverts, ox + k * bx, oy + k * by, z, 0, 0, this.lr * BAT_SHADE, this.lg * BAT_SHADE, this.lb * BAT_SHADE, 1)
+        }
+        for (let i = 1; i + 1 < pts.length; i++) {
+          // Both ways round: a flapping or mirrored wing turns its triangles over.
+          this.bidx.push(first, first + i, first + i + 1, first, first + i + 1, first + i)
+        }
+      }
+      fan(BAT_WING, 1, true)
+      fan(BAT_WING, -1, true)
+      fan(BAT_BODY, 1, false)
+    })
+    replaceMesh(this.batBuilder, this.bverts, this.bidx)
   }
 
   /** The bursts: each pops up past its full size, settles, then shrinks away. */
@@ -711,7 +789,8 @@ export class RockLevel extends BaseScriptComponent {
     const fx1 = this.fx(1)
     const fy0 = this.fy(1)
     const fy1 = this.fy(0)
-    const x0 = Math.max(fx0, -this.halfW)
+    // To the screen's left edge even if the frame is narrower: its edge (the hill) stretches out to it.
+    const x0 = -this.halfW
     const x1 = Math.min(fx1, this.halfW)
     const y0 = Math.max(fy0, -this.halfH)
     const y1 = Math.min(fy1, this.halfH)
@@ -737,6 +816,7 @@ export class RockLevel extends BaseScriptComponent {
   private setShown(on: boolean): void {
     for (const l of [this.cloudLayer, this.far, this.treeLayer, this.paper, this.rockLayer, this.impactLayer]) l.visual.enabled = on
     this.fxVisual.enabled = on
+    this.batVisual.enabled = on
   }
 
   private startCountdown(): void {
@@ -886,9 +966,9 @@ export class RockLevel extends BaseScriptComponent {
       const lo = Math.max(0.05, Math.min(this.rockSizeMin, this.rockSizeMax))
       const hi = Math.max(lo, this.rockSizeMax)
       const r = this.boulderR * (lo + Math.random() * (hi - lo))
-      // Breaks loose on the slope itself (resting on its surface) and starts rolling down it.
-      const x = this.fx(SPAWN_U0 + Math.random() * (SPAWN_U1 - SPAWN_U0))
-      const vx = 4 + Math.random() * 10
+      // Rolling down the hill, off the left of the screen.
+      const x = -this.halfW - r - 1 - Math.random() * 4
+      const vx = 15 + Math.random() * 10
       this.rocks.push({
         x,
         y: this.cliffTopAt(x) + r + 0.1,
@@ -927,7 +1007,7 @@ export class RockLevel extends BaseScriptComponent {
         r.rest = sp < 3 ? r.rest + dt : 0
         // Rocks at rest outside the village, or gone off the screen, fade away (keeps the count low). Rocks that hit
         // the houses stay while the rockfall is on: if the houses fall, they end up in the ruins.
-        const off = r.y < -this.halfH - r.r || Math.abs(r.x) > this.halfW + r.r
+        const off = r.y < -this.halfH - r.r || r.x > this.halfW + r.r || r.x < -this.halfW - HILL_RUN
         const keep = r.counted && this.state === "falling"
         if (r.fade < 0 && (off || (r.rest > 1 && !keep))) r.fade = 0.4
       }
@@ -962,6 +1042,15 @@ export class RockLevel extends BaseScriptComponent {
         if (hit) this.hitVillage(r, hit[0], hit[1], live)
       }
       if (this.collidePolyline(r, hp)) touching = true
+    }
+    // Rolling down the hill: no faster than it will cross the gap (or it would brake hard at the lip).
+    if (touching && !r.launched && !r.deflected) {
+      const max = ((this.fx(FALL_U0) - this.fx(LIP_U)) / Math.max(0.3, this.flightTime)) * ROLL_MAX
+      const sp = Math.sqrt(r.vx * r.vx + r.vy * r.vy)
+      if (sp > max) {
+        r.vx *= max / sp
+        r.vy *= max / sp
+      }
     }
     if (touching) {
       if (r.fallAge > 0.15) r.fallG = 0
@@ -1115,11 +1204,21 @@ export class RockLevel extends BaseScriptComponent {
     return this.groundY
   }
 
-  /** Where a rock touches a house (a roof column under it), [x, y], or null. */
+  /** Where a rock touches a house (a wall, a roof, or a roof column under it), [x, y], or null. */
   private hitsBuilding(r: Rock): number[] | null {
     const R = r.r
     const p = this.housePts
     if (r.x + R < p[0] || r.x - R > p[p.length - 2]) return null
+    const top = this.fy(BUILDING_V)
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      if (HOUSES[i + 1] >= BUILDING_V && HOUSES[i + 3] >= BUILDING_V) continue
+      const sx = p[i + 2] - p[i]
+      const sy = p[i + 3] - p[i + 1]
+      const t = Math.max(0, Math.min(1, ((r.x - p[i]) * sx + (r.y - p[i + 1]) * sy) / Math.max(1e-6, sx * sx + sy * sy)))
+      const qx = p[i] + sx * t
+      const qy = p[i + 1] + sy * t
+      if (qy > top && (r.x - qx) * (r.x - qx) + (r.y - qy) * (r.y - qy) < R * R) return [qx, qy]
+    }
     for (let i = 0; i < p.length; i += 2) {
       if (HOUSES[i + 1] >= BUILDING_V) continue
       const dx = p[i] - r.x

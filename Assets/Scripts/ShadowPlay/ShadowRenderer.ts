@@ -2,6 +2,7 @@ import {ShadowBoard} from "./ShadowBoard"
 import {ShadowLamp} from "./ShadowLamp"
 import {FINGER_STARTS, HandPoseSource, JOINT_COUNT, PALM_LOOP} from "./HandPoseSource"
 import {CoverHands} from "./CoverHands"
+import {pageLight} from "./PageLight"
 import {Projector} from "./Projector"
 import {createFlatBuilder, FLOATS_PER_VERTEX} from "./FlatMesh"
 import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
@@ -224,7 +225,11 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.poolBuilder.appendIndices(indices)
     this.poolBuilder.updateMesh()
     visual.mesh = this.poolBuilder.getMesh()
-    if (this.poolMaterial) visual.mainMaterial = this.poolMaterial
+    if (this.poolMaterial) {
+      // Always on, whatever is in front: the levels and hands only take light away from it.
+      visual.mainMaterial = this.poolMaterial.clone()
+      if (this.board.isPinned) visual.mainMaterial.mainPass.depthTest = false
+    }
     visual.setRenderOrder(1)
     // On the book's wall: a soft round lamp patch over the wall (order 5), behind the shadows and the book.
     if (this.board.isPinned) visual.setRenderOrder(5)
@@ -614,11 +619,14 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.lampLocal = this.board.worldToLocal(this.lamp.position)
     const t = this.toneAmount
     const lc = this.lampColor
-    this.litLamp = new vec3(
-      lc.x + (this.toneColor.x - lc.x) * t,
-      lc.y + (this.toneColor.y - lc.y) * t,
-      lc.z + (this.toneColor.z - lc.z) * t
-    )
+    // On the book's wall the page sets the colour, blending to the next page's as the page turns.
+    this.litLamp = this.board.isPinned
+      ? pageLight(this.board.popUpBook.getBookPosition())
+      : new vec3(
+          lc.x + (this.toneColor.x - lc.x) * t,
+          lc.y + (this.toneColor.y - lc.y) * t,
+          lc.z + (this.toneColor.z - lc.z) * t
+        )
     // The big, fine light grid only changes when the lamp moves noticeably, the screen resizes or the tone shifts.
     const toneKey = (this.litLamp.x * 200).toFixed(0) + "," + (this.litLamp.y * 200).toFixed(0) + "," + (this.litLamp.z * 200).toFixed(0)
     const key = this.board.width.toFixed(1) + "x" + this.board.height.toFixed(1) + "/" + toneKey

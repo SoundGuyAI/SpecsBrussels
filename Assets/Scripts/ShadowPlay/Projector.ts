@@ -48,6 +48,7 @@ export class Projector {
     const root = global.scene.createSceneObject("Projector")
     root.getTransform().setWorldPosition(at)
     this.buildModel(root)
+    this.buildLens(root)
     // Two sets of shafts that flicker out of step, so the light shimmers.
     this.buildBeam(root, at, 0)
     this.buildBeam(root, at, 1)
@@ -117,25 +118,34 @@ export class Projector {
       }
     }
 
-    // The bright lens.
-    const c = verts.length / FLOATS_PER_VERTEX
-    vertex(0, 0, -0.3, 0.5)
-    for (const [radius, g] of [[LENS_RADIUS * 0.8, 0.35], [LENS_RADIUS * 1.5, 0]]) {
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2
-        vertex(Math.cos(a) * radius, Math.sin(a) * radius, -0.3, g)
+    this.addMesh(root, "ProjectorBeam", verts, idx, BlendMode.Add)
+  }
+
+  /** The glowing lens: solid (not added on top), so it is the colour of the light rather than white. */
+  private buildLens(root: SceneObject): void {
+    const verts: number[] = []
+    const idx: number[] = []
+    const n = 24
+    verts.push(0, 0, -0.3, 0, 0, 1, 0.5, 0.5, 1, 1, 1, 1)
+    for (const [radius, a] of [[LENS_RADIUS * 0.85, 1], [LENS_RADIUS * 1.2, 0]]) {
+      for (let i = 0; i < n; i++) {
+        const t = (i / n) * Math.PI * 2
+        verts.push(Math.cos(t) * radius, Math.sin(t) * radius, -0.3, 0, 0, 1, 0.5, 0.5, 1, 1, 1, a)
       }
     }
-    for (let i = 0; i < 24; i++) {
-      const j = (i + 1) % 24
-      idx.push(c, c + 1 + i, c + 1 + j, c + 1 + i, c + 25 + i, c + 25 + j, c + 1 + i, c + 25 + j, c + 1 + j)
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      idx.push(0, 1 + i, 1 + j, 1 + i, 1 + n + i, 1 + n + j, 1 + i, 1 + n + j, 1 + j)
     }
+    this.addMesh(root, "ProjectorLens", verts, idx, BlendMode.Normal)
+  }
 
+  private addMesh(root: SceneObject, name: string, verts: number[], idx: number[], blend: BlendMode): void {
     const builder = createFlatBuilder()
     builder.appendVerticesInterleaved(verts)
     builder.appendIndices(idx)
     builder.updateMesh()
-    const o = global.scene.createSceneObject("ProjectorBeam")
+    const o = global.scene.createSceneObject(name)
     o.setParent(root)
     const visual = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     visual.mesh = builder.getMesh()
@@ -144,7 +154,7 @@ export class Projector {
     const white = ProceduralTextureProvider.createWithFormat(1, 1, TextureFormat.RGBA8Unorm)
     ;(white.control as ProceduralTextureProvider).setPixels(0, 0, 1, 1, new Uint8Array([255, 255, 255, 255]))
     mat.mainPass.baseTex = white
-    mat.mainPass.blendMode = BlendMode.Add
+    mat.mainPass.blendMode = blend
     mat.mainPass.depthTest = true
     mat.mainPass.depthWrite = false
     mat.mainPass.twoSided = true

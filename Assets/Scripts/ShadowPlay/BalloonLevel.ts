@@ -1,22 +1,24 @@
 /**
- * BalloonLevel: a parcel drifts across the Shadow Play screen on four balloons (book page 4, after the Cat).
+ * BalloonLevel: three parcels drift across the Shadow Play screen, each on one balloon (book page 4, after the Cat).
  *
  * The screen is built from the Balloon Scene art (Assets/Puzzles/Balloon Scene, a 1400 x 1000 frame, see
  * LayerArtGuidelines.md), baked into shadow silhouettes (Shadows/*.png: white = no shadow, grey = ink), on the
  * same tissue-paper sheets as the Truck and Cat levels:
- *  - far sheet (30 cm back): clouds; near sheet (12 cm back): the tree (lighter, softer, head parallax);
- *  - the play paper: the meadow, the cat sitting on it watching the parcel, the parcel and its balloons.
+ *  - far sheet (30 cm back): clouds; back sheet (20 cm back): the tree's back leaves; near sheet (12 cm back):
+ *    the tree (each lighter the further back, with head parallax);
+ *  - the play paper: the meadow, the cat sitting on it watching the parcels, the parcels and their balloons.
  * Everything is drawn with Min blending in the lamp's light.
  *
- * The parcel is a small 2D rigid body (position, velocity, angle, spin), simulated here so it stays exactly
- * on the screen plane:
- *  - Each intact balloon pulls straight up on its own point along the parcel's top edge, and drags the parcel
- *    along with the breeze (left to right). Four balloons hold it up; each pop removes that pull, so the parcel
- *    swivels toward the popped side and starts to sink.
- *  - With all balloons popped it falls and lands on the meadow (corner contacts with friction and a little bounce).
- * A finger-tip shadow touching a balloon pops it.
+ * After the countdown the parcels float in one after another, from the left, the right, then the left again.
+ * Each comes in at a steady speed (no gust) and drifts on across; when it reaches the far edge of the art a
+ * gust picks up and carries it off, faster and faster.
  *
- * Win: every balloon popped and the parcel resting on the meadow. Fail: the parcel leaves the screen.
+ * Each parcel is a small 2D rigid body (position, velocity, angle, spin), simulated here so it stays exactly
+ * on the screen plane. Its one balloon is tied to the middle of its top edge and pulls straight up, just
+ * holding it, and drags it along with the breeze. A finger-tip shadow touching a balloon pops it, and the
+ * parcel falls and lands on the meadow (corner contacts with friction and a little bounce).
+ *
+ * Win: all three parcels resting on the meadow (the cat smiles). Fail: a parcel leaves the screen (the cat sulks).
  * Either way it counts down and starts again (after a win, the book turns to the next page by itself).
  */
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
@@ -33,7 +35,7 @@ type State = "hidden" | "countdown" | "flying" | "won" | "lost"
 
 /** Width / height of the art frame (ground_front_1400x1000.png). */
 const FRAME_ASPECT = 1.4
-/** The near sheet's art is this much bigger than the frame (1540 x 1100), the far sheet's (840 x 600 at half res) this. */
+/** The near and back sheets' art is this much bigger than the frame (1540 x 1100), the far sheet's (840 x 600 at half res) this. */
 const NEAR_ART_SCALE = 1.1
 const FAR_ART_SCALE = 1.2
 /** Top of the meadow's soil (under the grass blades) across the frame, v from the top, 41 samples left to right. */
@@ -50,19 +52,19 @@ const GIFT_BOX = {cx: 277, cy: 282, w: 465, h: 275, tiltDeg: 11.5}
 const BALLOON_PX = {w: 607, h: 1157}
 const BALLOON_BODY = {cx: 308, cy: 308, rx: 200, ry: 236, w: 400}
 const BALLOON_TIE = {x: 294, y: 1088}
-/** cat.png (525 x 486): where its paws meet the ground, px. The art faces right. */
+/** cat.png, cat_happy.png and cat_sad.png (525 x 486): where its paws meet the ground, px. The art faces right. */
 const CAT_PX = {w: 525, h: 486}
 const CAT_FEET = {x: 250, y: 474}
 
 /**
- * The four balloons, left to right: where the string is tied along the parcel's top edge (fraction of its
- * width from the centre), how far the balloon leans right (degrees), and its size.
+ * The three parcels, in the order they float in: the side they come from (1 = from the left, drifting right;
+ * -1 = from the right, drifting left) and how far down the frame they fly (0 = top, 1 = bottom), so two
+ * parcels on the screen at once don't sit on top of each other.
  */
-const RIG = [
-  {attach: -0.32, lean: -24, size: 1.0},
-  {attach: -0.11, lean: -7, size: 1.08},
-  {attach: 0.11, lean: 10, size: 0.97},
-  {attach: 0.32, lean: 25, size: 1.02}
+const FLIGHTS = [
+  {dir: 1, v: 0.6},
+  {dir: -1, v: 0.52},
+  {dir: 1, v: 0.64}
 ]
 
 /** Seconds per frame of the pop animation (balloon_pop_1..4), before the limp string (pop_5) falls away. */
@@ -131,6 +133,34 @@ interface Balloon {
   fs: number
 }
 
+interface Parcel {
+  gift: ArtLayer
+  balloon: Balloon
+  /** 1 = floats in from the left, drifting right; -1 = from the right, drifting left. */
+  dir: number
+  /** How far down the frame it flies (0 = top, 1 = bottom). */
+  v: number
+  /** Seconds after Go that it sets off. */
+  launchAt: number
+  /** Not launched yet (waiting off-screen, hidden). */
+  waiting: boolean
+  /** Centre (board cm), velocity, angle (rad, CCW) and spin. */
+  px: number
+  py: number
+  vx: number
+  vy: number
+  pa: number
+  pw: number
+  /** Last time a corner touched the meadow, and how long it has lain still. */
+  touchedAt: number
+  stillFor: number
+  /** Resting on the meadow (counts toward the win). */
+  landed: boolean
+  /** A gust is carrying it off past the far edge, and for how long (s). */
+  exiting: boolean
+  exitT: number
+}
+
 @component
 export class BalloonLevel extends BaseScriptComponent {
   @input board: ShadowBoard
@@ -163,6 +193,11 @@ export class BalloonLevel extends BaseScriptComponent {
   farTexture: Texture
 
   @input
+  @allowUndefined
+  @hint("Balloon Scene/Shadows/tree-back-shadow.png (the tree's back leaves, between the clouds and the tree).")
+  backTexture: Texture
+
+  @input
   @hint("Balloon Scene/Shadows/tree-near-shadow.png (near sheet).")
   nearTexture: Texture
 
@@ -171,12 +206,22 @@ export class BalloonLevel extends BaseScriptComponent {
   groundTexture: Texture
 
   @input
-  @hint("Balloon Scene/Shadows/gift-shadow.png (the parcel).")
+  @hint("Balloon Scene/Shadows/gift-shadow.png (the parcels).")
   giftTexture: Texture
 
   @input
   @hint("Balloon Scene/Shadows/cat-shadow.png (the cat watching from the meadow).")
   catTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Balloon Scene/Shadows/cat-happy-shadow.png: the cat once every parcel has landed.")
+  catHappyTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Balloon Scene/Shadows/cat-sad-shadow.png: the cat when a parcel blows away.")
+  catSadTexture: Texture
 
   @input
   @hint("Balloon Scene/Shadows/balloon-shadow.png.")
@@ -207,35 +252,23 @@ export class BalloonLevel extends BaseScriptComponent {
   catPosition: number = 0.66
 
   @input
-  @hint("The parcel waits off-screen on the left; after Go a gust blows it in until here (0 = frame's left edge, 1 = right), then the breeze calms.")
-  startU: number = 0.22
+  @hint("Speed the parcels float in and drift across at, frame widths per second (steady: no speeding up or slowing down).")
+  driftSpeed: number = 0.18
 
   @input
-  @hint("The gust that blows the parcel in after Go, frame widths per second.")
-  entrySpeed: number = 0.3
+  @hint("Seconds between one parcel setting off and the next.")
+  launchInterval: number = 3
 
   @input
-  @hint("Once the parcel reaches the frame's right edge, a gust whisks it away at this speed (frame widths per second).")
-  exitSpeed: number = 0.8
-
-  @input
-  @hint("Where the parcel starts down the frame (0 = top, 1 = bottom).")
-  startV: number = 0.6
-
-  @input
-  @hint("Breeze speed, frame widths per second (it carries the parcel left to right).")
-  windSpeed: number = 0.05
+  @hint("Once a parcel reaches the far edge of the art, the gust that takes it away speeds it up by this much, frame widths per second, every second.")
+  exitAcceleration: number = 0.9
 
   @input
   @hint("Gravity, frame heights per second squared (a storybook world: softer than real).")
   gravity: number = 4.5
 
   @input
-  @hint("Lift of one balloon, as a fraction of the parcel's weight. Four balloons (4 x this) just hold it up.")
-  balloonLift: number = 0.26
-
-  @input
-  @hint("Air drag from each balloon, 1/s (higher = the parcel follows the breeze more closely and swings less).")
+  @hint("Air drag from a balloon, 1/s (higher = the parcel follows the breeze more closely and swings less).")
   balloonDrag: number = 10
 
   @input
@@ -259,6 +292,10 @@ export class BalloonLevel extends BaseScriptComponent {
   nearDepth: number = 12
 
   @input
+  @hint("Back sheet (the tree's back leaves): distance behind the play paper, cm.")
+  backDepth: number = 20
+
+  @input
   @hint("Far sheet (clouds): distance behind the play paper, cm.")
   farDepth: number = 30
 
@@ -275,11 +312,11 @@ export class BalloonLevel extends BaseScriptComponent {
   autoTurnTime: number = 1.4
 
   private far: ArtLayer
+  private back: ArtLayer
   private near: ArtLayer
   private ground: ArtLayer
   private cat: ArtLayer
-  private gift: ArtLayer
-  private balloons: Balloon[] = []
+  private parcels: Parcel[] = []
   private layers: ArtLayer[] = []
   private fxBuilder: MeshBuilder
   private fxVisual: RenderMeshVisual
@@ -290,6 +327,8 @@ export class BalloonLevel extends BaseScriptComponent {
   private pageTurnAsked = false
   private timer = 0
   private time = 0
+  /** Seconds since Go. */
+  private playT = 0
   /** The RETRY sign (the same on every level). */
   private retry: RetrySign
   private layoutKey = ""
@@ -302,19 +341,7 @@ export class BalloonLevel extends BaseScriptComponent {
   private lg = 1
   private lb = 1
 
-  /** The parcel: centre (board cm), velocity, angle (rad, CCW) and spin. */
-  private px = 0
-  private py = 0
-  private vx = 0
-  private vy = 0
-  private pa = 0
-  private pw = 0
-  /** Last time a corner touched the meadow, and how long it has lain still. */
-  private touchedAt = -100
-  private stillFor = 0
-  /** A gust is carrying the parcel off past the right edge. */
-  private exiting = false
-  /** The cat faces right (as drawn) or left (mirrored), toward the parcel. */
+  /** The cat faces right (as drawn) or left (mirrored), toward the parcel it is watching. */
   private catRight = false
 
   onAwake(): void {
@@ -327,13 +354,32 @@ export class BalloonLevel extends BaseScriptComponent {
       return
     }
     this.far = this.makeArtLayer("BalloonFar", this.farTexture, this.farDepth)
+    if (this.backTexture) this.back = this.makeArtLayer("BalloonBack", this.backTexture, this.backDepth)
     this.near = this.makeArtLayer("BalloonNear", this.nearTexture, this.nearDepth)
     this.ground = this.makeArtLayer("BalloonMeadow", this.groundTexture, 0)
     this.cat = this.makeArtLayer("BalloonCat", this.catTexture, 0)
-    this.gift = this.makeArtLayer("BalloonParcel", this.giftTexture, 0)
-    for (let i = 0; i < RIG.length; i++) {
+    for (let i = 0; i < FLIGHTS.length; i++) {
+      const gift = this.makeArtLayer("BalloonParcel" + i, this.giftTexture, 0)
       const art = this.makeArtLayer("Balloon" + i, this.balloonTexture, 0)
-      this.balloons.push({art, phase: "up", t: 0, ang: 0, spin: 0, x: 0, y: 0, vx: 0, vy: 0, fa: 0, fs: 0})
+      this.parcels.push({
+        gift,
+        balloon: {art, phase: "up", t: 0, ang: 0, spin: 0, x: 0, y: 0, vx: 0, vy: 0, fa: 0, fs: 0},
+        dir: FLIGHTS[i].dir,
+        v: FLIGHTS[i].v,
+        launchAt: 0,
+        waiting: true,
+        px: 0,
+        py: 0,
+        vx: 0,
+        vy: 0,
+        pa: 0,
+        pw: 0,
+        touchedAt: -100,
+        stillFor: 0,
+        landed: false,
+        exiting: false,
+        exitT: 0
+      })
     }
 
     const fxObj = global.scene.createSceneObject("BalloonFx")
@@ -348,11 +394,11 @@ export class BalloonLevel extends BaseScriptComponent {
 
     this.createEvent("UpdateEvent").bind(() => this.tick())
     if (global.deviceInfoSystem.isEditor()) {
-      // Editor shortcut for testing in the Preview: keys 1-4 pop balloons 1-4 (left to right).
+      // Editor shortcut for testing in the Preview: keys 1-3 pop the balloons of parcels 1-3 (in launch order).
       this.createEvent("KeyPressEvent").bind((e: KeyPressEvent) => {
-        const keys = [Keys.One, Keys.Two, Keys.Three, Keys.Four]
+        const keys = [Keys.One, Keys.Two, Keys.Three]
         const i = keys.indexOf(e.key)
-        if (i >= 0 && this.state === "flying") this.pop(i)
+        if (i >= 0 && i < this.parcels.length && this.state === "flying" && !this.parcels[i].waiting) this.pop(this.parcels[i])
       })
     }
   }
@@ -437,7 +483,7 @@ export class BalloonLevel extends BaseScriptComponent {
   private get boxH(): number {
     return GIFT_BOX.h * this.giftK
   }
-  /** Board cm per balloon-art pixel (before each balloon's own size). */
+  /** Board cm per balloon-art pixel. */
   private get balloonK(): number {
     return (this.balloonSize * this.fw) / BALLOON_BODY.w
   }
@@ -485,13 +531,15 @@ export class BalloonLevel extends BaseScriptComponent {
       [this.near, NEAR_ART_SCALE],
       [this.ground, 1]
     ]
+    if (this.back) sheets.push([this.back, NEAR_ART_SCALE])
     for (const [layer, artScale] of sheets) {
       const k = layer.depth > 0 ? (dist + layer.depth) / dist : 1
       const ox = layer.depth > 0 ? eye.x * (1 - k) : 0
       const oy = layer.depth > 0 ? eye.y * (1 - k) : 0
       const z = 0.06 - layer.depth * toward
-      // The tree grows in from off screen: its sheet slides left until the art's cut left edge is at the screen's.
-      const slide = layer === this.near ? Math.min(0, this.fw * artScale * 0.5 - this.halfW) : 0
+      // The tree grows in from off screen: its sheets slide left until the art's cut left edge is at the screen's.
+      const isTree = layer === this.near || layer === this.back
+      const slide = isTree ? Math.min(0, this.fw * artScale * 0.5 - this.halfW) : 0
       this.sheetQuad(layer.builder, artScale, ox, oy, k, z, layer === this.ground, slide)
     }
   }
@@ -597,38 +645,45 @@ export class BalloonLevel extends BaseScriptComponent {
     this.fxVisual.enabled = on
   }
 
-  /** About half the width of the parcel with its balloons (board cm): enough to hide it all past an edge. */
+  /** About half the width of a parcel with its balloon (board cm): enough to hide it all past an edge. */
   private get rigHalfW(): number {
-    return this.boxW * 0.5 + BALLOON_PX.h * this.balloonK * 1.1 * 0.6
+    return Math.max(this.boxW * 0.5, BALLOON_PX.w * 0.5 * this.balloonK) * 1.15
   }
 
-  /** Where the parcel waits during the countdown: just past the screen's left edge, out of sight. */
-  private get entryX(): number {
-    return -this.halfW - this.rigHalfW
+  /** Where a parcel waits before it sets off: just past the screen's edge on its side, out of sight. */
+  private entryX(p: Parcel): number {
+    return -p.dir * (this.halfW + this.rigHalfW)
   }
 
   private startCountdown(): void {
-    this.exiting = false
-    this.px = this.entryX
-    this.py = this.fy(this.startV)
-    this.vx = 0
-    this.vy = 0
-    this.pa = 0
-    this.pw = 0
-    this.touchedAt = -100
-    this.stillFor = 0
-    for (let i = 0; i < this.balloons.length; i++) {
-      const b = this.balloons[i]
+    for (let i = 0; i < this.parcels.length; i++) {
+      const p = this.parcels[i]
+      p.launchAt = i * Math.max(0, this.launchInterval)
+      p.waiting = true
+      p.px = this.entryX(p)
+      p.py = this.fy(p.v)
+      p.vx = 0
+      p.vy = 0
+      p.pa = 0
+      p.pw = 0
+      p.touchedAt = -100
+      p.stillFor = 0
+      p.landed = false
+      p.exiting = false
+      p.exitT = 0
+      const b = p.balloon
       b.phase = "up"
       b.t = 0
-      b.ang = (-RIG[i].lean * Math.PI) / 180
+      b.ang = 0
       b.spin = 0
       this.setTexture(b.art, this.balloonTexture)
     }
+    this.setTexture(this.cat, this.catTexture)
     if (this.sfx) this.sfx.resetCountdownTicks()
     this.retry.lower()
     this.state = "countdown"
     this.timer = 3
+    this.playT = 0
   }
 
   private tick(): void {
@@ -646,7 +701,7 @@ export class BalloonLevel extends BaseScriptComponent {
     if (this.state === "hidden") {
       this.layout(true)
       this.setShown(true)
-      print("[BalloonLevel] Balloon: pop the balloons before the parcel blows away. 3, 2, 1...")
+      print("[BalloonLevel] Balloon: pop each parcel's balloon before it blows away. 3, 2, 1...")
       this.startCountdown()
     }
     this.layout(false)
@@ -661,28 +716,26 @@ export class BalloonLevel extends BaseScriptComponent {
       case "countdown":
         if (this.sfx) this.sfx.tickCountdown(this.timer)
         this.timer -= dt
-        // Waiting off-screen on the left until "go".
-        this.px = this.entryX
-        this.py = this.fy(this.startV) + Math.sin(this.time * 1.6) * this.fh * 0.006
-        this.pa = Math.sin(this.time * 1.1) * 0.03
         if (this.timer <= 0) {
           this.state = "flying"
-          this.vx = this.entrySpeed * this.fw
+          this.playT = 0
           print("[BalloonLevel] Go! Pop the balloons.")
         }
         break
       case "flying":
+        this.playT += dt
+        this.launchDue()
         this.checkPops()
-        this.simulate(dt)
+        this.simulateAll(dt)
         this.checkEnd(dt)
         break
       case "won":
-        this.simulate(dt)
+        this.simulateAll(dt)
         this.timer -= dt
         if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
         break
       case "lost":
-        this.simulate(dt)
+        this.simulateAll(dt)
         this.timer -= dt
         if (this.timer <= 0) this.startCountdown()
         break
@@ -700,24 +753,40 @@ export class BalloonLevel extends BaseScriptComponent {
     return this.pageTurnAsked
   }
 
-  // ---------- the parcel (2D rigid body) ----------
-
-  private liftCount(): number {
-    let n = 0
-    for (const b of this.balloons) if (b.phase === "up") n++
-    return n
+  /** Sets off the parcels whose turn has come: already at full drift speed, so they float in steadily. */
+  private launchDue(): void {
+    for (let i = 0; i < this.parcels.length; i++) {
+      const p = this.parcels[i]
+      if (!p.waiting || this.playT < p.launchAt) continue
+      p.waiting = false
+      p.px = this.entryX(p)
+      p.py = this.fy(p.v)
+      p.vx = p.dir * this.driftSpeed * this.fw
+      print("[BalloonLevel] Parcel " + (i + 1) + " floats in from the " + (p.dir > 0 ? "left." : "right."))
+    }
   }
 
-  /** Where balloon i's string is tied: a point on the parcel's top edge, board cm. */
-  private tiePoint(i: number): number[] {
-    const lx = RIG[i].attach * this.boxW
+  // ---------- the parcels (2D rigid bodies) ----------
+
+  /** Where the balloon's string is tied: the middle of the parcel's top edge, board cm. */
+  private tiePoint(p: Parcel): number[] {
     const ly = this.boxH * 0.5
-    const c = Math.cos(this.pa)
-    const s = Math.sin(this.pa)
-    return [this.px + lx * c - ly * s, this.py + lx * s + ly * c]
+    return [p.px - ly * Math.sin(p.pa), p.py + ly * Math.cos(p.pa)]
   }
 
-  private simulate(dt: number): void {
+  private simulateAll(dt: number): void {
+    for (const p of this.parcels) {
+      if (p.waiting) {
+        // Bobbing gently out of sight until its turn.
+        p.px = this.entryX(p)
+        p.py = this.fy(p.v) + Math.sin(this.time * 1.6) * this.fh * 0.006
+        continue
+      }
+      this.simulate(p, dt)
+    }
+  }
+
+  private simulate(p: Parcel, dt: number): void {
     const steps = 4
     const h = dt / steps
     const g = this.gravity * this.fh
@@ -725,114 +794,119 @@ export class BalloonLevel extends BaseScriptComponent {
     const bh = this.boxH
     // Mass 1; moment of inertia of a solid box.
     const inertia = (w * w + bh * bh) / 12
+    const holding = p.balloon.phase === "up"
     for (let step = 0; step < steps; step++) {
-      const n = this.liftCount()
-      // Reaching the frame's right edge on its balloons: a gust takes it away for good.
-      if (!this.exiting && n > 0 && this.px + this.rigHalfW * 0.8 >= this.fw * 0.5) {
-        this.exiting = true
-        print("[BalloonLevel] The parcel reached the right edge: a gust takes it away.")
+      // Reaching the far edge of the art on its balloon: a gust takes it away for good, faster and faster.
+      if (!p.exiting && holding && p.dir * p.px + this.rigHalfW * 0.8 >= this.fw * 0.5) {
+        p.exiting = true
+        p.exitT = 0
+        print("[BalloonLevel] A parcel reached the edge: a gust takes it away.")
       }
-      const gust = 1 + 0.15 * Math.sin(this.time * 0.7)
-      let wind = this.windSpeed * this.fw * gust
-      if (this.exiting) wind = this.exitSpeed * this.fw
-      else if (this.px < this.fx(this.startU)) wind = Math.max(wind, this.entrySpeed * this.fw)
-      const drag = this.balloonDrag * n
+      if (p.exiting) p.exitT += h
+      // A steady breeze while it drifts across; a building gust once it is leaving.
+      const speed = this.driftSpeed + (p.exiting ? this.exitAcceleration * p.exitT : 0)
+      const wind = p.dir * speed * this.fw
+      const drag = holding ? this.balloonDrag : 0
       const air = 0.3
-      // Each intact balloon pulls straight up at its tie point; the breeze drags the balloons (and so the parcel).
-      const lift = this.balloonLift * g
-      const ax = drag * (wind - this.vx) - air * this.vx
-      const ay = n * lift - g - (drag + air) * this.vy + (n > 0 ? Math.sin(this.time * 1.1) * g * 0.02 : 0)
-      let torque = 0
-      const c = Math.cos(this.pa)
-      const s = Math.sin(this.pa)
-      for (let i = 0; i < this.balloons.length; i++) {
-        if (this.balloons[i].phase !== "up") continue
-        // Lever arm of an upward pull at the tie point (the tie point's x from the centre).
-        const rx = RIG[i].attach * w * c - bh * 0.5 * s
-        torque += rx * lift
-      }
-      const alpha = torque / inertia - (this.spinDamping + drag * 0.2) * this.pw
-      this.vx += ax * h
-      this.vy += ay * h
-      this.pw += alpha * h
-      this.px += this.vx * h
-      this.py += this.vy * h
-      this.pa += this.pw * h
-      this.collideGround(inertia, h)
+      // The balloon pulls straight up at the tie point with the parcel's weight (it just holds it, with a slight
+      // bob), and the breeze drags it along; the parcel's own air drag is made up by the breeze while it floats.
+      const ax = drag * (wind - p.vx) + (holding ? air * wind : 0) - air * p.vx
+      const ay = (holding ? g + Math.sin(this.time * 1.1 + p.v * 9) * g * 0.02 : 0) - g - (drag + air) * p.vy
+      // Lever arm of the upward pull at the top-centre tie point: rights the parcel like a pendulum.
+      const torque = holding ? -bh * 0.5 * Math.sin(p.pa) * g : 0
+      const alpha = torque / inertia - (this.spinDamping + drag * 0.2) * p.pw
+      p.vx += ax * h
+      p.vy += ay * h
+      p.pw += alpha * h
+      p.px += p.vx * h
+      p.py += p.vy * h
+      p.pa += p.pw * h
+      this.collideGround(p, inertia, h)
     }
   }
 
   /**
-   * The parcel's four corners against the meadow: push out, bounce a little, rub with friction. Every touching
+   * A parcel's four corners against the meadow: push out, bounce a little, rub with friction. Every touching
    * corner gets its impulse each pass (so a box lying flat on two corners settles instead of rocking), and a
    * parcel lying on the meadow loses its leftover jiggle (rolling resistance).
    */
-  private collideGround(inertia: number, h: number): void {
+  private collideGround(p: Parcel, inertia: number, h: number): void {
     const hw = this.boxW * 0.5
     const hh = this.boxH * 0.5
     const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]
     let touching = false
     for (let iter = 0; iter < 3; iter++) {
-      const c = Math.cos(this.pa)
-      const s = Math.sin(this.pa)
+      const c = Math.cos(p.pa)
+      const s = Math.sin(p.pa)
       // Push out by the deepest corner.
       let maxPen = 0
       for (const [cx, cy] of corners) {
-        const pen = this.groundY(this.px + cx * c - cy * s) - (this.py + cx * s + cy * c)
+        const pen = this.groundY(p.px + cx * c - cy * s) - (p.py + cx * s + cy * c)
         if (pen > maxPen) maxPen = pen
       }
-      if (maxPen > 0) this.py += maxPen
+      if (maxPen > 0) p.py += maxPen
       // Impulses at every corner on (or within a hair of) the soil.
       const slop = this.boxH * 0.02
       for (const [cx, cy] of corners) {
         const rx = cx * c - cy * s
         const ry = cx * s + cy * c
-        if (this.groundY(this.px + rx) - (this.py + ry) < -slop) continue
+        if (this.groundY(p.px + rx) - (p.py + ry) < -slop) continue
         touching = true
-        const cvx = this.vx - this.pw * ry
-        const cvy = this.vy + this.pw * rx
+        const cvx = p.vx - p.pw * ry
+        const cvy = p.vy + p.pw * rx
         if (cvy >= 0) continue
         const e = iter === 0 && cvy < -this.fh * 0.1 ? this.bounce : 0
         const jn = (-(1 + e) * cvy) / (1 + (rx * rx) / inertia)
-        this.vy += jn
-        this.pw += (rx * jn) / inertia
+        p.vy += jn
+        p.pw += (rx * jn) / inertia
         const jtMax = this.friction * jn
         let jt = -cvx / (1 + (ry * ry) / inertia)
         jt = Math.max(-jtMax, Math.min(jtMax, jt))
-        this.vx += jt
-        this.pw += (-ry * jt) / inertia
+        p.vx += jt
+        p.pw += (-ry * jt) / inertia
       }
     }
     if (touching) {
-      this.touchedAt = this.time
+      p.touchedAt = this.time
       const damp = Math.exp(-6 * h)
-      this.pw *= damp
-      this.vx *= damp
+      p.pw *= damp
+      p.vx *= damp
     }
   }
 
   private checkEnd(dt: number): void {
-    const n = this.liftCount()
-    const resting =
-      this.time - this.touchedAt < 0.1 &&
-      Math.abs(this.vx) + Math.abs(this.vy) < this.fh * 0.03 &&
-      Math.abs(this.pw) < 0.3
-    this.stillFor = resting ? this.stillFor + dt : 0
-    if (n === 0 && this.stillFor > 0.4) {
+    let landed = 0
+    for (let i = 0; i < this.parcels.length; i++) {
+      const p = this.parcels[i]
+      if (p.waiting) continue
+      if (!p.landed && p.balloon.phase !== "up") {
+        const resting =
+          this.time - p.touchedAt < 0.1 && Math.abs(p.vx) + Math.abs(p.vy) < this.fh * 0.03 && Math.abs(p.pw) < 0.3
+        p.stillFor = resting ? p.stillFor + dt : 0
+        if (p.stillFor > 0.4) {
+          p.landed = true
+          print("[BalloonLevel] Parcel " + (i + 1) + " landed.")
+        }
+      }
+      if (p.landed) landed++
+      // Fail: a parcel and its balloon have left the screen (out the far side, back out its own side, or up).
+      const r = this.rigHalfW
+      if (Math.abs(p.px) - r > this.halfW || p.py - this.boxH > this.halfH) {
+        this.state = "lost"
+        this.timer = 3
+        this.retry.raise()
+        this.setTexture(this.cat, this.catSadTexture)
+        print("[BalloonLevel] Parcel " + (i + 1) + " blew away: fail.")
+        if (this.sfx) this.sfx.playFail()
+        return
+      }
+    }
+    if (landed === this.parcels.length) {
       this.state = "won"
       this.timer = 2.5
-      print("[BalloonLevel] The parcel landed: success!")
+      this.setTexture(this.cat, this.catHappyTexture)
+      print("[BalloonLevel] Every parcel landed: success!")
       if (this.sfx) this.sfx.playSuccess()
-      return
-    }
-    // Fail: the parcel and its balloons have left the screen (right, back out left, or up).
-    const r = this.rigHalfW
-    if (this.px - r > this.halfW || this.px < this.entryX - this.boxW || this.py - this.boxH > this.halfH) {
-      this.state = "lost"
-      this.timer = 3
-      this.retry.raise()
-      print("[BalloonLevel] The parcel blew away: fail.")
-      if (this.sfx) this.sfx.playFail()
     }
   }
 
@@ -840,11 +914,11 @@ export class BalloonLevel extends BaseScriptComponent {
 
   /** A finger-tip shadow inside a balloon pops it. */
   private checkPops(): void {
-    for (let i = 0; i < this.balloons.length; i++) {
-      const b = this.balloons[i]
-      if (b.phase !== "up") continue
-      const tie = this.tiePoint(i)
-      const s = this.balloonK * RIG[i].size
+    for (const p of this.parcels) {
+      const b = p.balloon
+      if (p.waiting || b.phase !== "up") continue
+      const tie = this.tiePoint(p)
+      const s = this.balloonK
       const c = Math.cos(-b.ang)
       const sn = Math.sin(-b.ang)
       let hit = false
@@ -852,15 +926,15 @@ export class BalloonLevel extends BaseScriptComponent {
         if (!this.shadows.isHandShown(hand)) continue
         for (const f of FINGER_STARTS) {
           for (const j of [f + 3, f + 4]) {
-            const p = this.shadows.getShadowJoint(hand, j)
+            const pt = this.shadows.getShadowJoint(hand, j)
             // Into the balloon art's pixels.
-            const dx = p[0] - tie[0]
-            const dy = p[1] - tie[1]
+            const dx = pt[0] - tie[0]
+            const dy = pt[1] - tie[1]
             const lx = dx * c - dy * sn
             const ly = dx * sn + dy * c
             const ax = BALLOON_TIE.x + lx / s
             const ay = BALLOON_TIE.y - ly / s
-            const m = Math.max(0.5, p[2]) / s
+            const m = Math.max(0.5, pt[2]) / s
             const ex = (ax - BALLOON_BODY.cx) / (BALLOON_BODY.rx + m)
             const ey = (ay - BALLOON_BODY.cy) / (BALLOON_BODY.ry + m)
             if (ex * ex + ey * ey <= 1) {
@@ -871,28 +945,31 @@ export class BalloonLevel extends BaseScriptComponent {
           if (hit) break
         }
       }
-      if (hit) this.pop(i)
+      if (hit) this.pop(p)
     }
   }
 
-  private pop(i: number): void {
-    const b = this.balloons[i]
-    if (!b || b.phase !== "up") return
+  private pop(p: Parcel): void {
+    const b = p.balloon
+    if (b.phase !== "up") return
     b.phase = "popping"
     b.t = 0
     if (this.sfx) this.sfx.playBalloonPop()
-    print("[BalloonLevel] Pop! " + this.liftCount() + " left.")
+    let left = 0
+    for (const q of this.parcels) if (!q.waiting && q.balloon.phase === "up") left++
+    print("[BalloonLevel] Pop! " + left + " balloon(s) still flying.")
   }
 
   private updateBalloons(dt: number): void {
-    for (let i = 0; i < this.balloons.length; i++) {
-      const b = this.balloons[i]
+    for (let i = 0; i < this.parcels.length; i++) {
+      const p = this.parcels[i]
+      const b = p.balloon
       b.t += dt
       if (b.phase === "up" || b.phase === "popping") {
-        // Buoyant: each balloon stays near its own lean whatever the parcel does, sways a little, and lags
-        // a little when the parcel swings.
-        const rest = (-RIG[i].lean * Math.PI) / 180 + Math.sin(this.time * 1.3 + i * 1.7) * 0.05
-        b.spin += (-(b.ang - rest) * 30 - b.spin * 5 + this.pw * 3) * dt
+        // Buoyant: the balloon stays upright whatever the parcel does, trails the breeze a touch, sways a little,
+        // and lags a little when the parcel swings.
+        const rest = -p.dir * 0.06 + Math.sin(this.time * 1.3 + i * 1.7) * 0.05
+        b.spin += (-(b.ang - rest) * 30 - b.spin * 5 + p.pw * 3) * dt
         b.ang += b.spin * dt
       }
       if (b.phase === "popping") {
@@ -903,11 +980,11 @@ export class BalloonLevel extends BaseScriptComponent {
           // The limp string drops away from where the balloon was.
           b.phase = "falling"
           b.t = 0
-          const tie = this.tiePoint(i)
+          const tie = this.tiePoint(p)
           b.x = tie[0]
           b.y = tie[1]
-          b.vx = this.vx
-          b.vy = this.vy
+          b.vx = p.vx
+          b.vy = p.vy
           b.fa = b.ang
           b.fs = (Math.random() - 0.5) * 3
           this.setTexture(b.art, this.popTexture(4))
@@ -925,26 +1002,43 @@ export class BalloonLevel extends BaseScriptComponent {
 
   // ---------- drawing ----------
 
+  /** The parcel the cat keeps its eyes on: the earliest one still in the air on its balloon. */
+  private watched(): Parcel {
+    for (const p of this.parcels) if (!p.waiting && p.balloon.phase === "up") return p
+    for (const p of this.parcels) if (!p.waiting && !p.landed) return p
+    return null
+  }
+
   private draw(): void {
     const z = 0.07
-    // The cat watches the parcel: it turns to face it, and tips its head back a little as it climbs.
+    // The cat watches the parcels: it turns to face one, and tips its head back a little as it climbs.
+    // Once it is happy or sad it just sits.
     const catX = this.fx(this.catPosition)
     const catY = this.groundY(catX)
-    if (this.px > catX + 2) this.catRight = true
-    else if (this.px < catX - 2) this.catRight = false
+    const moody = this.cat.showing !== this.catTexture
+    const target = moody ? null : this.watched()
+    let look = 0
+    if (target) {
+      if (target.px > catX + 2) this.catRight = true
+      else if (target.px < catX - 2) this.catRight = false
+      look = Math.max(-0.08, Math.min(0.08, ((target.py - catY) / this.fh - 0.45) * 0.2))
+    }
     const catK = (this.catSize * this.fh) / CAT_PX.h
-    const look = Math.max(-0.08, Math.min(0.08, ((this.py - catY) / this.fh - 0.45) * 0.2))
     this.sprite(this.cat, CAT_PX.w, CAT_PX.h, CAT_FEET.x, CAT_FEET.y, catX, catY, catK, this.catRight ? look : -look, !this.catRight, z)
 
-    // The parcel (the art's box is drawn tilted: turn it level).
     const tilt = (GIFT_BOX.tiltDeg * Math.PI) / 180
-    this.sprite(this.gift, GIFT_PX.w, GIFT_PX.h, GIFT_BOX.cx, GIFT_BOX.cy, this.px, this.py, this.giftK, this.pa + tilt, false, z)
-
-    for (let i = 0; i < this.balloons.length; i++) {
-      const b = this.balloons[i]
-      const s = this.balloonK * RIG[i].size
+    for (const p of this.parcels) {
+      const b = p.balloon
+      if (p.waiting) {
+        this.clear(p.gift)
+        this.clear(b.art)
+        continue
+      }
+      // The parcel (the art's box is drawn tilted: turn it level).
+      this.sprite(p.gift, GIFT_PX.w, GIFT_PX.h, GIFT_BOX.cx, GIFT_BOX.cy, p.px, p.py, this.giftK, p.pa + tilt, false, z)
+      const s = this.balloonK
       if (b.phase === "up" || b.phase === "popping") {
-        const tie = this.tiePoint(i)
+        const tie = this.tiePoint(p)
         this.sprite(b.art, BALLOON_PX.w, BALLOON_PX.h, BALLOON_TIE.x, BALLOON_TIE.y, tie[0], tie[1], s, b.ang, false, z)
       } else if (b.phase === "falling") {
         this.sprite(b.art, BALLOON_PX.w, BALLOON_PX.h, BALLOON_TIE.x, BALLOON_TIE.y, b.x, b.y, s, b.fa, false, z)

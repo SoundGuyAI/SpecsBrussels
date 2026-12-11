@@ -2314,19 +2314,16 @@
     balloonSize: true
     catSize: true
     catPosition: true
-    startU: true
-    entrySpeed: true
-    exitSpeed: true
-    startV: true
-    windSpeed: true
+    launchInterval: true
+    exitAcceleration: true
     gravity: true
-    balloonLift: true
     balloonDrag: true
     spinDamping: true
     bounce: true
     friction: true
     litThreshold: true
     nearDepth: true
+    backDepth: true
     farDepth: true
     digitHeight: true
     autoTurnOnWin: true
@@ -2343,10 +2340,13 @@
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       artMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
       farTexture: !<reference.Texture> 5aff43a4-ffa8-4fe9-9eda-225391b16801
+      backTexture: !<reference.Texture> fc5c24fe-928c-42f5-bc7e-d4e7c8d3b4e4
       nearTexture: !<reference.Texture> 00e59a2f-b304-49fb-8f07-2cc3966af76d
       groundTexture: !<reference.Texture> b3a82944-4058-448a-a190-eef96c62c0cf
       giftTexture: !<reference.Texture> 0c582909-c423-4914-963f-07e35f994bcb
       catTexture: !<reference.Texture> d283006b-9947-4d69-a0ea-e80bb8dd96c2
+      catHappyTexture: !<reference.Texture> 5fc8eb0b-3a7b-4a04-b278-f415afd2fd9a
+      catSadTexture: !<reference.Texture> b5eed708-3e10-409f-819e-6e260a92a093
       balloonTexture: !<reference.Texture> 011a5e08-c6d9-4798-b398-cbee69d259f9
       popTextures: !<reference.Texture[]>
         - !<reference> 03433365-3cad-4ae5-9c0d-ddad42bde450
@@ -2359,19 +2359,17 @@
       balloonSize: 0.100000
       catSize: 0.200000
       catPosition: 0.660000
-      startU: 0.220000
-      entrySpeed: 0.300000
-      exitSpeed: 0.800000
-      startV: 0.600000
-      windSpeed: 0.050000
+      driftSpeed: 0.180000
+      launchInterval: !<float> 3.000000
+      exitAcceleration: 0.900000
       gravity: 4.500000
-      balloonLift: 0.260000
       balloonDrag: !<float> 10.000000
       spinDamping: 2.500000
       bounce: 0.200000
       friction: 0.700000
       litThreshold: 0.600000
       nearDepth: !<float> 12.000000
+      backDepth: !<float> 20.000000
       farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
       autoTurnOnWin: true

@@ -47,6 +47,8 @@ const FRAME_W = 1822
 const FRAME_H = 1080
 /** The boulder in the reference: radius, frame px (the small rocks are a fraction of it). */
 const BOULDER_R = 110
+/** The mix of rock sizes, times the Inspector's sizes: every ten rocks are these, in a random order. */
+const ROCK_MIX = [1, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.7, 0.7]
 /** rock-shadow.png: the rock's radius as a fraction of the texture's width. */
 const ROCK_TEX_R = 0.484
 /** The hill carries on this far past the left of the screen, cm, rising this much per cm: rocks roll in from there. */
@@ -443,6 +445,8 @@ export class RockLevel extends BaseScriptComponent {
   private lb = 1
 
   private spawnAcc = 0
+  /** The sizes still to come from this run of ROCK_MIX. */
+  private mix: number[] = []
   /** Rocks that have hit the near houses this round. */
   private hits = 0
   /** Seconds the rockfall has been held back, and when a hand last counted as holding (s). */
@@ -968,7 +972,9 @@ export class RockLevel extends BaseScriptComponent {
       if (this.rocks.length >= Math.max(1, Math.round(this.maxRocks))) break
       const lo = Math.max(0.05, Math.min(this.rockSizeMin, this.rockSizeMax))
       const hi = Math.max(lo, this.rockSizeMax)
-      const r = this.boulderR * (lo + Math.random() * (hi - lo))
+      if (this.mix.length === 0) this.mix = ROCK_MIX.slice()
+      const size = this.mix.splice(Math.floor(Math.random() * this.mix.length), 1)[0]
+      const r = this.boulderR * (lo + Math.random() * (hi - lo)) * size
       // Rolling down the hill, off the left of the screen.
       const x = -this.halfW - r - 1 - Math.random() * 4
       const vx = 15 + Math.random() * 10

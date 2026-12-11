@@ -12,8 +12,8 @@
  * its terminal speed; its overlaps with the cat's colliders and the hands' bone colliders (kinematic capsules
  * that follow the hand shadows) make it splat there; drops that reach the meadow splat on the grass.
  *
- * Rules (one clock): a drop on the cat makes it wet. 4 s with no drop on it (the dry clock above its head) =
- * success: the happy cat and confetti from the cat. 5 s of being rained on in total before that = the
+ * Rules (one clock): a drop on the cat makes it wet. 3 s with no drop on it (the dry clock above its head) =
+ * success: the happy cat and confetti from the cat. 3 s of being rained on in total before that = the
  * lightning strikes (the electric x-ray cat) and the level fails. Either way it counts down and restarts.
  */
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
@@ -41,6 +41,9 @@ const CAT_CROP = [0.315, 0.0, 0.64, 0.57]
 const BOLT_V = 0.57 * (168 / 400)
 /** How far across the screen's half width the RETRY sign may reach, 0..1 (the light fades at the edge). */
 const RETRY_LIT_W = 0.88
+/** Seconds the cat must stay dry (no drop on it) to win, and of being rained on (in total) before the lightning strikes. */
+const DRY_SECONDS = 3
+const WET_SECONDS = 3
 /** Seconds the lightning crackles after it strikes. */
 const ZAP_TIME = 0.5
 /** Frame pixel size the cat parts below are measured in (04-cat.png). */
@@ -161,14 +164,6 @@ export class CatLevel extends BaseScriptComponent {
   @input
   @hint("Book spread the level lives on (3 = Cat, after the truck).")
   page: number = 3
-
-  @input
-  @hint("Seconds the cat must stay dry (no drop on it) to win.")
-  drySeconds: number = 4
-
-  @input
-  @hint("Seconds of being rained on (in total) before the lightning strikes.")
-  wetTime: number = 5
 
   @input
   @hint("After a drop hits it, the cat counts as being rained on for this long, s.")
@@ -843,11 +838,11 @@ export class CatLevel extends BaseScriptComponent {
     else this.dryFor += dt
     // Drips from a wet cat.
     if (this.time - this.lastHit < 2.5 && Math.random() < dt * 6) this.drip()
-    if (this.dryFor >= this.drySeconds) {
+    if (this.dryFor >= DRY_SECONDS) {
       this.win()
       return
     }
-    if (this.wetTotal >= this.wetTime) this.zap()
+    if (this.wetTotal >= WET_SECONDS) this.zap()
   }
 
   private drip(): void {

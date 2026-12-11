@@ -5,7 +5,7 @@
  * LayerArtGuidelines.md), baked into shadow silhouettes (Shadows/*.png: white = no shadow, grey = ink), on the
  * same tissue-paper sheets as the Truck and Cat levels:
  *  - far sheet (30 cm back): clouds; back sheet (20 cm back): the tree's back leaves; near sheet (12 cm back):
- *    the tree (each lighter the further back, with head parallax);
+ *    the tree (each lighter the further back, with head parallax); leaves drift down on the back sheet;
  *  - the play paper: the meadow, the cat sitting on it watching the parcels, the parcels and their balloons.
  * Everything is drawn with Min blending in the lamp's light.
  *
@@ -16,7 +16,8 @@
  * Each parcel is a small 2D rigid body (position, velocity, angle, spin), simulated here so it stays exactly
  * on the screen plane. Its one balloon is tied to the middle of its top edge and pulls straight up, just
  * holding it, and drags it along with the breeze. A finger-tip shadow touching a balloon pops it, and the
- * parcel falls and lands on the meadow (corner contacts with friction and a little bounce).
+ * parcel falls and lands on the meadow (corner contacts with friction and a little bounce). As it hits the meadow
+ * it opens: its lid flies off, confetti bursts out, and its sides fold down flat on the meadow and are gone.
  *
  * Win: all three parcels resting on the meadow (the cat smiles). Fail: a parcel leaves the screen (the cat sulks).
  * Either way it counts down and starts again (after a win, the success page comes up instead).
@@ -50,12 +51,34 @@ const GROUND_V = [
 /** gift.png (542 x 480): the box's centre, size and tilt in the art (its right side is drawn lower), px. */
 const GIFT_PX = {w: 542, h: 480}
 const GIFT_BOX = {cx: 277, cy: 282, w: 465, h: 275, tiltDeg: 11.5}
+/** The lid: how much of the box's height it is, how high it flies (of the frame's height), and how fast it spins (rad/s). */
+const LID = 0.3
+const LID_FLIGHT = 0.2
+const LID_SPIN = 5
+/** Seconds an opened box's sides take to fold down to the floor, and how thick they lie there (of the box's height). */
+const FOLD_TIME = 0.5
+const FOLD_THICK = 0.04
+/** Confetti bits from each parcel. */
+const CONFETTI = 45
+/**
+ * The falling leaves (all one mesh): how many, their half length (board cm), how fast they fall (cm/s), how far and
+ * fast they swing from side to side (cm, rad/s), and their shade (1 = no shadow). The same few are used over and over.
+ */
+const LEAF_COUNT = 26
+const LEAF_SIZE = [0.8, 1.4]
+const LEAF_FALL = [4, 8]
+const LEAF_SWING = 2.5
+const LEAF_RATE = 1.4
+const LEAF_SHADE = 0.75
+/** A leaf's outline, pointed at both ends: along and across, in half lengths. */
+const LEAF_SHAPE = [[-1, 0], [-0.35, -0.42], [0.35, -0.36], [1, 0], [0.35, 0.36], [-0.35, 0.42]]
 /** balloon.png and its pop frames (607 x 1157): the balloon's body (ellipse) and where its string ends, px. */
 const BALLOON_PX = {w: 607, h: 1157}
 const BALLOON_BODY = {cx: 308, cy: 308, rx: 200, ry: 236, w: 400}
 const BALLOON_TIE = {x: 294, y: 1088}
-/** Shrinks the balloons from the Inspector's Balloon Size (20% smaller by request). */
-const BALLOON_SCALE = 0.8
+/** Shrink the balloons and parcels from the Inspector's Balloon Size and Parcel Size. */
+const BALLOON_SCALE = 0.88
+const PARCEL_SCALE = 0.8
 /** cat.png, cat_happy.png and cat_sad.png (525 x 486): where its paws meet the ground, px. The art faces right. */
 const CAT_PX = {w: 525, h: 486}
 const CAT_FEET = {x: 250, y: 474}
@@ -129,6 +152,44 @@ interface Balloon {
   fs: number
 }
 
+/** A parcel's lid, flying off: its middle (board cm), velocity, angle (rad) and spin. */
+interface Lid {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  a: number
+  spin: number
+  /** How far the box's sides have folded down (0 = standing, 1 = flat). */
+  fold: number
+}
+
+/** A falling leaf (board cm): the middle of its swing, its height, and how it turns. */
+interface Leaf {
+  x: number
+  y: number
+  size: number
+  fall: number
+  a: number
+  spin: number
+  ph: number
+}
+
+/** A bit of confetti (board cm). */
+interface Bit {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  age: number
+  life: number
+  size: number
+  shade: number
+  a: number
+  spin: number
+  ph: number
+}
+
 interface Parcel {
   gift: ArtLayer
   balloon: Balloon
@@ -152,6 +213,8 @@ interface Parcel {
   stillFor: number
   /** Resting on the meadow (counts toward the win). */
   landed: boolean
+  /** Its lid, once it has hit the meadow and opened (null = still shut). */
+  lid: Lid | null
   /** A gust is carrying it off past the far edge, and for how long (s). */
   exiting: boolean
   exitT: number
@@ -310,6 +373,17 @@ export class BalloonLevel extends BaseScriptComponent {
   private ground: ArtLayer
   private cat: ArtLayer
   private parcels: Parcel[] = []
+  private bits: Bit[] = []
+  private leaves: Leaf[] = []
+  private leafBuilder: MeshBuilder
+  private leafVisual: RenderMeshVisual
+  private leafVerts: number[] = []
+  private leafIdx: number[] = []
+  /** Where the leaves' sheet is, for the viewer's head: scale, offset (board cm) and z. */
+  private leafK = 1
+  private leafX = 0
+  private leafY = 0
+  private leafZ = 0
   private layers: ArtLayer[] = []
   private fxBuilder: MeshBuilder
   private fxVisual: RenderMeshVisual
@@ -369,10 +443,20 @@ export class BalloonLevel extends BaseScriptComponent {
         touchedAt: -100,
         stillFor: 0,
         landed: false,
+        lid: null,
         exiting: false,
         exitT: 0
       })
     }
+
+    const leafObj = global.scene.createSceneObject("BalloonLeaves")
+    leafObj.setParent(this.board.getSceneObject())
+    this.leafBuilder = createFlatBuilder()
+    this.leafVisual = leafObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.leafVisual.mesh = this.leafBuilder.getMesh()
+    this.leafVisual.mainMaterial = this.shadowMaterial
+    this.leafVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
+    this.leafVisual.enabled = false
 
     const fxObj = global.scene.createSceneObject("BalloonFx")
     fxObj.setParent(this.board.getSceneObject())
@@ -467,7 +551,7 @@ export class BalloonLevel extends BaseScriptComponent {
 
   /** Board cm per gift-art pixel, and the parcel box's size (board cm). */
   private get giftK(): number {
-    return (this.parcelSize * this.fw) / GIFT_BOX.w
+    return (this.parcelSize * PARCEL_SCALE * this.fw) / GIFT_BOX.w
   }
   private get boxW(): number {
     return GIFT_BOX.w * this.giftK
@@ -521,6 +605,11 @@ export class BalloonLevel extends BaseScriptComponent {
     if (cam) eye = this.board.getTransform().getInvertedWorldTransform().multiplyPoint(cam.getWorldPosition())
     const toward = eye.z >= 0 ? 1 : -1
     const dist = Math.max(20, Math.abs(eye.z))
+
+    this.leafK = (dist + this.backDepth) / dist
+    this.leafX = eye.x * (1 - this.leafK)
+    this.leafY = eye.y * (1 - this.leafK)
+    this.leafZ = 0.06 - this.backDepth * toward
 
     const sheets: [ArtLayer, number][] = [
       [this.far, FAR_ART_SCALE],
@@ -624,6 +713,75 @@ export class BalloonLevel extends BaseScriptComponent {
     replaceMesh(layer.builder, v, idx)
   }
 
+  /** An opened parcel: its picture cut in two, the box where it lies and the lid (with the bow) flying. */
+  private openGift(p: Parcel, lid: Lid, tilt: number, z: number): void {
+    const k = this.giftK
+    const ct = Math.cos(tilt)
+    const st = Math.sin(tilt)
+    // The whole picture in the box's own (level) frame.
+    const whole = [[0, GIFT_PX.h], [GIFT_PX.w, GIFT_PX.h], [GIFT_PX.w, 0], [0, 0]].map(([px, py]) => {
+      const x = (px - GIFT_BOX.cx) * k
+      const y = (GIFT_BOX.cy - py) * k
+      return [x * ct - y * st, x * st + y * ct, px / GIFT_PX.w, 1 - py / GIFT_PX.h]
+    })
+    const cut = this.boxH * (0.5 - LID)
+    const v: number[] = []
+    const idx: number[] = []
+    // Draws a polygon of the box's frame at (x, y), turned by ang, cut to the screen.
+    const part = (shape: number[][], x: number, y: number, ang: number): void => {
+      const c = Math.cos(ang)
+      const s = Math.sin(ang)
+      let poly = shape.map(([lx, ly, pu, pv]) => [x + lx * c - ly * s, y + lx * s + ly * c, pu, pv])
+      poly = clipPoly(poly, 0, -this.halfW, 1)
+      poly = clipPoly(poly, 0, this.halfW, -1)
+      poly = clipPoly(poly, 1, -this.halfH, 1)
+      poly = clipPoly(poly, 1, this.halfH, -1)
+      const first = v.length / FLOATS_PER_VERTEX
+      for (const q of poly) pushVertex(v, q[0], q[1], z, q[2], q[3], 1, 1, 1, 1)
+      for (let i = 1; i + 1 < poly.length; i++) idx.push(first, first + i, first + i + 1)
+    }
+    // The lid, about its own middle.
+    part(clipPoly(whole, 1, cut, 1).map(([x, y, pu, pv]) => [x, y - this.lidY, pu, pv]), lid.x, lid.y, lid.a)
+
+    const box = clipPoly(whole, 1, cut, -1)
+    if (lid.fold <= 0) {
+      part(box, p.px, p.py, p.pa)
+    } else if (lid.fold < 1) {
+      // (Once it is flat it is gone.)
+      // Folding down onto whichever side it landed on: in a frame with that side at the bottom, the front drops
+      // flat toward us (it just gets shorter) and the two side walls swing out about their bottom edges.
+      const turns = Math.round(p.pa / (Math.PI / 2))
+      const ang = p.pa - (turns * Math.PI) / 2
+      const ca = Math.round(Math.cos((turns * Math.PI) / 2))
+      const sa = Math.round(Math.sin((turns * Math.PI) / 2))
+      const onEnd = turns % 2 !== 0
+      const hw = (onEnd ? this.boxH : this.boxW) * 0.5
+      const hh = (onEnd ? this.boxW : this.boxH) * 0.5
+      const open = lid.fold * lid.fold * Math.PI * 0.5
+      const thick = this.boxH * FOLD_THICK
+      const tall = Math.max(thick / (2 * hh), Math.cos(open))
+      part(box.map(([x, y, pu, pv]) => [x * ca - y * sa, (x * sa + y * ca + hh) * tall - hh, pu, pv]), p.px, p.py, ang)
+      const len = this.boxH * (1 - LID)
+      const su = GIFT_BOX.cx / GIFT_PX.w
+      const sv = 1 - GIFT_BOX.cy / GIFT_PX.h
+      for (const d of [-1, 1]) {
+        const ux = d * Math.sin(open) * len
+        const uy = Math.cos(open) * len
+        const nx = -d * Math.cos(open) * thick
+        const ny = Math.sin(open) * thick
+        const wall = [
+          [d * hw, -hh, su, sv],
+          [d * hw + ux, -hh + uy, su, sv],
+          [d * hw + ux + nx, -hh + uy + ny, su, sv],
+          [d * hw + nx, -hh + ny, su, sv]
+        ]
+        if (d < 0) wall.reverse()
+        part(wall, p.px, p.py, ang)
+      }
+    }
+    replaceMesh(p.gift.builder, v, idx)
+  }
+
   private clear(layer: ArtLayer): void {
     replaceMesh(layer.builder, [], [])
   }
@@ -639,6 +797,7 @@ export class BalloonLevel extends BaseScriptComponent {
   private setShown(on: boolean): void {
     for (const l of this.layers) l.visual.enabled = on
     this.fxVisual.enabled = on
+    this.leafVisual.enabled = on
   }
 
   /** About half the width of a parcel with its balloon (board cm): enough to hide it all past an edge. */
@@ -665,6 +824,7 @@ export class BalloonLevel extends BaseScriptComponent {
       p.touchedAt = -100
       p.stillFor = 0
       p.landed = false
+      p.lid = null
       p.exiting = false
       p.exitT = 0
       const b = p.balloon
@@ -674,6 +834,7 @@ export class BalloonLevel extends BaseScriptComponent {
       b.spin = 0
       this.setTexture(b.art, this.balloonTexture)
     }
+    this.bits.length = 0
     this.setTexture(this.cat, this.catTexture)
     if (this.sfx) this.sfx.resetCountdownTicks()
     this.retry.lower()
@@ -697,6 +858,7 @@ export class BalloonLevel extends BaseScriptComponent {
       startPage()
       this.layout(true)
       this.setShown(true)
+      this.makeLeaves()
       print("[BalloonLevel] Balloon: pop each parcel's balloon before it blows away. 3, 2, 1...")
       this.startCountdown()
     }
@@ -739,6 +901,8 @@ export class BalloonLevel extends BaseScriptComponent {
         break
     }
     this.updateBalloons(dt)
+    this.updateOpened(dt)
+    this.updateLeaves(dt)
     this.draw()
     this.retry.update(this.state === "lost" ? this.timer : 0)
   }
@@ -780,6 +944,7 @@ export class BalloonLevel extends BaseScriptComponent {
         continue
       }
       this.simulate(p, dt)
+      if (!p.lid && p.balloon.phase !== "up" && p.touchedAt === this.time) this.openParcel(p)
     }
   }
 
@@ -859,7 +1024,7 @@ export class BalloonLevel extends BaseScriptComponent {
         const cvx = p.vx - p.pw * ry
         const cvy = p.vy + p.pw * rx
         if (cvy >= 0) continue
-        const e = iter === 0 && cvy < -this.fh * 0.1 ? this.bounce : 0
+        const e = iter === 0 && !p.lid && cvy < -this.fh * 0.1 ? this.bounce : 0
         const jn = (-(1 + e) * cvy) / (1 + (rx * rx) / inertia)
         p.vy += jn
         p.pw += (rx * jn) / inertia
@@ -878,6 +1043,87 @@ export class BalloonLevel extends BaseScriptComponent {
     }
   }
 
+  /** The middle of the lid in the box's own frame (board cm from the box's centre). */
+  private get lidY(): number {
+    return this.boxH * (0.5 - LID * 0.5)
+  }
+
+  /** It has hit the meadow: the lid flies off and confetti bursts out of the top. */
+  private openParcel(p: Parcel): void {
+    const c = Math.cos(p.pa)
+    const s = Math.sin(p.pa)
+    const x = p.px - this.lidY * s
+    const y = p.py + this.lidY * c
+    const side = Math.random() < 0.5 ? -1 : 1
+    p.lid = {
+      x, y, vx: side * this.fh * 0.14, vy: Math.sqrt(2 * this.gravity * LID_FLIGHT) * this.fh,
+      a: p.pa, spin: -side * LID_SPIN, fold: 0
+    }
+    // No bounce: it stays down, for its sides to fold.
+    p.vy = Math.min(0, p.vy)
+    p.pw *= 0.3
+    for (let i = 0; i < CONFETTI; i++) {
+      // Up and out, whichever way up the box came down.
+      const a = Math.PI * (0.15 + Math.random() * 0.7)
+      const speed = 25 + Math.random() * 45
+      const across = (Math.random() - 0.5) * this.boxW * 0.8
+      this.bits.push({
+        x: x + across * c, y: y + across * s, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+        age: 0, life: 1.6 + Math.random(), size: 0.6 + Math.random() * 0.6, shade: 0.15 + Math.random() * 0.45,
+        a: Math.random() * Math.PI, spin: (Math.random() - 0.5) * 14, ph: Math.random() * Math.PI * 2
+      })
+    }
+    if (this.sfx) {
+      this.sfx.playBoxDrop()
+      this.sfx.playPopUp()
+    }
+    print("[BalloonLevel] Parcel " + (this.parcels.indexOf(p) + 1) + " opens.")
+  }
+
+  /** The lids and confetti in flight. */
+  private updateOpened(dt: number): void {
+    for (const p of this.parcels) {
+      const l = p.lid
+      if (!l) continue
+      l.fold = Math.min(1, l.fold + dt / FOLD_TIME)
+      if (l.y < -this.halfH - this.fh) continue
+      l.vy -= this.gravity * this.fh * dt
+      l.x += l.vx * dt
+      l.y += l.vy * dt
+      l.a += l.spin * dt
+    }
+    const drag = Math.exp(-2.2 * dt)
+    let n = 0
+    for (const b of this.bits) {
+      b.age += dt
+      if (b.age >= b.life) continue
+      b.vx *= drag
+      b.vy = b.vy * drag - 30 * dt
+      b.x += (b.vx + Math.sin(b.age * 6 + b.ph) * 4) * dt
+      b.y += b.vy * dt
+      b.a += b.spin * dt
+      this.bits[n++] = b
+    }
+    this.bits.length = n
+  }
+
+  private drawConfetti(): void {
+    for (const b of this.bits) {
+      // Fluttering, and shrinking away at the end.
+      const k = Math.min(1, (b.life - b.age) / 0.4)
+      const hw = b.size * 0.6 * k
+      const hh = b.size * 0.4 * k * Math.abs(Math.cos(b.age * 7 + b.ph))
+      const c = Math.cos(b.a)
+      const s = Math.sin(b.a)
+      const v = this.verts.length / FLOATS_PER_VERTEX
+      for (const [x, y] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) {
+        pushVertex(this.verts, b.x + x * c - y * s, b.y + x * s + y * c, 0.12, 0, 0,
+          this.lr * b.shade, this.lg * b.shade, this.lb * b.shade, 1)
+      }
+      this.idx.push(v, v + 1, v + 2, v, v + 2, v + 3)
+    }
+  }
+
   private checkEnd(dt: number): void {
     let landed = 0
     for (let i = 0; i < this.parcels.length; i++) {
@@ -889,7 +1135,6 @@ export class BalloonLevel extends BaseScriptComponent {
         p.stillFor = resting ? p.stillFor + dt : 0
         if (p.stillFor > 0.4) {
           p.landed = true
-          if (this.sfx) this.sfx.playBoxDrop()
           print("[BalloonLevel] Parcel " + (i + 1) + " landed.")
         }
       }
@@ -914,6 +1159,61 @@ export class BalloonLevel extends BaseScriptComponent {
       print("[BalloonLevel] Every parcel landed: success!")
       if (this.sfx) this.sfx.playSuccess()
     }
+  }
+
+  // ---------- leaves ----------
+
+  /** The leaves, already all the way down the screen. */
+  private makeLeaves(): void {
+    this.leaves.length = 0
+    for (let i = 0; i < LEAF_COUNT; i++) {
+      const leaf = {x: 0, y: 0, size: 1, fall: 1, a: 0, spin: 0, ph: 0}
+      this.dropLeaf(leaf)
+      leaf.y = (Math.random() * 2 - 1) * this.halfH
+      this.leaves.push(leaf)
+    }
+  }
+
+  /** Starts a leaf off just above the screen. */
+  private dropLeaf(l: Leaf): void {
+    l.size = LEAF_SIZE[0] + Math.random() * (LEAF_SIZE[1] - LEAF_SIZE[0])
+    l.fall = LEAF_FALL[0] + Math.random() * (LEAF_FALL[1] - LEAF_FALL[0])
+    l.x = (Math.random() * 2 - 1) * (this.halfW - LEAF_SWING - l.size)
+    l.y = this.halfH + Math.random() * 6
+    l.a = Math.random() * Math.PI * 2
+    l.spin = (Math.random() - 0.5) * 2.4
+    l.ph = Math.random() * Math.PI * 2
+  }
+
+  /** Moves and draws the leaves; one that has gone off the bottom starts again at the top. */
+  private updateLeaves(dt: number): void {
+    const v = this.leafVerts
+    const idx = this.leafIdx
+    v.length = 0
+    idx.length = 0
+    const r = this.lr * LEAF_SHADE
+    const g = this.lg * LEAF_SHADE
+    const b = this.lb * LEAF_SHADE
+    for (const l of this.leaves) {
+      l.y -= l.fall * dt
+      l.a += l.spin * dt
+      if (l.y < -this.halfH + l.size) this.dropLeaf(l)
+      if (l.y > this.halfH - l.size) continue
+      const swing = this.time * LEAF_RATE + l.ph
+      const x = l.x + Math.sin(swing) * LEAF_SWING
+      const cos = Math.cos(l.a) * l.size
+      const sin = Math.sin(l.a) * l.size
+      // Turning over as it falls: it looks thinner, then wider again.
+      const turn = 0.25 + 0.75 * Math.abs(Math.cos(swing * 1.3))
+      const first = v.length / FLOATS_PER_VERTEX
+      for (const p of LEAF_SHAPE) {
+        const across = p[1] * turn
+        pushVertex(v, this.leafX + this.leafK * (x + p[0] * cos - across * sin),
+          this.leafY + this.leafK * (l.y + p[0] * sin + across * cos), this.leafZ, 0, 0, r, g, b, 1)
+      }
+      for (let i = 1; i + 1 < LEAF_SHAPE.length; i++) idx.push(first, first + i, first + i + 1)
+    }
+    replaceMesh(this.leafBuilder, v, idx)
   }
 
   // ---------- balloons ----------
@@ -1042,7 +1342,8 @@ export class BalloonLevel extends BaseScriptComponent {
         continue
       }
       // The parcel (the art's box is drawn tilted: turn it level).
-      this.sprite(p.gift, GIFT_PX.w, GIFT_PX.h, GIFT_BOX.cx, GIFT_BOX.cy, p.px, p.py, this.giftK, p.pa + tilt, false, z)
+      if (p.lid) this.openGift(p, p.lid, tilt, z)
+      else this.sprite(p.gift, GIFT_PX.w, GIFT_PX.h, GIFT_BOX.cx, GIFT_BOX.cy, p.px, p.py, this.giftK, p.pa + tilt, false, z)
       const s = this.balloonK
       if (b.phase === "up" || b.phase === "popping") {
         const tie = this.tiePoint(p)
@@ -1059,6 +1360,7 @@ export class BalloonLevel extends BaseScriptComponent {
     if (this.state === "countdown") {
       drawCountdown(this.verts, this.idx, this.board, new vec3(this.lr, this.lg, this.lb), this.timer, this.digitHeight)
     }
+    this.drawConfetti()
     replaceMesh(this.fxBuilder, this.verts, this.idx)
   }
 

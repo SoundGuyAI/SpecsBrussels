@@ -1,8 +1,8 @@
 /**
  * CoverHands: the book's lock. On the How to play page (HANDS_SPREAD, under its instructions) the screen shows the
  * dashed outline of two open hands; the page can't be turned on until the player's hand shadows have filled both
- * outlines for HOLD_TIME seconds, and then the book turns to the first level by itself. The outlines hide as soon as
- * both are filled, and come back if the hands slip out. Going back to the cover locks it again.
+ * outlines for HOLD_TIME seconds, and then the book turns to the first level by itself. The dashes turn
+ * dark round the outlines as the time runs. Going back to the cover locks it again.
  *
  * Made and updated by ShadowRenderer (so it needs no scene set-up); talks to the book through PopUpBookRuntime.
  * Editor: the book is never locked (pull it open as usual). To try the pose, hold the mouse on the screen to raise both hands,
@@ -10,7 +10,8 @@
  */
 import {getSpreadIndex, requestOpen, setOpenLocked} from "../../PopUpBook/Scripts/PopUpBookRuntime"
 import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
-import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
+import {DASH_FITS, DASH_PERIOD, DASH_STEPS, DASH_WAITING, DASH_WIDTH, drawDash, resample} from "./Dashes"
+import {createFlatBuilder, replaceMesh} from "./FlatMesh"
 import {FINGER_STARTS, HAND_LAYOUT, HandPoseSource, PALM_LOOP} from "./HandPoseSource"
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
@@ -37,14 +38,8 @@ const OUTLINE_GAP = 0.15
 const FLAT_BOTTOM = -0.6
 /** The flat bottom's half width, hand cm. */
 const BOTTOM_HALF_WIDTH = 2.7
-/** The outline's dashes: one dash and gap, board cm, cut into steps to follow the curves; how many are dash. */
-const DASH_PERIOD = 4
-const DASH_STEPS = 8
-const DASH_ON = 5
-const DASH_WIDTH = 0.75
-/** Darkness of the dashes: waiting, and round a hand that is in place. */
-const DASH_WAITING = 0.5
-const DASH_FITS = 0.7
+/** Darkness of the dashes as the hold fills them. */
+const DASH_FILLED = 0.95
 
 const SCALE = SHADOW.factor * SHADOW.magnify
 
@@ -102,7 +97,7 @@ export class CoverHands {
     const asking = spread === HANDS_SPREAD && !this.opened
     // In the editor the page can also just be pulled over.
     setOpenLocked(!this.opened && !this.isEditor, HANDS_SPREAD)
-    if (!asking) this.visual.enabled = false
+    this.visual.enabled = asking
     this.hands.posedHands = asking ? this.worldPose() : null
     if (!asking) {
       this.held = 0
@@ -124,9 +119,7 @@ export class CoverHands {
       requestOpen()
       return
     }
-    // Both filled: the outlines are done with (they come back if the hands slip out).
-    this.visual.enabled = this.held === 0
-    if (this.held === 0) this.draw()
+    this.draw()
   }
 
   /** Whether a hand's shadow fills its outline. */
@@ -154,46 +147,21 @@ export class CoverHands {
 
   private draw(): void {
     const n = this.outline[0].length / DASH_STEPS
+    const filled = Math.floor((this.held / HOLD_TIME) * n)
     // The light drifts a little with the head: redraw a few times a second even when nothing else changes.
-    const key = this.fits.join() + "/" + Math.floor(getTime() * 4)
+    const key = filled + "/" + this.fits.join() + "/" + Math.floor(getTime() * 4)
     if (key === this.drawnKey) return
     this.drawnKey = key
     const verts: number[] = []
     const idx: number[] = []
     for (let hand = 0; hand < 2; hand++) {
       for (let i = 0; i < n; i++) {
-        this.dash(verts, idx, this.outline[hand], i * DASH_STEPS, DASH_WIDTH, this.fits[hand] ? DASH_FITS : DASH_WAITING)
+        const done = i < filled
+        drawDash(this.shadows, verts, idx, this.outline[hand], i * DASH_STEPS, done ? DASH_WIDTH * 1.4 : DASH_WIDTH,
+          done ? DASH_FILLED : this.fits[hand] ? DASH_FITS : DASH_WAITING)
       }
     }
     replaceMesh(this.builder, verts, idx)
-  }
-
-  /** One dash: a ribbon along the outline from point `from`, DASH_ON steps long. */
-  private dash(verts: number[], idx: number[], line: number[][], from: number, width: number, dark: number): void {
-    // Min blended like every shadow: the lamp's light here, less the darkness.
-    const mid = line[from + Math.floor(DASH_ON / 2)]
-    const light = this.shadows.lightAt(mid[0], mid[1])
-    const s = this.shadows.visibilityAt(mid[0], mid[1])
-    const k = 1 - dark * s
-    const r = k * (light.x * s + 1 - s)
-    const g = k * (light.y * s + 1 - s)
-    const b = k * (light.z * s + 1 - s)
-    const n = line.length
-    const first = verts.length / FLOATS_PER_VERTEX
-    for (let i = 0; i <= DASH_ON; i++) {
-      const at = line[(from + i) % n]
-      const prev = line[(from + i - 1 + n) % n]
-      const next = line[(from + i + 1) % n]
-      const dx = next[0] - prev[0]
-      const dy = next[1] - prev[1]
-      const h = (width * 0.5) / Math.max(1e-6, Math.sqrt(dx * dx + dy * dy))
-      pushVertex(verts, at[0] - dy * h, at[1] + dx * h, 0.06, 0, 0, r, g, b, 1)
-      pushVertex(verts, at[0] + dy * h, at[1] - dx * h, 0.06, 0, 0, r, g, b, 1)
-      if (i === 0) continue
-      // Both windings: the outline runs the other way round on the mirrored hand.
-      const v = first + i * 2
-      idx.push(v - 2, v - 1, v + 1, v - 2, v + 1, v, v - 2, v + 1, v - 1, v - 2, v, v + 1)
-    }
   }
 
   // ---------- the outline ----------
@@ -283,30 +251,4 @@ export class CoverHands {
     }
     return longest
   }
-}
-
-/** Evenly spaced points round a closed line: `steps` of them for every `period` (about) of its length. */
-function resample(line: number[][], period: number, steps: number): number[][] {
-  const n = line.length
-  const lengths: number[] = []
-  let total = 0
-  for (let i = 0; i < n; i++) {
-    const a = line[i]
-    const b = line[(i + 1) % n]
-    lengths.push(Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])))
-    total += lengths[i]
-  }
-  const count = Math.max(1, Math.round(total / period)) * steps
-  const out: number[][] = []
-  let i = 0
-  let before = 0
-  for (let k = 0; k < count; k++) {
-    const want = (k / count) * total
-    while (i < n - 1 && before + lengths[i] < want) before += lengths[i++]
-    const t = lengths[i] > 0 ? Math.min(1, (want - before) / lengths[i]) : 0
-    const a = line[i]
-    const b = line[(i + 1) % n]
-    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
-  }
-  return out
 }

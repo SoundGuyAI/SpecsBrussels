@@ -14,7 +14,7 @@ import {Interactor} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {LEAF_COUNT, PAGE_CM} from "./PopUpBookSceneContracts"
 import {PopUpBookPoseController} from "./PopUpBookPoseController"
-import {bookRuntime} from "./PopUpBookRuntime"
+import {bookRuntime, canTurnOnFrom} from "./PopUpBookRuntime"
 
 /** How far the pinch must pull before it takes hold of a page, cm. */
 const PULL_START = 1.2
@@ -108,6 +108,11 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   private grabLeaf(x: number): void {
     const pull = x - this.grabX
     if (Math.abs(pull) < PULL_START) return
+    if (pull < 0 && !canTurnOnFrom(this.pose.getSpreadIndex())) {
+      // This page's level isn't solved yet (pulling back still works at once).
+      this.grabX = x
+      return
+    }
     const spread = this.pose.getSpreadIndex()
     const next = pull < 0
     const locked = spread === bookRuntime.lockedSpread && bookRuntime.openLocked

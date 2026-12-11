@@ -32,12 +32,13 @@ import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
 import {drawCountdown} from "./Countdown"
+import {addPlayTime, pageSolved, showSuccess, startPage} from "./LevelProgress"
 import {RETRY_DELAY, RetrySign} from "./RetrySign"
 
 /** The lorry's height, in lorry lengths. */
 const LORRY_TALL = 0.51
 
-type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell"
+type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell" | "done"
 
 /** A piece of confetti from the air cannon: position, velocity, spin angle and rate, size, shade, flutter phase, age (s). */
 interface Confetti {
@@ -277,14 +278,6 @@ export class BridgeLevel extends BaseScriptComponent {
   edgeSoftness: number = 0.6
 
   @input
-  @hint("After a win, turn to the next page by itself (else the level just starts again).")
-  autoTurnOnWin: boolean = true
-
-  @input
-  @hint("How long the automatic page turn takes, s (medium = 1.4).")
-  autoTurnTime: number = 1.4
-
-  @input
   @hint("Show the physics colliders (debug).")
   debugColliders: boolean = false
 
@@ -353,8 +346,6 @@ export class BridgeLevel extends BaseScriptComponent {
   private waveX: number[] = []
   private waveY: number[] = []
   private state: State = "hidden"
-  /** The book has been asked to turn the page after a win (until the page leaves). */
-  private pageTurnAsked = false
   private timer = 0
   private time = 0
   /** Splash droplets in flight: position, velocity (board cm, cm/s), radius. */
@@ -384,6 +375,13 @@ export class BridgeLevel extends BaseScriptComponent {
   private lorryGone = false
   /** Shapes being drawn stop at the edges of the screen. */
   private clipToScreen = false
+  /** The lorry's shape, worked out once (buildLorryShape). */
+  private lorryShape: number[] = []
+  private lorryShapeIdx: number[] = []
+  private lorryShapeKey = ""
+  private recording = false
+  /** Their bottom edge is the bottom of the light, board cm. */
+  private clipBottom = 0
   /** Time-out: seconds driving, seconds stuck, and the warning fuse (s left, < 0 = not lit). */
   private driveTime = 0
   private stuckFor = 0
@@ -664,7 +662,6 @@ export class BridgeLevel extends BaseScriptComponent {
         if (this.narration) this.narration.cancel()
         if (this.subtitles) this.subtitles.clear()
         this.introPlayedThisEntry = false
-        this.pageTurnAsked = false
         this.state = "hidden"
         this.setLayersVisible(false)
         this.retry.hide()
@@ -678,9 +675,11 @@ export class BridgeLevel extends BaseScriptComponent {
       if (this.prologue && this.prologue.isBusy) return
       this.layoutCliffs()
       this.layoutLayers()
+      startPage()
       if (this.playIntroNarration && !this.introPlayedThisEntry && this.narration) this.startIntro()
       else this.beginPlay()
     }
+    if (this.state === "done") return
     this.layoutCliffs()
     this.updateHandNear()
     this.updateGrab(dt)
@@ -720,6 +719,7 @@ export class BridgeLevel extends BaseScriptComponent {
         }
         break
       case "driving":
+        addPlayTime(dt)
         this.drive(dt)
         if (this.state === "driving") this.updateTimeout(dt)
         break
@@ -730,7 +730,7 @@ export class BridgeLevel extends BaseScriptComponent {
         this.timer -= dt
         const p = this.lorryTr.getLocalPosition()
         if (p.x > this.halfW + this.lorryLength) this.timer = Math.min(this.timer, 0.4)
-        if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
+        if (this.timer <= 0) this.finish()
         break
       }
       case "fell":
@@ -787,13 +787,13 @@ export class BridgeLevel extends BaseScriptComponent {
 
   }
 
-  /** After a win: turn to the next page (true), or false to just play again. */
-  private turnPageAfterWin(): boolean {
-    if (this.pageTurnAsked) return true
-    if (!this.autoTurnOnWin || !this.popUpBook) return false
-    this.pageTurnAsked = this.popUpBook.turnToNextPage(Math.max(0.3, this.autoTurnTime) * 1000)
-    if (this.pageTurnAsked) print("[BridgeLevel] Won: turning to the next page.")
-    return this.pageTurnAsked
+  /** After a win: the success page has the screen until the page is turned. */
+  private finish(): void {
+    this.state = "done"
+    this.setLayersVisible(false)
+    this.physicsRoot.enabled = false
+    if (this.sfx) this.sfx.stopLorryEngine()
+    showSuccess()
   }
 
   /** Reached the flag, fell in the sea, or left the screen. */
@@ -801,7 +801,8 @@ export class BridgeLevel extends BaseScriptComponent {
     const p = this.lorryTr.getLocalPosition()
     if (this.heldBy < 0 && p.x >= this.exitX && p.y >= this.cliffTop - 1) {
       this.state = "won"
-      this.timer = 8 // at most: the next try starts once it has driven off the screen
+      pageSolved("bridge")
+      this.timer = 8 // at most: the success page comes up once it has driven off the screen
       this.fireConfetti(this.exitX + 4, this.cliffTop)
       if (this.sfx) this.sfx.playSuccess(0.4) // the truck's win is quieter still
       print("[BridgeLevel] The lorry made it across!")
@@ -835,7 +836,14 @@ export class BridgeLevel extends BaseScriptComponent {
     return p.x < -this.halfW - m || p.x > this.halfW + m || p.y > this.halfH + m || p.y < -this.halfH - m
   }
 
-  /** True when no part of the lorry, as it is turned now, is on the screen. */
+  /** The bottom edge of the lamp's light on the screen, board cm. */
+  private lightBottom(): number {
+    let y = 0
+    while (y > -this.halfH && this.shadows.visibilityAt(0, y - 1) > 0.1) y -= 1
+    return y
+  }
+
+  /** True when no part of the lorry, as it is turned now, is on the lit screen. */
   private whollyOffScreen(): boolean {
     const p = this.lorryTr.getLocalPosition()
     const ang = this.lorryAngle()
@@ -856,7 +864,7 @@ export class BridgeLevel extends BaseScriptComponent {
       y0 = Math.min(y0, y)
       y1 = Math.max(y1, y)
     }
-    return x1 < -this.halfW || x0 > this.halfW || y1 < -this.halfH || y0 > this.halfH
+    return x1 < -this.halfW || x0 > this.halfW || y1 < this.lightBottom() || y0 > this.halfH
   }
 
   /** The lorry is gone until the next try: not drawn, and its body is frozen out of the way. */
@@ -1501,7 +1509,6 @@ export class BridgeLevel extends BaseScriptComponent {
     this.feather = this.edgeSoftness * (1 + layer.sheets * 1.5)
   }
 
-
   /** The play paper: cliffs, flag, gulls, lorry and countdown. */
   private drawPlay(): void {
     this.begin(this.playLayer)
@@ -1523,7 +1530,8 @@ export class BridgeLevel extends BaseScriptComponent {
 
     this.drawGulls()
 
-    this.clipToScreen = this.state === "fell"
+    this.clipToScreen = true
+    this.clipBottom = this.lightBottom()
     this.drawLorry()
     this.clipToScreen = false
 
@@ -1598,6 +1606,29 @@ export class BridgeLevel extends BaseScriptComponent {
     const ang = this.lorryAngle()
     const c = Math.cos(ang)
     const s = Math.sin(ang)
+    // Its shape only changes as it squashes: worked out once, then just placed each frame.
+    const key = L + "/" + this.lorryRadius + "/" + this.squash.toFixed(2) + "/" + this.feather
+    if (key !== this.lorryShapeKey) {
+      this.lorryShapeKey = key
+      this.buildLorryShape()
+    }
+    const base = this.verts.length / FLOATS_PER_VERTEX
+    const shape = this.lorryShape
+    for (let i = 0; i < shape.length; i += 3) {
+      this.vertex(p.x + shape[i] * c - shape[i + 1] * s, p.y + shape[i] * s + shape[i + 1] * c, shape[i + 2])
+    }
+    for (const i of this.lorryShapeIdx) this.idx.push(base + i)
+  }
+
+  /** The lorry's shape in its own frame: corners (x, y, shade) and triangles. */
+  private buildLorryShape(): void {
+    const verts = this.verts
+    const idx = this.idx
+    this.verts = []
+    this.idx = []
+    this.lorryShape = []
+    this.recording = true
+    const L = this.lorryLength
     // Squished: flatter and a little longer, sitting on its wheels' line.
     const sx = 1 + 0.3 * this.squash
     const sy = 1 - 0.6 * this.squash
@@ -1607,7 +1638,7 @@ export class BridgeLevel extends BaseScriptComponent {
     const xf = (px: number, py: number): number[] => {
       const bx = (px - 702) * k * sx
       const by = (VAN_GROUND - py) * k * sy + g0
-      return [p.x + bx * c - by * s, p.y + bx * s + by * c]
+      return [bx, by]
     }
     const quad = (x0: number, t0: number, b0: number, x1: number, t1: number, b1: number): void => {
       this.poly([xf(x0, b0), xf(x1, b1), xf(x1, t1), xf(x0, t0)], 0)
@@ -1646,6 +1677,10 @@ export class BridgeLevel extends BaseScriptComponent {
       const squish = 1 - 0.35 * this.squash
       this.tyre(q[0], q[1], 78 * k * squish, 37 * k * squish, 0)
     }
+    this.recording = false
+    this.lorryShapeIdx = this.idx
+    this.verts = verts
+    this.idx = idx
   }
 
   /** A tyre: a ring (annulus) of shadow, outer and inner radius. */
@@ -1709,7 +1744,6 @@ export class BridgeLevel extends BaseScriptComponent {
       })
     }
   }
-
 
   private updateSplash(dt: number): void {
     const sea = -this.halfH + this.board.height * this.seaHeight - 3
@@ -1889,10 +1923,15 @@ export class BridgeLevel extends BaseScriptComponent {
   private vertex(x: number, y: number, shade: number): number {
     const i = this.verts.length / FLOATS_PER_VERTEX
     const s = shade + (1 - shade) * this.sheetFade
+    if (this.recording) {
+      this.lorryShape.push(x, y, shade)
+      pushVertex(this.verts, x, y, 0, 0, 0, 1, 1, 1, 1)
+      return i
+    }
     const L = this.cur
     if (this.clipToScreen) {
       x = Math.max(-this.halfW, Math.min(this.halfW, x))
-      y = Math.max(-this.halfH, Math.min(this.halfH, y))
+      y = Math.max(this.clipBottom, Math.min(this.halfH, y))
     }
     pushVertex(this.verts, L.ox + L.k * x, L.oy + L.k * y, L.z, 0, 0, this.light.x * s, this.light.y * s, this.light.z * s, 1)
     return i
@@ -1953,7 +1992,6 @@ export class BridgeLevel extends BaseScriptComponent {
     }
   }
 
-
   private rect(x0: number, y0: number, x1: number, y1: number, shade: number): void {
     const q = this.quad
     q[0][0] = x0
@@ -1989,7 +2027,6 @@ export class BridgeLevel extends BaseScriptComponent {
       this.tri(c0 + 1 + i, o0 + j, o0 + i)
     }
   }
-
 
   /** Filled area between a curve (left to right) and a flat bottom. */
   /**
@@ -2031,7 +2068,6 @@ export class BridgeLevel extends BaseScriptComponent {
       this.tri(t0, rim0 + i + 1, rim0 + i)
     }
   }
-
 
   /** Adds a triangle, wound counter-clockwise seen from +Z (front of the board). */
   private tri(a: number, b: number, c: number): void {

@@ -25,9 +25,10 @@ import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
 import {drawCountdown} from "./Countdown"
+import {addPlayTime, pageSolved, showSuccess, startPage} from "./LevelProgress"
 import {RETRY_DELAY, RetrySign} from "./RetrySign"
 
-type State = "hidden" | "countdown" | "raining" | "won" | "zapped"
+type State = "hidden" | "countdown" | "raining" | "won" | "zapped" | "done"
 
 /** Width / height of the art frame (placement.ai artboard, 1680 x 1200). */
 const FRAME_ASPECT = 1.4
@@ -220,14 +221,6 @@ export class CatLevel extends BaseScriptComponent {
   digitHeight: number = 8
 
   @input
-  @hint("After a win, turn to the next page by itself (else the level just starts again).")
-  autoTurnOnWin: boolean = true
-
-  @input
-  @hint("How long the automatic page turn takes, s (medium = 1.4).")
-  autoTurnTime: number = 1.4
-
-  @input
   @hint("Show the physics colliders (debug).")
   debugColliders: boolean = false
 
@@ -254,8 +247,6 @@ export class CatLevel extends BaseScriptComponent {
   private didx: number[] = []
 
   private state: State = "hidden"
-  /** The book has been asked to turn the page after a win (until the page leaves). */
-  private pageTurnAsked = false
   private timer = 0
   private time = 0
   private spawnAcc = 0
@@ -630,7 +621,6 @@ export class CatLevel extends BaseScriptComponent {
     if (!this.isActive()) {
       if (this.state !== "hidden") {
         this.state = "hidden"
-        this.pageTurnAsked = false
         this.bits.length = 0
         for (const d of this.drops) this.killDrop(d)
         this.setShown(false)
@@ -643,11 +633,13 @@ export class CatLevel extends BaseScriptComponent {
       return
     }
     if (this.state === "hidden") {
+      startPage()
       this.layout(true)
       this.setShown(true)
       print("[CatLevel] Cat: keep the rain off the cat. 3, 2, 1...")
       this.startCountdown()
     }
+    if (this.state === "done") return
     this.layout(false)
     const light = this.shadows.lightAt(0, 0)
     this.lr = light.x
@@ -668,12 +660,13 @@ export class CatLevel extends BaseScriptComponent {
         }
         break
       case "raining":
+        addPlayTime(dt)
         this.spawnRain(dt)
         this.updateWet(dt)
         break
       case "won":
         this.timer -= dt
-        if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
+        if (this.timer <= 0) this.finish()
         break
       case "zapped":
         this.spawnRain(dt)
@@ -689,13 +682,11 @@ export class CatLevel extends BaseScriptComponent {
     this.retry.update(this.state === "zapped" ? this.timer : 0)
   }
 
-  /** After a win: turn to the next page (true), or false to just play again. */
-  private turnPageAfterWin(): boolean {
-    if (this.pageTurnAsked) return true
-    if (!this.autoTurnOnWin || !this.popUpBook) return false
-    this.pageTurnAsked = this.popUpBook.turnToNextPage(Math.max(0.3, this.autoTurnTime) * 1000)
-    if (this.pageTurnAsked) print("[CatLevel] Won: turning to the next page.")
-    return this.pageTurnAsked
+  /** After a win: the success page has the screen until the page is turned. */
+  private finish(): void {
+    this.state = "done"
+    this.setShown(false)
+    showSuccess()
   }
 
   private setCat(tex: Texture): void {
@@ -861,6 +852,7 @@ export class CatLevel extends BaseScriptComponent {
 
   private win(): void {
     this.state = "won"
+    pageSolved("cat")
     this.timer = 3.5
     this.setCat(this.catHappyTexture)
     print("[CatLevel] The cat stayed dry: success!")

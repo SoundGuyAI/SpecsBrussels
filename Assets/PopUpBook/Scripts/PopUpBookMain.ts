@@ -39,27 +39,27 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Cat page, layer 1 (furthest back): 01-distant.png")
+  @hint("Cat page: Cat Scene/Book/cat-book-distant.png (hills, back)")
   catDistantTexture: Texture
 
   @input
   @allowUndefined
-  @hint("Cat page, layer 2: 02-mid.png")
+  @hint("Cat page: Cat Scene/Book/cat-book-mid.png (tall pines)")
   catMidTexture: Texture
 
   @input
   @allowUndefined
-  @hint("Cat page, layer 3: 03-ground.png")
+  @hint("Cat page: Cat Scene/Book/cat-book-ground.png (grass with the mushroom)")
   catGroundTexture: Texture
 
   @input
   @allowUndefined
-  @hint("Cat page, layer 4: 04-cat.png (the grumpy wet cat)")
+  @hint("Cat page: Cat Scene/Book/cat-book-cat.png (the cat, a V-fold in the middle)")
   catTexture: Texture
 
   @input
   @allowUndefined
-  @hint("Cat page, layer 5 (nearest): 05-foreground.png")
+  @hint("Cat page: Cat Scene/Book/cat-book-foreground.png (front grass)")
   catForegroundTexture: Texture
 
   @input

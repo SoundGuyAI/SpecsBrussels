@@ -120,132 +120,8 @@ function card(
   }
 }
 
-/**
- * Cat page diorama (Assets/Puzzles art, 1280 x 720, all layers share one frame).
- * Every layer spans BOTH pages: it is cut at the cat's centre (CAT_CUT) into a left card and a right card
- * on the same hinge line, so the halves meet at the spine and the cat stands in the middle of the book.
- * Each card shows only the layer's visible rows (uvRect), so its height is just the artwork.
- * Layers unfold back to front and cast their own silhouettes on the wall, lighter further back (mist).
- */
-const ART_W = 1280
-const ART_H = 720
-/** Cat's centre column in 04-cat.png: the spine of the book. */
-const CAT_CUT = 658.5 / ART_W
-/** Width of the full landscape across the open book, cm (pages are 20 cm each). */
-const SCENE_W = 34
-/**
- * Wall shadow size for the Cat page silhouettes, relative to the other pop-ups. 1.2 casts the 34 cm scene
- * ~73 cm wide: about 78% of the lit part of the wall (the light pool is ~94 cm wide where it is half-bright).
- */
-const CAT_SHADOW_SCALE = 1.2
-
-/**
- * Gutter alignment. Open pages rest at the stack pose from PopUpBookPage.setTurn: each leaf rolls about the
- * spine by stackStep = stackTiltDeg (PopUpBookMain, 2.8) * 0.4 per leaf beneath it, and its spine edge sits at
- * 0.2 + n * 0.32 cm. On the Cat spread the right page (leaf CAT_SPREAD) rolls (LEAF_COUNT - 1 - CAT_SPREAD) steps and
- * sits higher than the left page (leaf CAT_SPREAD - 1, fewer leaves under it). Each half leans
- * back to true vertical, and liftCm drops its bottom edge to the left page's spine height, so the halves meet
- * flush at the gutter (the right halves' lowest strip tucks under their page, which hides it).
- * Keep in sync if stackTiltDeg, LEAF_COUNT or the Cat spread's index change.
- */
-const CAT_SPREAD = 2
+/** Each open page rolls about the spine by this much per leaf stacked beneath it (stackTiltDeg 2.8 x 0.4). */
 const STACK_STEP_DEG = 2.8 * 0.4
-const LEFT_ROLL_DEG = (CAT_SPREAD - 1) * STACK_STEP_DEG
-const RIGHT_ROLL_DEG = (LEAF_COUNT - 1 - CAT_SPREAD) * STACK_STEP_DEG
-const LEFT_SPINE_Y = 0.2 + (CAT_SPREAD - 1) * 0.32
-const RIGHT_SPINE_Y = 0.2 + (LEAF_COUNT - 1 - CAT_SPREAD) * 0.32
-
-function gutterFit(side: Side, centreX: number): {lean: number; liftCm: number} {
-  const d = Math.PI / 180
-  if (side === "right") {
-    return {lean: -RIGHT_ROLL_DEG, liftCm: LEFT_SPINE_Y - (RIGHT_SPINE_Y + centreX * Math.sin(RIGHT_ROLL_DEG * d))}
-  }
-  return {lean: -LEFT_ROLL_DEG, liftCm: -Math.abs(centreX) * Math.sin(LEFT_ROLL_DEG * d)}
-}
-
-interface LayerSpec {
-  id: string
-  slot: string
-  /** Visible part of the art in image pixels (x from the left, y from the top). */
-  px: [number, number, number, number]
-  /** Cm per image pixel. */
-  cmPerPx: number
-  hinge: number
-  riseFrom: number
-  riseTo: number
-  order: number
-  shade: number
-  overshoot?: number
-}
-
-/** Splits one layer at the spine into a left-page card and a right-page card. */
-function spreadLayer(l: LayerSpec): CardDef[] {
-  const [x0, y0, x1, y1] = l.px
-  const cut = CAT_CUT * ART_W
-  const v0 = 1 - y1 / ART_H
-  const v1 = 1 - y0 / ART_H
-  const heightCm = (y1 - y0) * l.cmPerPx
-  const halves: [Side, number, number][] = [["left", x0, cut], ["right", cut, x1]]
-  const out: CardDef[] = []
-  for (const [side, a, b] of halves) {
-    if (b - a < 1) continue
-    const widthCm = (b - a) * l.cmPerPx
-    // Card centre in book space: the cut column sits on the spine (x = 0).
-    const centreX = ((a + b) / 2 - cut) * l.cmPerPx
-    out.push(
-      card(l.id + (side === "left" ? "L" : "R"), side, l.hinge, "#ffffff", {
-        ...gutterFit(side, centreX),
-        xOffset: centreX - (side === "right" ? 10 : -10),
-        textureSlot: l.slot,
-        uvRect: [a / ART_W, v0, b / ART_W, v1],
-        widthCm,
-        heightCm,
-        riseFrom: l.riseFrom,
-        riseTo: l.riseTo,
-        overshoot: l.overshoot,
-        renderOrder: l.order,
-        shadowShade: l.shade,
-        shadowScale: CAT_SHADOW_SCALE,
-        castShadow: false
-      })
-    )
-  }
-  return out
-}
-
-const SCENE_CM_PER_PX = SCENE_W / ART_W
-/**
- * The tree layers (distant, mid) are drawn 12% bigger, scaled about the spine cut so they stay aligned with
- * the cat. Left halves: 658.5 px * 0.02975 = 19.6 cm, inside the 20 cm page.
- */
-const TREES_CM_PER_PX = SCENE_CM_PER_PX * 1.12
-/** The cat is drawn bigger than its place in the landscape: ~10 cm wide, the hero of the page. */
-const CAT_CM_PER_PX = 10 / (762 - 555)
-
-/** The cat's V-fold halves: same hinge, uv split at CAT_CUT, inner edges on the spine. */
-function catHalves(): CardDef[] {
-  const [x0, y0, x1, y1] = [555, 397, 763, 606]
-  const cut = CAT_CUT * ART_W
-  const v0 = 1 - y1 / ART_H
-  const v1 = 1 - y0 / ART_H
-  const halves: [Side, number, number][] = [["left", x0, cut], ["right", cut, x1]]
-  return halves.map(([side, a, b]) =>
-    card(side === "left" ? "CatCatL" : "CatCatR", side, 450, "#ffffff", {
-      lean: 0,
-      xOffset: side === "right" ? -10 : 10,
-      pivot: "inner",
-      vfold: true,
-      textureSlot: "catCat",
-      uvRect: [a / ART_W, v0, b / ART_W, v1],
-      widthCm: (b - a) * CAT_CM_PER_PX,
-      heightCm: (y1 - y0) * CAT_CM_PER_PX,
-      renderOrder: 13,
-      shadowShade: 1,
-      shadowScale: CAT_SHADOW_SCALE,
-      castShadow: false
-    })
-  )
-}
 
 /** Title pop-up that rises on a level spread and casts its name as a wall shadow. */
 function levelTitleCard(levelId: string, title: string, color: string): CardDef {
@@ -258,7 +134,7 @@ function levelTitleCard(levelId: string, title: string, color: string): CardDef 
 }
 
 /**
- * Gutter alignment for any spread (see gutterFit): open pages rest tilted by the leaves stacked under them, so
+ * Gutter alignment for any spread: open pages rest tilted by the leaves stacked under them, so
  * a card leans back to true vertical and its bottom drops to the left page's spine height.
  */
 function pageFit(spread: number, side: Side, centreX: number): {lean: number; liftCm: number} {
@@ -301,6 +177,8 @@ interface BookPiece {
   overshoot?: number
   /** Book spread the card is on (default: the Rock page). */
   spread?: number
+  /** Part of the texture shown, [u0, v0, u1, v1] (default whole; mirror flips it). */
+  uv?: number[]
 }
 
 /** One cut-out card, its foot on the page (or raised by lift), levelled against the page's stack tilt. */
@@ -312,7 +190,7 @@ function bookPiece(p: BookPiece): CardDef {
     xOffset: p.x - (p.side === "right" ? 10 : -10),
     textureSlot: p.slot,
     tint: p.tint,
-    uvRect: p.mirror ? [1, 0, 0, 1] : undefined,
+    uvRect: p.uv ? p.uv : p.mirror ? [1, 0, 0, 1] : undefined,
     widthCm: p.w,
     heightCm: p.h,
     riseFrom: p.riseFrom,
@@ -362,6 +240,92 @@ function rockDiorama(): CardDef[] {
     tree("RockTreesCornerMid", "rockTreesPairRight", "right", 15, 3.6, 520, 0.5, 0.78, TREE_MID, 13, true),
     tree("RockTreeCornerSmall", "rockTreeSmall", "right", 12.5, 2.6, 560, 0.58, 0.82, TREE_FRONT, 14),
     tree("RockTreeCorner", "rockTreeLarge", "right", 18, 5, 580, 0.55, 0.8, TREE_FRONT, 14)
+  ]
+}
+
+/**
+ * Cat page (spread 2): a layered landscape across both pages with the grumpy cat as a V-fold in the middle,
+ * cardboard cut-outs (Cat Scene/Book, baked from the Cat Scene silhouettes) in the Rock page's kraft palette,
+ * lighter further back. No rain on the book: CatLevel draws the rain on the wall. Every layer spans BOTH pages,
+ * split at the spine into a left and a right card on one hinge line (pageFit levels them so they meet at the
+ * gutter); each stays inside its page and keeps hinge >= 30 x height so it folds flat in the closed book.
+ * Unfolds back to front: hills, trees, grass, the front hill, then the cat on its crest.
+ */
+const CAT_SPREAD = 2
+/** Landscape width across the open book, cm (19 cm on each page). */
+const CAT_SCENE_W = 38
+/** The cat's width, cm: the hero of the page. */
+const CAT_W = 8
+
+/** One landscape layer (art w x h px) split at the spine into a left-page and a right-page card. */
+function catLayer(id: string, slot: string, artW: number, artH: number, hinge: number, riseFrom: number,
+  riseTo: number, order: number): CardDef[] {
+  const half = CAT_SCENE_W / 2
+  const h = (CAT_SCENE_W * artH) / artW
+  // The right half drops to meet the left at the spine, so its bottom strip sinks into its higher page. Trim the
+  // same strip off the left half's bottom (and raise it by as much) so the two bottoms meet level at the spine
+  // instead of making a step in the layer.
+  const step = Math.max(0, -pageFit(CAT_SPREAD, "right", 0).liftCm)
+  return [
+    bookPiece({id: id + "L", slot, side: "left", x: -half / 2, w: half, h: h - step, lift: step, hinge, riseFrom,
+      riseTo, order, spread: CAT_SPREAD, uv: [0, step / h, 0.5, 1]}),
+    bookPiece({id: id + "R", slot, side: "right", x: half / 2, w: half, h, hinge, riseFrom, riseTo, order,
+      spread: CAT_SPREAD, uv: [0.5, 0, 1, 1]})
+  ]
+}
+
+/**
+ * The cat (cat-book-cat.png, 475 x 380 px): a rigid V-fold split at its centre column, crease on the spine at
+ * the back and the halves coming forward at 30 deg, so it reads as a V as it unfolds. It sits on the crest of the
+ * front hill (lifted by CAT_ON_HILL, the mound's height at the spine), standing 1.7 cm in front of that hill's
+ * card so the fold never reaches into it; the V's forward reach (4 cm x sin 30 = 2 cm) stays inside the page.
+ */
+const CAT_VFOLD_DEG = 30
+/** Height of the front hill's crest above the page at the spine (cat-book-foreground.png, 6.2 cm card), cm. */
+const CAT_ON_HILL = 3.6
+const CAT_FRONT_HILL_HINGE = 470
+
+function catVFold(): CardDef[] {
+  const h = (CAT_W * 380) / 475
+  // Both halves hang from the lower (left) spine hinge, so the right half's bottom strip sinks into its page,
+  // which rides this much higher on the unturned leaves. Trim the same strip off the left half's bottom (and lift
+  // it by as much) so the two halves meet level at the spine instead of the cat looking broken.
+  const step = Math.max(0, -pageFit(CAT_SPREAD, "right", 0).liftCm)
+  const v0 = step / h
+  const sides: Side[] = ["left", "right"]
+  return sides.map((side) =>
+    card(side === "left" ? "CatCatL" : "CatCatR", side, CAT_FRONT_HILL_HINGE + 50, "#ffffff", {
+      lean: 0,
+      xOffset: side === "right" ? -10 : 10,
+      pivot: "inner",
+      vfold: true,
+      vfoldGroup: "cat",
+      vfoldDeg: CAT_VFOLD_DEG,
+      textureSlot: "catCat",
+      uvRect: side === "left" ? [0, v0, 0.5, 1] : [0.5, 0, 1, 1],
+      widthCm: CAT_W / 2,
+      heightCm: side === "left" ? h - step : h,
+      liftCm: CAT_ON_HILL + (side === "left" ? step : 0),
+      renderOrder: 15,
+      castShadow: false
+    })
+  )
+}
+
+function catDiorama(): CardDef[] {
+  return [
+    // Hills with little pines at the back (6.8 cm tall: hinge 210 = 7 cm).
+    ...catLayer("CatDistant", "catDistant", 1673, 298, 210, 0, 0.35, 10),
+    // The tall pines (11.9 cm: hinge 365 = 12.2 cm).
+    ...catLayer("CatMid", "catMid", 1533, 480, 365, 0.1, 0.45, 11),
+    // Grass with the mushroom and plants (7 cm), just in front of the pines.
+    ...catLayer("CatGround", "catGround", 1272, 235, 400, 0.2, 0.55, 12),
+    // The front hill: grass tufts on a strip of solid ground (6.2 cm), well in from the front edge (clear of the
+    // stacked leaves' edges). The cat sits on its crest, 1.7 cm in front of it. The right half drops ~1.3 cm into its higher page to meet the left at the
+    // spine; the solid base is what sinks, so the tufts stay whole.
+    ...catLayer("CatForeground", "catForeground", 1393, 225, CAT_FRONT_HILL_HINGE, 0.3, 0.65, 14),
+    // The cat on the crest of the front hill, folding as a V in the middle of the book.
+    ...catVFold()
   ]
 }
 
@@ -478,34 +442,9 @@ export const SPREADS: SpreadDef[] = [
     // The landscape fills both pages, so no page text (it would hide behind the standing layers).
     left: flat("#ece6dc"),
     right: flat("#ece6dc"),
-    cards: [
-      // Cards fold flat toward the back edge, so hinge * UNIT_CM must be >= card height or the folded
-      // card sticks out behind the book on other spreads (hinge >= heightCm * 30).
-      // Heights: distant 6.9, mid 11.6, ground 6.8, cat 10.0, foreground 7.1 cm.
-      // The landscape unfolds first (back to front); the cat is the finale once the page is nearly flat,
-      // and on the way out the cat ducks first, then the landscape folds back.
-      ...spreadLayer({
-        id: "CatDistant", slot: "catDistant", px: [0, 343, 1280, 576], cmPerPx: TREES_CM_PER_PX,
-        hinge: 210, riseFrom: 0, riseTo: 0.35, order: 10, shade: 0.25
-      }),
-      ...spreadLayer({
-        id: "CatMid", slot: "catMid", px: [0, 176, 1280, 567], cmPerPx: TREES_CM_PER_PX,
-        hinge: 350, riseFrom: 0.1, riseTo: 0.45, order: 11, shade: 0.4
-      }),
-      ...spreadLayer({
-        id: "CatGround", slot: "catGround", px: [0, 464, 1280, 720], cmPerPx: SCENE_CM_PER_PX,
-        hinge: 390, riseFrom: 0.2, riseTo: 0.55, order: 12, shade: 0.6
-      }),
-      ...spreadLayer({
-        id: "CatForeground", slot: "catForeground", px: [0, 453, 1280, 720], cmPerPx: SCENE_CM_PER_PX,
-        hinge: 585, riseFrom: 0.3, riseTo: 0.65, order: 14, shade: 0.85
-      }),
-      // The cat: a rigid paper V-fold pop-up. Two halves, split at the cat's centre column, hinged at one crease
-      // foot on the spine (one half glued on each page, bottom edges 15 deg off outward, outer edges forward).
-      // The pose controller solves the fold from the page angles, so the cat is one connected piece with a
-      // faint crease, and it folds back toward the far edge as the book closes.
-      ...catHalves()
-    ]
+    // Page 2: the landscape and the V-fold cat as cardboard (see catDiorama). Playable: CatLevel draws the
+    // wall (rain, the cat, lightning), so these don't cast shadows.
+    cards: catDiorama()
   },
   {
     name: "Balloon",

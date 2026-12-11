@@ -1204,11 +1204,6 @@
     titleTexture: true
     portalTexture: true
     profileTexture: true
-    catDistantTexture: true
-    catMidTexture: true
-    catGroundTexture: true
-    catTexture: true
-    catForegroundTexture: true
     catKraftTexture: true
     zoomSfx: true
     music: true
@@ -1228,11 +1223,11 @@
       titleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       portalTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       profileTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      catDistantTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      catMidTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      catGroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      catTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      catForegroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      catDistantTexture: !<reference.Texture> 6bbfd416-cc1a-481f-becd-6be63f4c1ef2
+      catMidTexture: !<reference.Texture> 522e7b0b-33bd-4045-98fa-3dfb27c405df
+      catGroundTexture: !<reference.Texture> b3df6fbc-7da9-412e-8c9e-e13536da2686
+      catTexture: !<reference.Texture> aa7abda8-6e25-4c36-9b6f-ba8db5a33756
+      catForegroundTexture: !<reference.Texture> afbea244-8e61-4c10-a09a-bf1ac3446ec0
       catKraftTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       rockCliffTexture: !<reference.Texture> 675e6115-813e-484a-83c4-15acb969e306
       rockRockTexture: !<reference.Texture> d167d4b0-10ab-4534-b874-a3cd7952a75d

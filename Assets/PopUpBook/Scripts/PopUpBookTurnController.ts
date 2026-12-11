@@ -4,7 +4,7 @@
  * way over (left = the next page, right = the previous one), so the book only opens as far as it is pulled, and
  * sliding back lowers the page again. Keep pulling after a page has landed to take hold of the next one.
  * Letting go past halfway finishes the turn, else the page falls back; a pinch without a pull does nothing.
- * The closed cover can be locked (PopUpBookRuntime.openLocked): it then only opens when requestOpen() is called.
+ * A spread can be locked (PopUpBookRuntime.openLocked / lockedSpread): it then only turns on when requestOpen() is called.
  * turnNext() turns the next page by itself (a level was won): one smooth ease-in-out turn.
  * Owns: the invisible touch collider + Interactable on its own scene object.
  * @inputs: none (configured through init()).
@@ -110,7 +110,7 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     if (Math.abs(pull) < PULL_START) return
     const spread = this.pose.getSpreadIndex()
     const next = pull < 0
-    const locked = spread === 0 && bookRuntime.openLocked
+    const locked = spread === bookRuntime.lockedSpread && bookRuntime.openLocked
     if (next ? locked || spread >= LEAF_COUNT : spread <= 0) {
       // No page that way: follow the hand, so pulling back the other way responds at once.
       this.grabX = x
@@ -185,8 +185,10 @@ export class PopUpBookTurnController extends BaseScriptComponent {
 
   private tick(): void {
     if (bookRuntime.openRequested && this.pose) {
-      // Already open (or just opened): nothing left to do.
-      if (this.pose.getSpreadIndex() > 0 || this.turnNext(OPEN_MS)) bookRuntime.openRequested = false
+      // Already past the locked spread (or just turned on from it): nothing left to do.
+      if (this.pose.getSpreadIndex() > bookRuntime.lockedSpread || this.turnNext(OPEN_MS)) {
+        bookRuntime.openRequested = false
+      }
     }
     if (!this.animating) {
       if (this.holder) this.pull()

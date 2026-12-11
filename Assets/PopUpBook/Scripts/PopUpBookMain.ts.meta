@@ -49,8 +49,17 @@
     catKraftTexture: false
     catMidTexture: false
     catTexture: false
+    coverArtTexture: false
     defaultLeanDeg: false
     fitWallToView: false
+    howtoBeamTexture: false
+    howtoHandTexture: false
+    howtoLampTexture: false
+    howtoShadowTexture: false
+    howtoStep1Texture: false
+    howtoStep2Texture: false
+    howtoStep3Texture: false
+    howtoTitleTexture: false
     music: false
     musicVolume: false
     pageTurnSfx: false
@@ -117,6 +126,15 @@
       balloonCatTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       birdCityBackTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       birdCityFrontTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      coverArtTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoTitleTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoStep1Texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoStep2Texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoStep3Texture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoLampTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoBeamTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoHandTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      howtoShadowTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -170,6 +188,15 @@
     - '// @input Asset.Texture balloonCatTexture {"hint":"Balloon page: Balloon Scene/Book/balloon-book-cat.png (the cat, a V-fold in the middle)"}'
     - '// @input Asset.Texture birdCityBackTexture {"hint":"Bird page: Bird Scene/Book/bird-book-city-back.png (the tall blocks, behind)"}'
     - '// @input Asset.Texture birdCityFrontTexture {"hint":"Bird page: Bird Scene/Book/bird-book-city-front.png (houses and trees, in front)"}'
+    - '// @input Asset.Texture coverArtTexture {"hint":"Cover: Cover/cover-art.png (the title art lying on the kraft cover)"}'
+    - '// @input Asset.Texture howtoTitleTexture {"hint":"How to play page: Cover/howto-title.png (the title card)"}'
+    - '// @input Asset.Texture howtoStep1Texture {"hint":"How to play page: Cover/howto-step1.png"}'
+    - '// @input Asset.Texture howtoStep2Texture {"hint":"How to play page: Cover/howto-step2.png"}'
+    - '// @input Asset.Texture howtoStep3Texture {"hint":"How to play page: Cover/howto-step3.png"}'
+    - '// @input Asset.Texture howtoLampTexture {"hint":"How to play page: Cover/howto-lamp.png (the desk lamp)"}'
+    - "// @input Asset.Texture howtoBeamTexture {\"hint\":\"How to play page: Cover/howto-beam.png (the lamp's beam)\"}"
+    - '// @input Asset.Texture howtoHandTexture {"hint":"How to play page: Cover/howto-hand.png (the hand in the beam)"}'
+    - "// @input Asset.Texture howtoShadowTexture {\"hint\":\"How to play page: Cover/howto-shadow.png (the hand's shadow on the screen)\"}"
     - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'

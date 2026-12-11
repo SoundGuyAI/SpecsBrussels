@@ -79,7 +79,7 @@
     - '// @input AssignableType_4 sfx {"hint":"Shadow Play sounds (optional)."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): scenery, countdown, confetti."}'
     - '// @input Asset.Material artMaterial {"hint":"Textured material (PopUpBookBase) cloned for the birds and clouds."}'
-    - '// @input float page = 5 {"hint":"Book spread this level plays on (5 = Bird)."}'
+    - '// @input float page = 6 {"hint":"Book spread this level plays on (6 = Bird)."}'
     - '// @input float crossTime = 10 {"hint":"Seconds the small bird takes to cross the screen."}'
     - "// @input float hawkSpeed = 2.6 {\"hint\":\"Hawk top speed, as a multiple of the small bird's speed.\"}"
     - '// @input float birdSize = 0.11 {"hint":"Small bird width, as a fraction of the screen height."}'

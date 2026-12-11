@@ -10,7 +10,8 @@
  *  - a tissue sheet a little behind it: the far row of houses and the pines behind the village (lighter, with head
  *    parallax);
  *  - further back: clouds drifting across the sky;
- *  - the rockfall: many small rocks (04-rock.png, solid black), each its own size and spin.
+ *  - the rockfall: many small cracked rocks (rock.png), each its own size and spin; a comic burst (impact.png)
+ *    flashes where one hits a house or is first blocked by a hand.
  *
  * A rockfall: after the countdown, small rocks keep breaking loose at the top of the cliff by the trees. They roll
  * down the slope (the cliff's top edge, traced from 01-cliff.png, trees left out), roll off the lip of the sheer
@@ -163,6 +164,12 @@ const CLOUDS = [
   [1, 0.95, 0.44, 1.2, 3.0, 15]
 ]
 
+/** The burst where a rock hits (baked from impact.png: black outline, lit middle, clear outside). */
+const IMPACT_TEX: Texture = requireAsset("../../Puzzles/Rock Scene/Shadows/impact-shadow.png") as Texture
+/** Width of a burst, in radii of the rock that hit, and how long it shows, s. */
+const IMPACT_SIZE = 6.5
+const IMPACT_LIFE = 0.45
+
 /** Top of the tallest piece (the cliff's pine tips), frame v: everything from here down must be in the light. */
 const CONTENT_TOP_V = 0.41
 /** The ground line sits this far up the lamp's bright area (from its bottom edge), so the ground reads in the light. */
@@ -222,6 +229,15 @@ interface Bit {
   spin: number
   ph: number
   kind: "dust" | "confetti"
+}
+
+/** A burst where a rock hit: centre, width (cm), turn, age (s). */
+interface Impact {
+  x: number
+  y: number
+  w: number
+  ang: number
+  age: number
 }
 
 /** One pine behind the village. */
@@ -359,6 +375,10 @@ export class RockLevel extends BaseScriptComponent {
   private far: ArtLayer
   private paper: ArtLayer
   private rockLayer: ArtLayer
+  private impactLayer: ArtLayer
+  private impacts: Impact[] = []
+  private iverts: number[] = []
+  private iidx: number[] = []
   private treeLayer: ArtLayer
   private cloudLayer: ArtLayer
   private trees: Tree[] = []
@@ -430,6 +450,10 @@ export class RockLevel extends BaseScriptComponent {
     this.paper = this.makeArtLayer("RockPaper", this.sceneTexture, 0)
     this.treeLayer = this.makeArtLayer("RockForest", this.treesTexture, this.farDepth)
     this.rockLayer = this.makeArtLayer("RockFall", this.rockTexture, 0)
+    // Drawn over the art, not Min blended: its lit middle has to show on the dark houses.
+    this.impactLayer = this.makeArtLayer("RockImpacts", IMPACT_TEX, 0)
+    this.impactLayer.mat.mainPass.blendMode = BlendMode.Normal
+    this.impactLayer.visual.setRenderOrder(this.board.isPinned ? 8 : 3)
 
     const fxObj = global.scene.createSceneObject("RockFx")
     fxObj.setParent(this.board.getSceneObject())
@@ -596,6 +620,7 @@ export class RockLevel extends BaseScriptComponent {
       this.ridx.push(i, i + 1, i + 2, i, i + 2, i + 3)
     }
     replaceMesh(this.rockLayer.builder, this.rverts, this.ridx)
+    this.drawImpacts(sh)
 
     // The pines, on the same back sheet as the far houses.
     this.tverts.length = 0
@@ -621,6 +646,31 @@ export class RockLevel extends BaseScriptComponent {
     }
     replaceMesh(this.treeLayer.builder, this.tverts, this.tidx)
     this.drawClouds(eye, dist, toward)
+  }
+
+  /** The bursts: each pops up past its full size, settles, then shrinks away. */
+  private drawImpacts(sh: number[]): void {
+    this.iverts.length = 0
+    this.iidx.length = 0
+    for (const m of this.impacts) {
+      const f = m.age / IMPACT_LIFE
+      const s = f < 0.2 ? (f / 0.2) * 1.15 : f < 0.35 ? 1.15 - (f - 0.2) : f < 0.65 ? 1 : Math.max(0, (1 - f) / 0.35)
+      if (s <= 0) continue
+      const c = Math.cos(m.ang) * m.w * 0.5 * s
+      const sn = Math.sin(m.ang) * m.w * 0.5 * s
+      const cx = m.x + sh[0]
+      const cy = m.y + sh[1]
+      // Its middle is as bright as the lamp's light on the wall there.
+      const l = this.shadows.lightAt(m.x, m.y)
+      const a = this.shadows.visibilityAt(m.x, m.y)
+      const i = this.iverts.length / FLOATS_PER_VERTEX
+      pushVertex(this.iverts, cx - c + sn, cy - sn - c, 0.1, 0, 0, l.x * a, l.y * a, l.z * a, 1)
+      pushVertex(this.iverts, cx + c + sn, cy + sn - c, 0.1, 1, 0, l.x * a, l.y * a, l.z * a, 1)
+      pushVertex(this.iverts, cx + c - sn, cy + sn + c, 0.1, 1, 1, l.x * a, l.y * a, l.z * a, 1)
+      pushVertex(this.iverts, cx - c - sn, cy - sn + c, 0.1, 0, 1, l.x * a, l.y * a, l.z * a, 1)
+      this.iidx.push(i, i + 1, i + 2, i, i + 2, i + 3)
+    }
+    replaceMesh(this.impactLayer.builder, this.iverts, this.iidx)
   }
 
   /** The clouds: each drifts right at its own speed, off one edge of the screen and back in at the other. */
@@ -685,7 +735,7 @@ export class RockLevel extends BaseScriptComponent {
   }
 
   private setShown(on: boolean): void {
-    for (const l of [this.cloudLayer, this.far, this.treeLayer, this.paper, this.rockLayer]) l.visual.enabled = on
+    for (const l of [this.cloudLayer, this.far, this.treeLayer, this.paper, this.rockLayer, this.impactLayer]) l.visual.enabled = on
     this.fxVisual.enabled = on
   }
 
@@ -700,6 +750,7 @@ export class RockLevel extends BaseScriptComponent {
   private resetRound(): void {
     this.setSmashed(false)
     this.rocks.length = 0
+    this.impacts.length = 0
     this.hits = 0
     this.held = 0
     this.holdingAt = -100
@@ -955,6 +1006,12 @@ export class RockLevel extends BaseScriptComponent {
    * Fail the near houses are smashed and the round fails.
    */
   private hitVillage(r: Rock, x: number, y: number, live: boolean): void {
+    // The burst shows where the rock touches: (x, y) can be the roof line, well above a rock hitting the wall.
+    const dx = x - r.x
+    const dy = Math.min(y, r.y) - r.y
+    const reach = r.r / Math.max(0.001, Math.sqrt(dx * dx + dy * dy))
+    const ix = r.x + dx * reach
+    const iy = r.y + dy * reach
     // Once the houses are smashed, a rock that reaches them stays in the ruins.
     if (this.smashed) {
       r.stuck = true
@@ -962,6 +1019,7 @@ export class RockLevel extends BaseScriptComponent {
       r.vx = r.vy = r.spin = 0
       r.fade = -1
       this.dustPuff(x, y, r.r, 6)
+      this.impact(ix, iy, r.r)
       return
     }
     r.spent = true
@@ -972,6 +1030,7 @@ export class RockLevel extends BaseScriptComponent {
     r.spin = -r.vx / Math.max(0.1, r.r)
     const counts = live && !r.deflected && this.state === "falling"
     this.dustPuff(x, y, r.r, counts ? 14 : 5)
+    this.impact(ix, iy, r.r)
     if (!counts) return
     if (x >= this.fx(NEAR_ROW_END_U)) return // the far row has no smashed art: just the dust
     r.counted = true
@@ -979,7 +1038,10 @@ export class RockLevel extends BaseScriptComponent {
     this.shakeAt = this.time
     this.shakeAmp = 0.5
     print("[RockLevel] A rock hit the houses (" + this.hits + " of " + Math.round(this.hitsToFail) + ").")
-    if (this.hits >= Math.max(1, Math.round(this.hitsToFail))) this.crash(x, y, r.r)
+    if (this.hits >= Math.max(1, Math.round(this.hitsToFail))) {
+      this.crash(x, y, r.r)
+      this.impact(ix, iy, r.r * 2)
+    }
   }
 
   /** Pushes a rock out of a static surface (normal nx, ny, depth pen) and bounces / rolls it. */
@@ -1229,6 +1291,7 @@ export class RockLevel extends BaseScriptComponent {
         if (!r.deflected) {
           r.deflected = true
           r.launched = true
+          this.impact(r.x - nx * R, r.y - ny * R, R * 0.8)
         }
         this.blockedAt = this.time
       }
@@ -1236,6 +1299,11 @@ export class RockLevel extends BaseScriptComponent {
   }
 
   // ---------- effects ----------
+
+  /** A burst where a rock (radius `size`) hit something. */
+  private impact(x: number, y: number, size: number): void {
+    this.impacts.push({x, y, w: size * IMPACT_SIZE, ang: (Math.random() - 0.5) * 1.2, age: 0})
+  }
 
   private dustPuff(x: number, y: number, size: number, n: number): void {
     for (let i = 0; i < n; i++) {
@@ -1280,6 +1348,8 @@ export class RockLevel extends BaseScriptComponent {
   }
 
   private updateBits(dt: number): void {
+    for (const m of this.impacts) m.age += dt
+    this.impacts = this.impacts.filter((m) => m.age < IMPACT_LIFE)
     let w = 0
     for (let i = 0; i < this.bits.length; i++) {
       const b = this.bits[i]

@@ -57,6 +57,10 @@ const BALLOON_TIE = {x: 294, y: 1088}
 /** cat.png, cat_happy.png and cat_sad.png (525 x 486): where its paws meet the ground, px. The art faces right. */
 const CAT_PX = {w: 525, h: 486}
 const CAT_FEET = {x: 250, y: 474}
+/** How far the cat is sunk into the grass, as a fraction of the art frame's height. */
+const CAT_SINK = 0.015
+/** How far across the screen's half width the RETRY sign may reach, 0..1 (the light fades at the edge). */
+const RETRY_LIT_W = 0.88
 
 /**
  * The three parcels, in the order they float in: the side they come from (1 = from the left, drifting right;
@@ -497,6 +501,10 @@ export class BalloonLevel extends BaseScriptComponent {
     this.fh = frame[1]
     this.fcy = 0
     print("[BalloonLevel] Art frame " + this.fw.toFixed(1) + " x " + this.fh.toFixed(1) + " cm on a " + this.board.width.toFixed(1) + " x " + this.board.height.toFixed(1) + " cm screen.")
+
+    // The RETRY sign comes up between the left of the screen (where the light starts to fade) and the cat.
+    const catLeft = this.fx(this.catPosition) - (this.catSize * this.fh * CAT_FEET.x) / CAT_PX.h
+    this.retry.x = (catLeft - this.halfW * RETRY_LIT_W) / 2
 
     let eye = new vec3(0, 0, 60)
     const cam = WorldCameraFinderProvider.getInstance()
@@ -994,7 +1002,7 @@ export class BalloonLevel extends BaseScriptComponent {
     // The cat watches the parcels: it turns to face one, and tips its head back a little as it climbs.
     // Once it is happy or sad it just sits.
     const catX = this.fx(this.catPosition)
-    const catY = this.groundY(catX)
+    const catY = this.groundY(catX) - this.fh * CAT_SINK
     const moody = this.cat.showing !== this.catTexture
     const target = moody ? null : this.watched()
     let look = 0

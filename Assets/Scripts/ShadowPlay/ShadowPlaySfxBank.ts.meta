@@ -87,7 +87,7 @@
     - '// @input Asset.AudioTrackAsset catPurr {"hint":"Cat purr payoff (CC0 kit: cat_purr)."}'
     - '// @input Asset.AudioTrackAsset pageTurn {"hint":"Optional page-turn for the pop-up book."}'
     - '// @input Asset.AudioTrackAsset popUp {"hint":"Optional pop-up rise cue."}'
-    - '// @input Asset.AudioTrackAsset balloonPop {"hint":"Balloon pop one-shot (CC0 kit: balloon_pop)."}'
+    - '// @input Asset.AudioTrackAsset balloonPop {"hint":"Balloon pop one-shot (CC0 LilMati Pop 01). Pitched copies balloon_pop_low / _high load from GeneratedSFX."}'
     - '// @input Asset.AudioTrackAsset failThud {"hint":"Soft fail thud (gift escapes, etc.)."}'
     - '// @input Asset.AudioTrackAsset electricZap {"hint":"Electric strike (lightning hits the cat). Defaults to GeneratedSFX/electric_zap.wav."}'
     - '// @input float ambientVolume = 0.2 {"hint":"Master volume for ambient beds (0–1)."}'

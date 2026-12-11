@@ -782,8 +782,6 @@
     nearDepth: true
     farDepth: true
     digitHeight: true
-    autoTurnOnWin: true
-    autoTurnTime: true
     debugColliders: true
   ScriptTypesDefault:
     {}
@@ -819,8 +817,6 @@
       nearDepth: !<float> 12.000000
       farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
-      autoTurnOnWin: true
-      autoTurnTime: 1.400000
       debugColliders: false
   ScriptTypes:
     "":
@@ -1022,15 +1018,12 @@
     digitHeight: true
     splashSize: true
     confettiSize: true
-    failLetterSize: true
     cloudShade: true
     cloudSpeed: true
     nearWaterDepth: true
     farWaterDepth: true
     tissueFade: true
     edgeSoftness: true
-    autoTurnOnWin: true
-    autoTurnTime: true
     debugColliders: true
     flagPosition: true
     sharkFin: true
@@ -1078,7 +1071,6 @@
       digitHeight: !<float> 8.000000
       splashSize: !<float> 1.000000
       confettiSize: !<float> 1.000000
-      failLetterSize: 0.160000
       failTime: !<float> 3.000000
       cloudShade: 0.600000
       cloudSpeed: 1.500000
@@ -1086,8 +1078,6 @@
       farWaterDepth: !<float> 30.000000
       tissueFade: 0.300000
       edgeSoftness: 0.600000
-      autoTurnOnWin: true
-      autoTurnTime: 1.400000
       debugColliders: false
       flagPosition: 0.400000
       sharkFin: true
@@ -1122,8 +1112,6 @@
     confettiSize: true
     digitHeight: true
     retryTime: true
-    autoTurnOnWin: true
-    autoTurnTime: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1156,8 +1144,6 @@
       confettiSize: !<float> 1.000000
       digitHeight: !<float> 8.000000
       retryTime: !<float> 3.000000
-      autoTurnOnWin: true
-      autoTurnTime: 1.400000
   ScriptTypes:
     "":
       {}
@@ -1683,8 +1669,6 @@
     birdSize: true
     hawkSize: true
     digitHeight: true
-    autoTurnOnWin: true
-    autoTurnTime: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1702,8 +1686,6 @@
       birdSize: 0.110000
       hawkSize: 0.300000
       digitHeight: !<float> 8.000000
-      autoTurnOnWin: true
-      autoTurnTime: 1.400000
   ScriptTypes:
     "":
       {}
@@ -2311,7 +2293,6 @@
   ScriptInputsDefault:
     testWithoutBook: true
     parcelSize: true
-    balloonSize: true
     catSize: true
     catPosition: true
     launchInterval: true
@@ -2326,8 +2307,6 @@
     backDepth: true
     farDepth: true
     digitHeight: true
-    autoTurnOnWin: true
-    autoTurnTime: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -2356,7 +2335,7 @@
         - !<reference> 09b78823-5613-4395-b6c6-e619b6c314ad
       page: !<float> 4.000000
       parcelSize: 0.150000
-      balloonSize: 0.100000
+      balloonSize: 0.080000
       catSize: 0.200000
       catPosition: 0.660000
       driftSpeed: 0.180000
@@ -2372,8 +2351,6 @@
       backDepth: !<float> 20.000000
       farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
-      autoTurnOnWin: true
-      autoTurnTime: 1.400000
   ScriptTypes:
     "":
       {}

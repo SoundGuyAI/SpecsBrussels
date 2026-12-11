@@ -12,6 +12,8 @@
  * its terminal speed; its overlaps with the cat's colliders and the hands' bone colliders (kinematic capsules
  * that follow the hand shadows) make it splat there; drops that reach the meadow splat on the grass.
  *
+ * Behind it, on the two tissue sheets, smaller, fainter rain: just for show, one small mesh and no physics.
+ *
  * Rules (one clock): a drop on the cat makes it wet. 3 s with no drop on it (the dry clock above its head) =
  * success: the happy cat and confetti from the cat. 3 s of being rained on in total before that = the
  * lightning strikes (the electric x-ray cat) and the level fails. Either way it counts down and restarts.
@@ -44,6 +46,14 @@ const RETRY_LIT_W = 0.88
 /** Seconds the cat must stay dry (no drop on it) to win, and of being rained on (in total) before the lightning strikes. */
 const DRY_SECONDS = 3
 const WET_SECONDS = 3
+/**
+ * The rain on the tissue sheets (all one mesh, no physics): how many drops, their height (cm), how fast they fall (cm/s)
+ * and their shade (1 = no shadow). The far hills' sheet, then the mid trees'. The same few drops are used over and over.
+ */
+const BACK_RAIN = [
+  {count: 28, height: 0.9, speed: 26, shade: 0.82},
+  {count: 22, height: 1.4, speed: 36, shade: 0.72}
+]
 /** Seconds the lightning crackles after it strikes. */
 const ZAP_TIME = 0.5
 /** Frame pixel size the cat parts below are measured in (04-cat.png). */
@@ -78,6 +88,15 @@ interface Drop {
   vx: number
   /** What it hit this frame (set by the overlap event): 0 = nothing, 1 = cat, 2 = hand. */
   hit: number
+}
+
+/** A drop of the rain on the tissue sheets (board cm): its sheet (in BACK_RAIN), its bottom, and whether it is falling. */
+interface BackDrop {
+  sheet: number
+  x: number
+  y: number
+  speed: number
+  live: boolean
 }
 
 /** A droplet of a splat, a drip, or a piece of confetti: position, velocity, age, life, size, shade. */
@@ -233,6 +252,13 @@ export class CatLevel extends BaseScriptComponent {
   private fxVisual: RenderMeshVisual
   private dropBuilder: MeshBuilder
   private dropVisual: RenderMeshVisual
+  private backBuilder: MeshBuilder
+  private backVisual: RenderMeshVisual
+  private backDrops: BackDrop[] = []
+  /** Where each of BACK_RAIN's sheets is, for the viewer's head: scale, offset x and y (board cm), z. */
+  private backSheets: number[][] = [[1, 0, 0, 0], [1, 0, 0, 0]]
+  private bverts: number[] = []
+  private bidx: number[] = []
   private physicsRoot: SceneObject
   private catParts: ColliderComponent[] = []
   private bones: BoneCollider[] = []
@@ -316,6 +342,18 @@ export class CatLevel extends BaseScriptComponent {
     this.dropVisual.mainMaterial = this.artClone(this.raindropTexture)
     this.dropVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
     this.dropVisual.enabled = false
+
+    const backObj = global.scene.createSceneObject("CatBackRain")
+    backObj.setParent(boardObj)
+    this.backBuilder = createFlatBuilder()
+    this.backVisual = backObj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.backVisual.mesh = this.backBuilder.getMesh()
+    this.backVisual.mainMaterial = this.shadowMaterial
+    this.backVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
+    this.backVisual.enabled = false
+    BACK_RAIN.forEach((rain, sheet) => {
+      for (let i = 0; i < rain.count; i++) this.backDrops.push({sheet, x: 0, y: 0, speed: rain.speed, live: false})
+    })
 
     const fxObj = global.scene.createSceneObject("CatFx")
     fxObj.setParent(boardObj)
@@ -511,6 +549,8 @@ export class CatLevel extends BaseScriptComponent {
       const ox = layer.depth > 0 ? eye.x * (1 - k) : 0
       const oy = layer.depth > 0 ? eye.y * (1 - k) : 0
       const z = 0.06 - layer.depth * toward
+      if (layer === this.far) this.backSheets[0] = [k, ox, oy, z]
+      if (layer === this.near) this.backSheets[1] = [k, ox, oy, z]
       this.frameQuad(layer.builder, [0, 0, 1, 1], ox, oy, k, z, layer === this.ground ? "meadow" : "frame")
     }
     this.buildCat()
@@ -595,11 +635,13 @@ export class CatLevel extends BaseScriptComponent {
     for (const l of [this.far, this.near, this.ground, this.cat]) l.visual.enabled = on
     this.fxVisual.enabled = on
     this.dropVisual.enabled = on
+    this.backVisual.enabled = on
     this.physicsRoot.enabled = on
   }
 
   private startCountdown(): void {
     for (const d of this.drops) this.killDrop(d)
+    for (const d of this.backDrops) d.live = false
     this.setCat(this.catTexture)
     this.dryFor = 0
     this.wetTotal = 0
@@ -623,6 +665,7 @@ export class CatLevel extends BaseScriptComponent {
         this.state = "hidden"
         this.bits.length = 0
         for (const d of this.drops) this.killDrop(d)
+        for (const d of this.backDrops) d.live = false
         this.setShown(false)
         this.retry.hide()
         if (this.sfx) {
@@ -678,6 +721,7 @@ export class CatLevel extends BaseScriptComponent {
         break
     }
     this.updateDrops(dt)
+    this.updateBackRain(dt)
     this.updateBits(dt)
     this.draw()
     this.retry.update(this.state === "zapped" ? this.timer : 0)
@@ -1043,6 +1087,53 @@ export class CatLevel extends BaseScriptComponent {
   }
 
   // ---------- drawing ----------
+
+  /** Moves and draws the rain on the tissue sheets. Drops off the bottom start again at the top while it rains. */
+  private updateBackRain(dt: number): void {
+    const raining = this.state === "raining" || this.state === "zapped"
+    const W = this.halfW
+    const H = this.halfH
+    const v = this.bverts
+    const idx = this.bidx
+    v.length = 0
+    idx.length = 0
+    for (const d of this.backDrops) {
+      const rain = BACK_RAIN[d.sheet]
+      const h = rain.height
+      if (d.live) {
+        d.y -= d.speed * dt
+        d.x += this.wind * dt
+      }
+      if (!d.live || d.y < -H) {
+        if (!raining) {
+          d.live = false
+          continue
+        }
+        // Just above the screen; as the rain starts they are strung out over a screen's height, to come in evenly.
+        d.y = H + Math.random() * H * (d.live ? 0.3 : 2)
+        d.speed = rain.speed * (0.85 + Math.random() * 0.3)
+        // Upwind, so the drift carries it across the screen.
+        d.x = (Math.random() * 2 - 1) * W - (this.wind * H) / d.speed
+        d.live = true
+      }
+      if (d.y > H - h || Math.abs(d.x) > W - h) continue
+      const [k, ox, oy, z] = this.backSheets[d.sheet]
+      const r = this.lr * rain.shade
+      const g = this.lg * rain.shade
+      const b = this.lb * rain.shade
+      const x = ox + k * d.x
+      const y = oy + k * d.y
+      const hw = k * h * 0.2
+      // A kite: wide near the bottom, its tip leaning upwind.
+      const i = v.length / FLOATS_PER_VERTEX
+      pushVertex(v, x, y, z, 0, 0, r, g, b, 1)
+      pushVertex(v, x + hw, y + k * h * 0.3, z, 0, 0, r, g, b, 1)
+      pushVertex(v, x - (k * h * this.wind) / d.speed, y + k * h, z, 0, 0, r, g, b, 1)
+      pushVertex(v, x - hw, y + k * h * 0.3, z, 0, 0, r, g, b, 1)
+      idx.push(i, i + 1, i + 2, i, i + 2, i + 3)
+    }
+    replaceMesh(this.backBuilder, v, idx)
+  }
 
   private draw(): void {
     // Raindrops: textured quads, a little stretched by their speed.

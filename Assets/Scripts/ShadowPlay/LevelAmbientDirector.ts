@@ -1,6 +1,8 @@
 /**
  * LevelAmbientDirector: listens to BookLevels and drives ShadowPlaySfxBank ambients.
  * Attach next to BookLevels + ShadowPlaySfxBank. Optional cat purr after umbrella settle time.
+ * Also enables CatLevelHost only on the cat page (host stays disabled at boot so it does not
+ * crash Preview by touching ShadowBoard before that component is awake).
  */
 import {BookLevels, LevelState} from "./BookLevels"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
@@ -15,6 +17,10 @@ export class LevelAmbientDirector extends BaseScriptComponent {
   umbrellaPurrDelay: number = 8
 
   private purrAt = -1
+  private catHost: SceneObject | null = null
+  private balloonHost: SceneObject | null = null
+  private birdHost: SceneObject | null = null
+  private pageLight: SceneObject | null = null
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.bind())
@@ -26,6 +32,13 @@ export class LevelAmbientDirector extends BaseScriptComponent {
       print("[LevelAmbientDirector] Missing BookLevels or ShadowPlaySfxBank.")
       return
     }
+    const root = this.sceneRoot()
+    this.catHost = this.findNamed(root, "CatLevelHost")
+    this.balloonHost = this.findNamed(root, "BalloonLevelHost")
+    this.birdHost = this.findNamed(root, "BirdLevelHost")
+    this.pageLight = this.findNamed(root, "PageLightTone")
+    // Page light is safe once ShadowBoard/Renderer have started (this OnStart is later).
+    if (this.pageLight) this.pageLight.enabled = true
     this.apply(this.bookLevels.getActive())
     this.bookLevels.addLevelListener((state) => this.apply(state))
   }
@@ -33,10 +46,31 @@ export class LevelAmbientDirector extends BaseScriptComponent {
   private apply(state: LevelState): void {
     this.sfx.setLevel(state.levelId)
     this.purrAt = -1
+    // Level hosts boot disabled so they do not crash Preview touching ShadowBoard
+    // before it is awake; enable only on their book page.
+    if (this.catHost) this.catHost.enabled = state.levelId === "cat"
+    if (this.balloonHost) this.balloonHost.enabled = state.levelId === "balloon"
+    if (this.birdHost) this.birdHost.enabled = state.levelId === "bird"
     // Umbrella / cat shelter: rain bed, then soft purr after a settle delay.
-    if (state.levelId === "umbrella" && this.umbrellaPurrDelay > 0) {
+    if ((state.levelId === "umbrella" || state.levelId === "cat") && this.umbrellaPurrDelay > 0) {
       this.purrAt = getTime() + this.umbrellaPurrDelay
     }
+  }
+
+  private sceneRoot(): SceneObject {
+    let o = this.getSceneObject()
+    while (o.getParent()) o = o.getParent()
+    return o
+  }
+
+  private findNamed(root: SceneObject, name: string): SceneObject | null {
+    if (root.name === name) return root
+    const n = root.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      const hit = this.findNamed(root.getChild(i), name)
+      if (hit) return hit
+    }
+    return null
   }
 
   private tick(): void {

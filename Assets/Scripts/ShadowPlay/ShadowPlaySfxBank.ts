@@ -1,9 +1,16 @@
 /**
- * ShadowPlaySfxBank: level SFX + ambient beds for Bridge, Umbrella/cat, and book cues.
- * Tracks are optional @inputs (wired in the Inspector after WAV import). Missing tracks are skipped.
+ * ShadowPlaySfxBank: level SFX + ambient beds for Bridge, Cat, Balloon, Rock, Bird, and book cues.
+ * Tracks are optional @inputs (wired in the Inspector after WAV import). Missing tracks fall back to GeneratedSFX.
+ *
+ * The soft lamp hum that used to loop globally is now a weak spatial projector hum only (from the lantern).
  */
+import {lightSource} from "./Projector"
+
 @component
 export class ShadowPlaySfxBank extends BaseScriptComponent {
+  /** The scene's sounds, for scripts that have no Inspector inputs (null = none). */
+  static current: ShadowPlaySfxBank | null = null
+
   @input
   @allowUndefined
   @hint("Lorry engine loop (CC0 kit: Environmental/lorry_idle.wav).")
@@ -36,7 +43,7 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Rain bed for Umbrella / cat shelter.")
+  @hint("Quiet rain bed while waiting / countdown.")
   rain: AudioTrackAsset
 
   @input
@@ -66,7 +73,7 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Electric strike (lightning hits the cat). Defaults to GeneratedSFX/electric_zap.wav.")
+  @hint("Real thunder strike (lightning hits the cat). Defaults to GeneratedSFX/thunder_strike.wav.")
   electricZap: AudioTrackAsset
 
   @input
@@ -85,7 +92,9 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private lorry: AudioComponent | null = null
   private sea: AudioComponent | null = null
   private breeze: AudioComponent | null = null
-  private rainLoop: AudioComponent | null = null
+  private projectorHum: AudioComponent | null = null
+  private rainSoft: AudioComponent | null = null
+  private rainHard: AudioComponent | null = null
   private purr: AudioComponent | null = null
   private splashOne: AudioComponent | null = null
   private successOne: AudioComponent | null = null
@@ -98,17 +107,25 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private zapOne: AudioComponent | null = null
   private wingOne: AudioComponent | null = null
   private birdsLoop: AudioComponent | null = null
+  private hawkOne: AudioComponent | null = null
+  private birdShriekOne: AudioComponent | null = null
+  private boxDropOne: AudioComponent | null = null
+  private handPlaceOne: AudioComponent | null = null
+  private urbanLoop: AudioComponent | null = null
+  private rockHitBuildingOne: AudioComponent | null = null
+  private rockHitHandOne: AudioComponent | null = null
   private successBase = 0
 
   private lastTickDigit = -1
   private activeLevel: string | null = null
-
-  /** The scene's sounds, for scripts that have no Inspector inputs (null = none). */
-  static current: ShadowPlaySfxBank | null = null
+  private lastHandPlaceAt = -100
 
   onAwake(): void {
     ShadowPlaySfxBank.current = this
     this.createEvent("OnStartEvent").bind(() => this.setup())
+    this.createEvent("OnDestroyEvent").bind(() => {
+      if (ShadowPlaySfxBank.current === this) ShadowPlaySfxBank.current = null
+    })
   }
 
   private setup(): void {
@@ -118,10 +135,19 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.lorry = this.make("LorryIdle", this.lorryIdle, this.lorryVolume, true)
     this.sea = this.make("SeaWash", this.seaWash, this.ambientVolume * 0.9, true)
     this.breeze = this.make("GrassBreeze", this.grassBreeze, this.ambientVolume * 0.7, true)
-    this.rainLoop = this.make("Rain", this.rain, this.ambientVolume * 0.8, true)
+    const softRain =
+      this.rain || (requireAsset("../../GeneratedSFX/rain_drops.wav") as AudioTrackAsset)
+    this.rainSoft = this.make("RainSoft", softRain, this.ambientVolume * 0.35, true)
+    this.rainHard = this.make(
+      "RainHard",
+      requireAsset("../../GeneratedSFX/rain_hard.wav") as AudioTrackAsset,
+      this.ambientVolume * 1.15,
+      true
+    )
+    // Quieter purr / splash / tick (kept from the upstream volume pass).
     this.purr = this.make("CatPurr", this.catPurr, this.sfxVolume * 0.35, true)
     this.splashOne = this.make("Splash", this.splash, this.sfxVolume * 0.2, false)
-    this.successBase = this.sfxVolume * 0.175 // a quarter of before
+    this.successBase = this.sfxVolume * 0.175
     this.successOne = this.make("Success", this.success, this.successBase, false)
     this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.15, false)
     this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume * 0.75, false)
@@ -133,11 +159,88 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
       this.make("BalloonPopHigh", requireAsset("../../GeneratedSFX/balloon_pop_high.wav") as AudioTrackAsset, popVol, false)
     ]
     this.failOne = this.make("FailThud", this.failThud, this.sfxVolume * 0.65, false)
-    const zap = this.electricZap || (requireAsset("../../GeneratedSFX/electric_zap.wav") as AudioTrackAsset)
-    this.zapOne = this.make("ElectricZap", zap, this.sfxVolume * 0.9, false)
-    // Bird level: a wing flap when the hawk swoops / hits a hand, and quiet birdsong behind it.
-    this.wingOne = this.make("WingFlap", requireAsset("../../GeneratedSFX/wing_flap.wav") as AudioTrackAsset, this.sfxVolume * 0.8, false)
-    this.birdsLoop = this.make("QuietBirds", requireAsset("../../GeneratedSFX/quiet_birds.wav") as AudioTrackAsset, this.ambientVolume * 0.9, true)
+    // Prefer the real Mixkit thunder; Inspector electricZap may still point at the old synth file name.
+    const thunder = requireAsset("../../GeneratedSFX/thunder_strike.wav") as AudioTrackAsset
+    this.zapOne = this.make("ThunderStrike", thunder || this.electricZap, this.sfxVolume * 0.9, false)
+    this.wingOne = this.make(
+      "WingFlap",
+      requireAsset("../../GeneratedSFX/wing_flap.wav") as AudioTrackAsset,
+      this.sfxVolume * 0.8,
+      false
+    )
+    this.birdsLoop = this.make(
+      "QuietBirds",
+      requireAsset("../../GeneratedSFX/quiet_birds.wav") as AudioTrackAsset,
+      this.ambientVolume * 0.9,
+      true
+    )
+    this.hawkOne = this.make(
+      "HawkCall",
+      requireAsset("../../GeneratedSFX/hawk_call.wav") as AudioTrackAsset,
+      this.sfxVolume * 0.85,
+      false
+    )
+    this.birdShriekOne = this.make(
+      "BirdShriek",
+      requireAsset("../../GeneratedSFX/bird_shriek.wav") as AudioTrackAsset,
+      this.sfxVolume * 0.9,
+      false
+    )
+    this.boxDropOne = this.make(
+      "BoxDrop",
+      requireAsset("../../GeneratedSFX/box_drop.wav") as AudioTrackAsset,
+      this.sfxVolume * 0.75,
+      false
+    )
+    this.handPlaceOne = this.make(
+      "HandPlace",
+      requireAsset("../../GeneratedSFX/hand_place.wav") as AudioTrackAsset,
+      this.sfxVolume * 0.4,
+      false
+    )
+    this.urbanLoop = this.make(
+      "UrbanAmbience",
+      requireAsset("../../GeneratedSFX/urban_ambience.wav") as AudioTrackAsset,
+      this.ambientVolume * 0.85,
+      true
+    )
+    this.rockHitBuildingOne = this.make(
+      "RockHitBuilding",
+      requireAsset("../../GeneratedSFX/rock_hit_building.wav") as AudioTrackAsset,
+      this.sfxVolume * 0.8,
+      false
+    )
+    this.rockHitHandOne = this.make(
+      "RockHitHand",
+      requireAsset("../../GeneratedSFX/rock_hit_hand.wav") as AudioTrackAsset,
+      this.sfxVolume * 0.7,
+      false
+    )
+
+    // Weak spatial hum from the magic lantern only (not a global bed).
+    this.ensureAudioListener()
+    this.startProjectorHum()
+  }
+
+  /** Spatial beds need an AudioListener (usually on Camera / Head). */
+  private ensureAudioListener(): void {
+    const root = this.getSceneObject()
+    let top = root
+    while (top.getParent()) top = top.getParent()
+    const camObj = this.findCameraObject(top)
+    if (!camObj) return
+    if (camObj.getComponent("Component.AudioListenerComponent")) return
+    camObj.createComponent("Component.AudioListenerComponent")
+  }
+
+  private findCameraObject(o: SceneObject): SceneObject | null {
+    if (o.getComponent("Component.Camera")) return o
+    const n = o.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      const hit = this.findCameraObject(o.getChild(i))
+      if (hit) return hit
+    }
+    return null
   }
 
   private make(
@@ -154,6 +257,31 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     a.volume = volume
     a.playbackMode = lowPower ? Audio.PlaybackMode.LowPower : Audio.PlaybackMode.LowLatency
     return a
+  }
+
+  /** Soft projector hum, spatialized at the lantern behind the player. */
+  startProjectorHum(): void {
+    if (this.projectorHum && this.projectorHum.isPlaying()) return
+    // Always use the quiet projector bed (Inspector lampHum may still be the old loud global hum).
+    const track = requireAsset("../../GeneratedSFX/projector_hum.wav") as AudioTrackAsset
+    if (!track) return
+    const o = global.scene.createSceneObject("ProjectorHum")
+    o.setParent(this.root)
+    try {
+      o.getTransform().setWorldPosition(lightSource())
+    } catch (_) {
+      // lightSource needs LAYOUT; fall back to local origin under the bank
+    }
+    const a = o.createComponent("Component.AudioComponent") as AudioComponent
+    a.audioTrack = track
+    a.volume = this.ambientVolume * 0.28
+    a.playbackMode = Audio.PlaybackMode.LowPower
+    a.spatialAudio.enabled = true
+    a.spatialAudio.distanceEffect.enabled = true
+    a.spatialAudio.distanceEffect.minDistance = 40
+    a.spatialAudio.distanceEffect.maxDistance = 320
+    this.projectorHum = a
+    this.loop(this.projectorHum)
   }
 
   private loop(a: AudioComponent | null): void {
@@ -179,12 +307,16 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.stopUmbrellaAmbient()
     this.stopLorryEngine()
     this.stopBirdAmbient()
+    this.stopRockAmbient()
     if (levelId === "bridge") {
       this.startBridgeAmbient()
     } else if (levelId === "umbrella" || levelId === "cat") {
-      this.startUmbrellaAmbient()
+      // Cat countdown: breeze only — hard rain starts when drops fall.
+      this.startCatCalmAmbient()
     } else if (levelId === "balloon") {
       this.startBalloonAmbient()
+    } else if (levelId === "rock") {
+      this.startRockAmbient()
     } else if (levelId === "bird") {
       this.startBirdAmbient()
     }
@@ -204,13 +336,27 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.stop(this.breeze)
   }
 
+  /** Cat / umbrella before rain falls: outdoor breeze only. */
+  startCatCalmAmbient(): void {
+    this.loop(this.breeze)
+  }
+
+  /** Legacy name: soft rain + breeze (kept for callers that want rain early). */
   startUmbrellaAmbient(): void {
-    this.loop(this.rainLoop)
+    this.loop(this.rainSoft)
+    this.loop(this.breeze)
+  }
+
+  /** Distinct rain bed once drops are falling. */
+  startRainHard(): void {
+    this.stop(this.rainSoft)
+    this.loop(this.rainHard)
     this.loop(this.breeze)
   }
 
   stopUmbrellaAmbient(): void {
-    this.stop(this.rainLoop)
+    this.stop(this.rainSoft)
+    this.stop(this.rainHard)
     this.stop(this.breeze)
     this.stop(this.purr)
   }
@@ -260,7 +406,47 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.oneshot(this.wingOne)
   }
 
-  /** Electric strike: lightning hits the cat. */
+  /** Bird level: hawk cry when it first appears. */
+  playHawkCry(): void {
+    this.oneshot(this.hawkOne)
+  }
+
+  /** Bird level: little bird shriek when caught. */
+  playBirdShriek(): void {
+    this.oneshot(this.birdShriekOne)
+  }
+
+  /** Rock level: quiet urban commotion loop. */
+  startRockAmbient(): void {
+    this.loop(this.urbanLoop)
+  }
+
+  stopRockAmbient(): void {
+    this.stop(this.urbanLoop)
+  }
+
+  playRockHitBuilding(): void {
+    this.oneshot(this.rockHitBuildingOne)
+  }
+
+  playRockHitHand(): void {
+    this.oneshot(this.rockHitHandOne)
+  }
+
+  /** Balloon: parcel box lands. */
+  playBoxDrop(): void {
+    this.oneshot(this.boxDropOne)
+  }
+
+  /** How-to-play: subtle cue when a hand settles into an outline (rate-limited). */
+  playHandPlace(): void {
+    const t = getTime()
+    if (t - this.lastHandPlaceAt < 0.35) return
+    this.lastHandPlaceAt = t
+    this.oneshot(this.handPlaceOne)
+  }
+
+  /** Electric / lightning strike on the cat — real thunder recording. */
   playZap(): void {
     this.oneshot(this.zapOne)
   }

@@ -150,7 +150,12 @@ export class CoverHands {
       return
     }
     const sfx = ShadowPlaySfxBank.current
-    for (let h = 0; h < 2; h++) this.fits[h] = this.handFits(h)
+    for (let h = 0; h < 2; h++) {
+      const fit = this.handFits(h)
+      // Subtle place cue the first frame a hand settles into its outline.
+      if (fit && !this.fits[h] && sfx) sfx.playHandPlace()
+      this.fits[h] = fit
+    }
     if (this.fits[0] && this.fits[1]) {
       this.held += getDeltaTime()
       this.slipped = 0

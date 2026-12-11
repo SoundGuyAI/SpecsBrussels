@@ -1,11 +1,8 @@
 /**
  * ShadowPlaySfxBank: level SFX + ambient beds for Bridge, Cat, Balloon, Rock, Bird, and book cues.
  * Tracks are optional @inputs (wired in the Inspector after WAV import). Missing tracks fall back to GeneratedSFX.
- *
- * The soft lamp hum that used to loop globally is now a weak spatial projector hum only (from the lantern).
+ * The lantern is silent: its hum was removed by request.
  */
-import {lightSource} from "./Projector"
-
 @component
 export class ShadowPlaySfxBank extends BaseScriptComponent {
   /** The scene's sounds, for scripts that have no Inspector inputs (null = none). */
@@ -92,7 +89,6 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private lorry: AudioComponent | null = null
   private sea: AudioComponent | null = null
   private breeze: AudioComponent | null = null
-  private projectorHum: AudioComponent | null = null
   private rainSoft: AudioComponent | null = null
   private rainHard: AudioComponent | null = null
   private purr: AudioComponent | null = null
@@ -217,9 +213,7 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
       false
     )
 
-    // Weak spatial hum from the magic lantern only (not a global bed).
     this.ensureAudioListener()
-    this.startProjectorHum()
   }
 
   /** Spatial beds need an AudioListener (usually on Camera / Head). */
@@ -257,31 +251,6 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     a.volume = volume
     a.playbackMode = lowPower ? Audio.PlaybackMode.LowPower : Audio.PlaybackMode.LowLatency
     return a
-  }
-
-  /** Soft projector hum, spatialized at the lantern behind the player. */
-  startProjectorHum(): void {
-    if (this.projectorHum && this.projectorHum.isPlaying()) return
-    // Always use the quiet projector bed (Inspector lampHum may still be the old loud global hum).
-    const track = requireAsset("../../GeneratedSFX/projector_hum.wav") as AudioTrackAsset
-    if (!track) return
-    const o = global.scene.createSceneObject("ProjectorHum")
-    o.setParent(this.root)
-    try {
-      o.getTransform().setWorldPosition(lightSource())
-    } catch (_) {
-      // lightSource needs LAYOUT; fall back to local origin under the bank
-    }
-    const a = o.createComponent("Component.AudioComponent") as AudioComponent
-    a.audioTrack = track
-    a.volume = this.ambientVolume * 0.28
-    a.playbackMode = Audio.PlaybackMode.LowPower
-    a.spatialAudio.enabled = true
-    a.spatialAudio.distanceEffect.enabled = true
-    a.spatialAudio.distanceEffect.minDistance = 40
-    a.spatialAudio.distanceEffect.maxDistance = 320
-    this.projectorHum = a
-    this.loop(this.projectorHum)
   }
 
   private loop(a: AudioComponent | null): void {

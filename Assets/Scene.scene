@@ -1867,7 +1867,6 @@
       lorryIdle: !<reference.AudioTrackAsset> fabd22c0-d659-4fc3-baa3-308c8e23665e
       seaWash: !<reference.AudioTrackAsset> d296b40e-5859-4664-be53-2087ab19ebf5
       grassBreeze: !<reference.AudioTrackAsset> f026d498-a8d5-4b79-bef3-2d6ab516e36e
-      lampHum: !<reference.AudioTrackAsset> b8a4a28c-a9a0-42ce-9dfb-d7df1698aa4a
       splash: !<reference.AudioTrackAsset> 8822d62f-e03d-428e-94c9-91bba0b476b1
       success: !<reference.AudioTrackAsset> ce5f7d05-560c-4fb9-8ee8-5e55bb70b446
       countdownTick: !<reference.AudioTrackAsset> b28dfe14-2ca9-44f2-9ff4-89156fe6490d

@@ -13,7 +13,7 @@ Action one-shots are Mixkit / CC0 **real** recordings, gain-trimmed to stay subt
 | `success_fanfare.wav` | Win (soft confirmation) | Mixkit [confirmation tone](https://mixkit.co/free-sound-effects/download/2867/) |
 | `countdown_tick.wav` | 3-2-1 (real clock tick) | Mixkit [clock ticker single](https://mixkit.co/free-sound-effects/download/1061/) |
 | `lamp_hum.wav` | (legacy) old global lamp bed | Local soft hum |
-| `projector_hum.wav` | Weak spatial lantern hum | Generated room-tone + low hum |
+| `projector_hum.wav` | (unused) lantern hum | Generated room-tone + low hum |
 
 ## Umbrella / cat
 | File | Role | Source |

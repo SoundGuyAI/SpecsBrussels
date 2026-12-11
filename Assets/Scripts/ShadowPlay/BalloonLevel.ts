@@ -54,6 +54,8 @@ const GIFT_BOX = {cx: 277, cy: 282, w: 465, h: 275, tiltDeg: 11.5}
 const BALLOON_PX = {w: 607, h: 1157}
 const BALLOON_BODY = {cx: 308, cy: 308, rx: 200, ry: 236, w: 400}
 const BALLOON_TIE = {x: 294, y: 1088}
+/** Shrinks the balloons from the Inspector's Balloon Size (20% smaller by request). */
+const BALLOON_SCALE = 0.8
 /** cat.png, cat_happy.png and cat_sad.png (525 x 486): where its paws meet the ground, px. The art faces right. */
 const CAT_PX = {w: 525, h: 486}
 const CAT_FEET = {x: 250, y: 474}
@@ -154,6 +156,11 @@ interface Parcel {
   exiting: boolean
   exitT: number
 }
+
+/** Floating along, a parcel and its balloon rise and fall: how far either way (of the art's height), how fast (radians/s), and how firmly. */
+const BOB_HEIGHT = 0.025
+const BOB_RATE = 2.2
+const BOB_SPRING = 30
 
 @component
 export class BalloonLevel extends BaseScriptComponent {
@@ -470,7 +477,7 @@ export class BalloonLevel extends BaseScriptComponent {
   }
   /** Board cm per balloon-art pixel. */
   private get balloonK(): number {
-    return (this.balloonSize * this.fw) / BALLOON_BODY.w
+    return (this.balloonSize * BALLOON_SCALE * this.fw) / BALLOON_BODY.w
   }
 
   /**
@@ -798,10 +805,17 @@ export class BalloonLevel extends BaseScriptComponent {
       const wind = p.dir * speed * this.fw
       const drag = holding ? this.balloonDrag : 0
       const air = 0.3
-      // The balloon pulls straight up at the tie point with the parcel's weight (it just holds it, with a slight
-      // bob), and the breeze drags it along; the parcel's own air drag is made up by the breeze while it floats.
+      // The balloon pulls straight up at the tie point with the parcel's weight (it just holds it, rising and
+      // falling along its wave), and the breeze drags it along; the parcel's own air drag is made up by the breeze while it floats.
       const ax = drag * (wind - p.vx) + (holding ? air * wind : 0) - air * p.vx
-      const ay = (holding ? g + Math.sin(this.time * 1.1 + p.v * 9) * g * 0.02 : 0) - g - (drag + air) * p.vy
+      let ay = -g - air * p.vy
+      if (holding) {
+        // A soft spring onto the wave, so it eases up and down as it goes along.
+        const t = BOB_RATE * (this.playT - p.launchAt)
+        const y = this.fy(p.v) + BOB_HEIGHT * this.fh * Math.sin(t)
+        const vy = BOB_HEIGHT * this.fh * BOB_RATE * Math.cos(t)
+        ay = BOB_SPRING * (y - p.py) + 2 * Math.sqrt(BOB_SPRING) * (vy - p.vy)
+      }
       // Lever arm of the upward pull at the top-centre tie point: rights the parcel like a pendulum.
       const torque = holding ? -bh * 0.5 * Math.sin(p.pa) * g : 0
       const alpha = torque / inertia - (this.spinDamping + drag * 0.2) * p.pw

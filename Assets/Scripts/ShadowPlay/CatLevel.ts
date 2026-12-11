@@ -12,7 +12,7 @@
  * its terminal speed; its overlaps with the cat's colliders and the hands' bone colliders (kinematic capsules
  * that follow the hand shadows) make it splat there; drops that reach the meadow splat on the grass.
  *
- * Rules (one clock): a drop on the cat makes it wet. 5 s with no drop on it (the dry clock above its head) =
+ * Rules (one clock): a drop on the cat makes it wet. 4 s with no drop on it (the dry clock above its head) =
  * success: the happy cat and confetti from the cat. 5 s of being rained on in total before that = the
  * lightning strikes (the electric x-ray cat) and the level fails. Either way it counts down and restarts.
  */
@@ -164,7 +164,7 @@ export class CatLevel extends BaseScriptComponent {
 
   @input
   @hint("Seconds the cat must stay dry (no drop on it) to win.")
-  dryTime: number = 5
+  drySeconds: number = 4
 
   @input
   @hint("Seconds of being rained on (in total) before the lightning strikes.")
@@ -843,7 +843,7 @@ export class CatLevel extends BaseScriptComponent {
     else this.dryFor += dt
     // Drips from a wet cat.
     if (this.time - this.lastHit < 2.5 && Math.random() < dt * 6) this.drip()
-    if (this.dryFor >= this.dryTime) {
+    if (this.dryFor >= this.drySeconds) {
       this.win()
       return
     }

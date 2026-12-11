@@ -63,11 +63,14 @@ export class RetrySign {
   private upAt = -1
   private downAt = -1
   private drawnKey = ""
+  /** Where the sign's middle is across the screen, board cm (0 = the middle). */
+  x = 0
   private r = 1
   private g = 1
   private b = 1
 
-  constructor(private board: ShadowBoard, private shadows: ShadowRenderer) {
+  /** restY: where the lowest plank rests, if not at the usual height. */
+  constructor(private board: ShadowBoard, private shadows: ShadowRenderer, private restY: number = REST_Y) {
     this.fail = new FailSign(board, shadows)
     const o = global.scene.createSceneObject("RetrySign")
     o.setParent(board.getSceneObject())
@@ -145,7 +148,7 @@ export class RetrySign {
     const gap = h * 0.1
     const signH = h * 3 + gap * 2
     const hidden = -H * 0.5 - signH - 3
-    const bottom = hidden + (H * REST_Y - hidden) * rise
+    const bottom = hidden + (H * this.restY - hidden) * rise
 
     // Posts behind the planks, up from the bottom edge (in pieces: the light fades down there).
     const postW = h * 0.45
@@ -239,6 +242,7 @@ export class RetrySign {
   /** A convex shape lit by the lamp where it is (so it fades with the light's soft edge), kept on the screen. */
   private poly(pts: number[][], shade: number): void {
     const floor = -this.board.height * 0.5
+    if (this.x !== 0) pts = pts.map((p) => [p[0] + this.x, p[1]])
     let cx = 0
     let cy = 0
     for (const p of pts) {

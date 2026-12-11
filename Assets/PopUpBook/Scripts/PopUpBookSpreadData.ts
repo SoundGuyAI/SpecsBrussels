@@ -61,6 +61,8 @@ export interface CardDef {
   renderOrder?: number
   /** Wall shadow uses the texture's alpha as its silhouette, at this darkness (0..1). */
   shadowShade?: number
+  /** Wall shadow on a back layer: this far (cm) behind the screen, the same size to the eye. Default 0. */
+  shadowDepth?: number
   /** Keep this card's wall shadow even when the book's shadows are switched off. */
   castShadow?: boolean
   /** Textured cards: colour multiplied into the texture (e.g. a white cut-out tinted to a paper tone). Default none. */
@@ -502,6 +504,9 @@ function birdDiorama(): CardDef[] {
  * the lamp, the hand, then the three steps one after another.
  */
 const HOWTO_SPREAD = 1
+/** The lamp's and the name's wall shadows are on the layer just behind the play one: how dark (0..1), and cm behind the screen. */
+const HOWTO_SHADOW_SHADE = 0.2
+const HOWTO_SHADOW_DEPTH = 12
 
 interface HowToPiece {
   id: string
@@ -518,7 +523,7 @@ interface HowToPiece {
   order: number
   /** Springs past upright as it pops up, then settles (easeOutBack strength). */
   overshoot?: number
-  /** Throws its silhouette on the wall like the level pop-ups (the texture's alpha, at shadowShade darkness). */
+  /** Throws its silhouette (the texture's alpha) on the wall, on the layer behind the play one (the hands). */
   wallShadow?: boolean
 }
 
@@ -535,7 +540,8 @@ function howToPiece(p: HowToPiece): CardDef {
     riseTo: p.riseTo,
     overshoot: p.overshoot,
     renderOrder: p.order,
-    shadowShade: p.wallShadow ? 0.85 : undefined,
+    shadowShade: p.wallShadow ? HOWTO_SHADOW_SHADE : undefined,
+    shadowDepth: p.wallShadow ? HOWTO_SHADOW_DEPTH : undefined,
     castShadow: !!p.wallShadow
   })
 }

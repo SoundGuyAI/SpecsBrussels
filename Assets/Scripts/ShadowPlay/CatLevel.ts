@@ -35,10 +35,12 @@ const FRAME_ASPECT = 1.4
 /** The cat textures show this part of the frame: [u0, v0, u1, v1], v from the top. */
 const CAT_CROP = [0.315, 0.0, 0.64, 0.57]
 /**
- * Frame v where the lightning bolt meets the electric cat (cat-electric-shadow.png row 168 of 400): above it the
- * art is only the bolt, which is stretched up to the top of the screen so it strikes from above the level.
+ * Frame v just above the electric cat (cat-electric-shadow.png row 168 of 400): above it the art is empty (the
+ * lightning is drawn live), so it is left off.
  */
 const BOLT_V = 0.57 * (168 / 400)
+/** How far across the screen's half width the RETRY sign may reach, 0..1 (the light fades at the edge). */
+const RETRY_LIT_W = 0.88
 /** Seconds the lightning crackles after it strikes. */
 const ZAP_TIME = 0.5
 /** Frame pixel size the cat parts below are measured in (04-cat.png). */
@@ -228,7 +230,7 @@ export class CatLevel extends BaseScriptComponent {
   private near: ArtLayer
   private ground: ArtLayer
   private cat: ArtLayer
-  /** The electric cat is showing (the cat sheet is cropped below the art's own bolt; the lightning is drawn live). */
+  /** The electric cat is showing (the lightning is drawn live). */
   private catElectric = false
   private shown = false
   private catShowing: Texture = null
@@ -517,6 +519,8 @@ export class CatLevel extends BaseScriptComponent {
       this.frameQuad(layer.builder, [0, 0, 1, 1], ox, oy, k, z, layer === this.ground ? "meadow" : "frame")
     }
     this.buildCat()
+    // The RETRY sign comes up between the cat and the right of the screen (where the light starts to fade).
+    this.retry.x = (this.catX(CAT_HEAD.x + CAT_HEAD.r) + this.halfW * RETRY_LIT_W) / 2
 
     // Cat colliders, from the art's pixels (at the cat's size).
     const sx = this.catK
@@ -575,7 +579,7 @@ export class CatLevel extends BaseScriptComponent {
   }
 
   /**
-   * The cat sheet. The electric (x-ray) cat is cropped just below where the art's own bolt meets it: the lightning
+   * The cat sheet. The electric (x-ray) cat is cropped above its head (empty in the art): the lightning
    * itself is drawn live (drawLightning), from the top of the screen to the cat.
    */
   private buildCat(): void {

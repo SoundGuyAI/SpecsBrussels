@@ -35,6 +35,9 @@ import {drawCountdown} from "./Countdown"
 import {addPlayTime, pageSolved, showSuccess, startPage} from "./LevelProgress"
 import {RETRY_DELAY, RetrySign} from "./RetrySign"
 
+/** The RETRY sign rests low on this page, down in the gap (fraction of the screen height, 0 = its middle). */
+const RETRY_REST_Y = -0.33
+
 /** The lorry's height, in lorry lengths. */
 const LORRY_TALL = 0.51
 
@@ -433,7 +436,7 @@ export class BridgeLevel extends BaseScriptComponent {
     if (this.shadowMaterial) this.visual.mainMaterial = this.shadowMaterial
     this.visual.setRenderOrder(this.board.isPinned ? 7 : 2)
     this.visual.enabled = false
-    this.retry = new RetrySign(this.board, this.shadows)
+    this.retry = new RetrySign(this.board, this.shadows, RETRY_REST_Y)
     this.farLayer = this.makeLayer(this.farWaterDepth, 2)
     this.nearLayer = this.makeLayer(this.nearWaterDepth, 1)
     this.playLayer = this.makeLayer(0, 0)

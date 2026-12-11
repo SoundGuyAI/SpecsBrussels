@@ -24,6 +24,7 @@ import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
+import {RetrySign, countdownY} from "./RetrySign"
 
 type State = "hidden" | "countdown" | "raining" | "won" | "zapped"
 
@@ -278,6 +279,8 @@ export class CatLevel extends BaseScriptComponent {
   private wetTotal = 0
   private lastHit = -100
   /** When the lightning struck (s), for the flicker. */
+  /** The RETRY sign (the same on every level). */
+  private retry: RetrySign
   private zapAt = 0
   /** Seed of the lightning's shape (changes every re-strike). */
   private seed = 1
@@ -349,6 +352,7 @@ export class CatLevel extends BaseScriptComponent {
     this.fxVisual.mainMaterial = this.shadowMaterial
     this.fxVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
     this.fxVisual.enabled = false
+    this.retry = new RetrySign(this.board, this.shadows)
 
     this.physicsRoot = global.scene.createSceneObject("CatPhysics")
     this.physicsRoot.setParent(boardObj)
@@ -630,6 +634,7 @@ export class CatLevel extends BaseScriptComponent {
       this.sfx.stopCatPurr()
       this.sfx.startUmbrellaAmbient()
     }
+    this.retry.lower()
     this.state = "countdown"
     this.timer = 3
   }
@@ -644,6 +649,7 @@ export class CatLevel extends BaseScriptComponent {
         this.bits.length = 0
         for (const d of this.drops) this.killDrop(d)
         this.setShown(false)
+        this.retry.hide()
         if (this.sfx) {
           this.sfx.stopUmbrellaAmbient()
           this.sfx.stopCatPurr()
@@ -695,6 +701,7 @@ export class CatLevel extends BaseScriptComponent {
     this.updateDrops(dt)
     this.updateBits(dt)
     this.draw()
+    this.retry.update(this.state === "zapped" ? this.timer : 0)
   }
 
   /** After a win: turn to the next page (true), or false to just play again. */
@@ -882,7 +889,8 @@ export class CatLevel extends BaseScriptComponent {
 
   private zap(): void {
     this.state = "zapped"
-    this.timer = 3.5
+    this.timer = 3
+    this.retry.raise()
     this.zapAt = this.time
     this.setCat(this.catElectricTexture)
     this.sparks(26)
@@ -1099,9 +1107,7 @@ export class CatLevel extends BaseScriptComponent {
     this.drawLightning()
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      // Same place as the Truck level's countdown: top middle, below the light's soft top edge.
-      const hh = this.halfH
-      this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
+      this.digit(d, 0, countdownY(this.board, this.digitHeight), this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
   }

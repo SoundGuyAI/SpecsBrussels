@@ -7,7 +7,9 @@
  * docs/rock-placement-reference.png. Baked into shadow silhouettes (Shadows/*.png: white = no shadow, grey = ink),
  * drawn with Min blending in the lamp's light like the other levels:
  *  - the play paper: the cliff with its pines (solid dark) and the near row of houses (dark);
- *  - a tissue sheet a little behind it: the far row of houses (lighter, with head parallax);
+ *  - a tissue sheet a little behind it: the far row of houses and the pines behind the village (lighter, with head
+ *    parallax);
+ *  - further back: clouds drifting across the sky;
  *  - the rockfall: many small rocks (04-rock.png, solid black), each its own size and spin.
  *
  * A rockfall: after the countdown, small rocks keep breaking loose at the top of the cliff by the trees. They roll
@@ -20,10 +22,10 @@
  * hand has touched no longer counts against the village).
  *
  * Win: hold a hand in the rocks' path (over the cliff's lip and the way to the houses, see GUARD) for Hold Time
- * seconds: a ring of ticks over the village fills while you hold. Then the rockfall stops, the last rocks fall
+ * seconds. Then the rockfall stops, the last rocks fall
  * away, confetti, and the page turns.
  * Fail: Hits To Fail rocks reach the near houses: they are smashed (02-house-bg-1-destroyed.png), shake, dust at
- * the impact, a thud, then the RETRY sign counts down a new rockfall.
+ * the impact, a thud, and the RETRY sign comes straight up, counting down to a new rockfall.
  */
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
@@ -32,6 +34,7 @@ import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {isLevelOn} from "./LevelGate"
+import {RetrySign, countdownY} from "./RetrySign"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
 type State = "hidden" | "countdown" | "falling" | "won" | "failed"
@@ -83,7 +86,7 @@ const LIP_U = 0.262
 const LIP_V = 0.775
 /**
  * Where untouched rocks come down: the near village's left (tall) house, the side facing the cliff, which is the
- * one that collapses in 02-house-bg-1-destroyed.png, and the big pine shielding it (frame u range, roof line v).
+ * one that collapses in 02-house-bg-1-destroyed.png (frame u range, roof line v).
  */
 const LAND_U0 = 0.555
 const LAND_U1 = 0.635
@@ -115,13 +118,10 @@ const AMONG_U1 = 0.805
  * A hand shadow with a joint in here counts as holding the rockfall back.
  */
 const GUARD = [0.27, 0.42, 0.52, 1.0]
-/** Where the hold ring sits: in the lit sky just above the near houses' roofs (frame u, v). */
-const RING_U = 0.68
-const RING_V = 0.55
 
 /**
- * The wall's forest: pines drawn one by one (Shadows/rock-trees-shadow.png, an atlas of 05-08) so each can topple
- * when a rock hits it. Cells in the atlas: [u0, v0, u1, v1] (v up) and the piece's size in px.
+ * The pines behind the village (Shadows/rock-trees-shadow.png, an atlas of 05-08), on the back sheet: scenery only,
+ * the rocks pass in front. Cells in the atlas: [u0, v0, u1, v1] (v up) and the piece's size in px.
  */
 const TREE_CELLS = [
   [0.0065, 0.0187, 0.252, 0.9673, 150, 203], // 05 large pine
@@ -129,15 +129,36 @@ const TREE_CELLS = [
   [0.4223, 0.0187, 0.7103, 0.9813, 176, 206], // 07 pair, big on the left
   [0.7169, 0.0187, 0.9935, 0.8084, 169, 169] // 08 pair, big on the right
 ]
-/**
- * Where the pines stand: [frame u of the base centre, cell, scale (frame px per art px), mirrored].
- * All right of the hand gap: the first one shields the near village's left house, where the rocks come down.
- */
+/** Where the pines stand: [frame u of the base centre, cell, scale (frame px per art px), mirrored]. */
 const FOREST: [number, number, number, boolean][] = [
-  [0.571, 0, 1.05, false],
-  [0.806, 1, 1.0, true],
+  [0.578, 0, 1.35, false],
+  [0.705, 2, 1.75, false],
+  [0.806, 1, 1.2, true],
   [0.878, 2, 0.95, false],
   [0.968, 0, 1.0, true]
+]
+
+/** The Balloon level's clouds (an 840 x 600 sheet), one by one: [x0, y0, x1, y1] px. */
+const CLOUD_TEX: Texture = requireAsset("../../Puzzles/Balloon Scene/Shadows/clouds-far-shadow.png") as Texture
+const CLOUD_W = 840
+const CLOUD_H = 600
+const CLOUD_CELLS = [
+  [186, 178, 400, 244],
+  [662, 83, 766, 120],
+  [103, 277, 200, 306],
+  [651, 304, 782, 346]
+]
+/**
+ * The clouds, back layer first: [cell, start across the sky 0..1, height (fraction of the screen's half height),
+ * scale, speed (cm/s, to the right), distance behind the play paper (cm)].
+ */
+const CLOUDS = [
+  [3, 0.12, 0.66, 0.8, 1.6, 30],
+  [1, 0.45, 0.5, 0.8, 1.8, 30],
+  [2, 0.78, 0.62, 0.9, 1.5, 30],
+  [0, 0.28, 0.36, 0.85, 3.2, 15],
+  [3, 0.68, 0.28, 1.1, 3.6, 15],
+  [1, 0.95, 0.44, 1.2, 3.0, 15]
 ]
 
 /** Top of the tallest piece (the cliff's pine tips), frame v: everything from here down must be in the light. */
@@ -146,9 +167,6 @@ const CONTENT_TOP_V = 0.41
 const GROUND_IN_POOL = 0.17
 /** "Bright": the lamp light at least this share of its brightest, down the middle of the wall. */
 const POOL_BRIGHT = 0.55
-
-/** Seconds after a fail before the RETRY sign comes down (its countdown starts then). */
-const RETRY_DELAY = 1.0
 
 function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
   const pts: number[][] = []
@@ -166,14 +184,6 @@ const GLYPHS: {[d: number]: number[][][]} = {
   3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))],
   4: [[[0.42, 0.0], [0.42, 1.0], [0.06, 0.3], [0.56, 0.3]]],
   5: [[[0.5, 1.0], [0.13, 1.0], [0.09, 0.56]].concat(arc(0.3, 0.32, 0.29, 136, -150))]
-}
-
-/** Letters for the RETRY sign, same style as the Truck level's. */
-const LETTERS: {[ch: string]: number[][][]} = {
-  R: [[[0.1, 0.0], [0.1, 1.0], [0.36, 1.0], [0.48, 0.92], [0.52, 0.76], [0.48, 0.6], [0.36, 0.52], [0.1, 0.52]], [[0.3, 0.52], [0.54, 0.0]]],
-  E: [[[0.5, 1.0], [0.1, 1.0], [0.1, 0.0], [0.5, 0.0]], [[0.1, 0.52], [0.42, 0.52]]],
-  T: [[[0.04, 1.0], [0.56, 1.0]], [[0.3, 1.0], [0.3, 0.0]]],
-  Y: [[[0.04, 1.0], [0.3, 0.5], [0.56, 1.0]], [[0.3, 0.5], [0.3, 0.0]]]
 }
 
 /** A joint-to-joint bone of a hand shadow (a capsule). */
@@ -228,7 +238,7 @@ interface Bit {
   kind: "dust" | "confetti"
 }
 
-/** One pine of the wall's forest. */
+/** One pine behind the village. */
 interface Tree {
   /** Base centre (board cm), width and height (cm), atlas cell, mirrored. */
   x: number
@@ -237,12 +247,6 @@ interface Tree {
   h: number
   cell: number
   mirror: boolean
-  /** Lean from upright, radians (0..PI / 2 = lying flat), its rate, and which way it falls (+1 right, -1 left). */
-  ang: number
-  spin: number
-  dir: number
-  /** It has been hit this round (falling or fallen). */
-  down: boolean
 }
 
 interface ArtLayer {
@@ -272,7 +276,7 @@ export class RockLevel extends BaseScriptComponent {
   sfx: ShadowPlaySfxBank
 
   @input
-  @hint("Unlit vertex-colour material with Min blending (ShadowCast): dust, confetti, countdown, hold ring, RETRY sign.")
+  @hint("Unlit vertex-colour material with Min blending (ShadowCast): dust, confetti, countdown, RETRY sign.")
   shadowMaterial: Material
 
   @input
@@ -290,7 +294,7 @@ export class RockLevel extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Shadows/rock-trees-shadow.png (the wall's pines, one cell each: they topple when a rock hits them).")
+  @hint("Shadows/rock-trees-shadow.png (the pines behind the village, one cell each).")
   treesTexture: Texture
 
   @input
@@ -378,6 +382,7 @@ export class RockLevel extends BaseScriptComponent {
   private paper: ArtLayer
   private rockLayer: ArtLayer
   private treeLayer: ArtLayer
+  private cloudLayer: ArtLayer
   private trees: Tree[] = []
   private fxBuilder: MeshBuilder
   private fxVisual: RenderMeshVisual
@@ -389,6 +394,8 @@ export class RockLevel extends BaseScriptComponent {
   private rverts: number[] = []
   private tverts: number[] = []
   private tidx: number[] = []
+  private cverts: number[] = []
+  private cidx: number[] = []
   private ridx: number[] = []
 
   private state: State = "hidden"
@@ -419,8 +426,8 @@ export class RockLevel extends BaseScriptComponent {
   /** Shake after a hit: when it started (s), and how hard. */
   private shakeAt = -100
   private shakeAmp = 1.2
-  /** RETRY sign: when it starts coming down (s, < 0 = none). */
-  private signAt = -1
+  /** The RETRY sign (the same on every level). */
+  private retry: RetrySign
 
   // Hand sweep: last frame's joints per hand.
   private prevJX: Float32Array[] = [new Float32Array(26), new Float32Array(26)]
@@ -441,9 +448,10 @@ export class RockLevel extends BaseScriptComponent {
       print("[RockLevel] Missing board, shadows or materials: the level is off.")
       return
     }
+    this.cloudLayer = this.makeArtLayer("RockClouds", CLOUD_TEX, 0)
     this.far = this.makeArtLayer("RockFar", this.farTexture, this.farDepth)
     this.paper = this.makeArtLayer("RockPaper", this.sceneTexture, 0)
-    this.treeLayer = this.makeArtLayer("RockForest", this.treesTexture, 0)
+    this.treeLayer = this.makeArtLayer("RockForest", this.treesTexture, this.farDepth)
     this.rockLayer = this.makeArtLayer("RockFall", this.rockTexture, 0)
 
     const fxObj = global.scene.createSceneObject("RockFx")
@@ -454,6 +462,7 @@ export class RockLevel extends BaseScriptComponent {
     this.fxVisual.mainMaterial = this.shadowMaterial
     this.fxVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
     this.fxVisual.enabled = false
+    this.retry = new RetrySign(this.board, this.shadows)
 
     for (const s of FINGER_STARTS) {
       const chain = [0, s, s + 1, s + 2, s + 3, s + 4]
@@ -566,18 +575,13 @@ export class RockLevel extends BaseScriptComponent {
     this.housePts = []
     for (let i = 0; i < HOUSES.length; i += 2) this.housePts.push(this.fx(HOUSES[i]), this.fy(HOUSES[i + 1]))
     const k = this.fw / FRAME_W
-    const old = this.trees
-    this.trees = FOREST.map(([u, cell, sc, mirror], i) => ({
+    this.trees = FOREST.map(([u, cell, sc, mirror]) => ({
       x: this.fx(u),
       y: this.groundY,
       w: TREE_CELLS[cell][4] * sc * k,
       h: TREE_CELLS[cell][5] * sc * k,
       cell,
-      mirror,
-      ang: old[i] ? old[i].ang : 0,
-      spin: old[i] ? old[i].spin : 0,
-      dir: old[i] ? old[i].dir : 1,
-      down: old[i] ? old[i].down : false
+      mirror
     }))
   }
 
@@ -616,29 +620,62 @@ export class RockLevel extends BaseScriptComponent {
     }
     replaceMesh(this.rockLayer.builder, this.rverts, this.ridx)
 
-    // The pines: each a quad standing on its foot, turned about the foot as it topples.
+    // The pines, on the same back sheet as the far houses.
     this.tverts.length = 0
     this.tidx.length = 0
-    for (const t of this.trees) {
-      const c = TREE_CELLS[t.cell]
-      const [u0, u1] = t.mirror ? [c[2], c[0]] : [c[0], c[2]]
-      // Lean: falling right is a clockwise turn.
-      const a = -t.dir * t.ang
-      const ca = Math.cos(a)
-      const sa = Math.sin(a)
-      const bx = t.x + sh[0]
-      const by = t.y + sh[1]
-      const i = this.tverts.length / FLOATS_PER_VERTEX
-      const corner = (lx: number, ly: number, tu: number, tv: number): void => {
-        pushVertex(this.tverts, bx + lx * ca - ly * sa, by + lx * sa + ly * ca, 0.07, tu, tv, 1, 1, 1, 1)
+    {
+      const k = (dist + this.treeLayer.depth) / dist
+      const ox = eye.x * (1 - k) + sh[0]
+      const oy = eye.y * (1 - k) + sh[1]
+      const z = 0.06 - this.treeLayer.depth * toward
+      for (const t of this.trees) {
+        const c = TREE_CELLS[t.cell]
+        const [u0, u1] = t.mirror ? [c[2], c[0]] : [c[0], c[2]]
+        const x0 = Math.max(-this.halfW, t.x - t.w / 2)
+        const x1 = Math.min(this.halfW, t.x + t.w / 2)
+        if (x1 <= x0) continue
+        const tu = (x: number): number => u0 + ((x - (t.x - t.w / 2)) / t.w) * (u1 - u0)
+        const i = this.tverts.length / FLOATS_PER_VERTEX
+        for (const [x, y, v] of [[x0, t.y, c[1]], [x1, t.y, c[1]], [x1, t.y + t.h, c[3]], [x0, t.y + t.h, c[3]]]) {
+          pushVertex(this.tverts, ox + k * x, oy + k * y, z, tu(x), v, 1, 1, 1, 1)
+        }
+        this.tidx.push(i, i + 1, i + 2, i, i + 2, i + 3)
       }
-      corner(-t.w / 2, 0, u0, c[1])
-      corner(t.w / 2, 0, u1, c[1])
-      corner(t.w / 2, t.h, u1, c[3])
-      corner(-t.w / 2, t.h, u0, c[3])
-      this.tidx.push(i, i + 1, i + 2, i, i + 2, i + 3)
     }
     replaceMesh(this.treeLayer.builder, this.tverts, this.tidx)
+    this.drawClouds(eye, dist, toward)
+  }
+
+  /** The clouds: each drifts right at its own speed, off one edge of the screen and back in at the other. */
+  private drawClouds(eye: vec3, dist: number, toward: number): void {
+    this.cverts.length = 0
+    this.cidx.length = 0
+    const cm = (this.board.width / CLOUD_W) * 0.9
+    for (const [cell, start, height, scale, speed, depth] of CLOUDS) {
+      const c = CLOUD_CELLS[cell]
+      const hw = (c[2] - c[0]) * cm * scale * 0.5
+      const hh = (c[3] - c[1]) * cm * scale * 0.5
+      const span = (this.halfW + hw) * 2
+      const x = ((start * span + this.time * speed) % span) - span * 0.5
+      const y = height * this.halfH
+      // Cut to the screen's edges.
+      const x0 = Math.max(-this.halfW, x - hw)
+      const x1 = Math.min(this.halfW, x + hw)
+      if (x1 <= x0) continue
+      const tu = (px: number): number => (c[0] + ((px - (x - hw)) / (hw * 2)) * (c[2] - c[0])) / CLOUD_W
+      const k = (dist + depth) / dist
+      const ox = eye.x * (1 - k)
+      const oy = eye.y * (1 - k)
+      const z = 0.06 - depth * toward
+      const v0 = 1 - c[3] / CLOUD_H
+      const v1 = 1 - c[1] / CLOUD_H
+      const i = this.cverts.length / FLOATS_PER_VERTEX
+      for (const [px, py, v] of [[x0, y - hh, v0], [x1, y - hh, v0], [x1, y + hh, v1], [x0, y + hh, v1]]) {
+        pushVertex(this.cverts, ox + k * px, oy + k * py, z, tu(px), v, 1, 1, 1, 1)
+      }
+      this.cidx.push(i, i + 1, i + 2, i, i + 2, i + 3)
+    }
+    replaceMesh(this.cloudLayer.builder, this.cverts, this.cidx)
   }
 
   /** The whole frame as one textured quad, clipped to the screen. */
@@ -671,36 +708,32 @@ export class RockLevel extends BaseScriptComponent {
   }
 
   private setShown(on: boolean): void {
-    for (const l of [this.far, this.paper, this.treeLayer, this.rockLayer]) l.visual.enabled = on
+    for (const l of [this.cloudLayer, this.far, this.treeLayer, this.paper, this.rockLayer]) l.visual.enabled = on
     this.fxVisual.enabled = on
   }
 
   private startCountdown(): void {
     this.resetRound()
     if (this.sfx) this.sfx.resetCountdownTicks()
+    this.retry.lower()
     this.state = "countdown"
     this.timer = 3
   }
 
   private resetRound(): void {
     this.setSmashed(false)
-    for (const t of this.trees) {
-      t.ang = 0
-      t.spin = 0
-      t.down = false
-    }
     this.rocks.length = 0
     this.hits = 0
     this.held = 0
     this.holdingAt = -100
     this.blockedAt = -100
     this.spawnAcc = 0
-    this.signAt = -1
   }
 
   /** The rockfall starts (after the countdown or the RETRY sign). */
   private startFalling(): void {
     this.resetRound()
+    this.retry.lower()
     this.state = "falling"
     this.spawnAcc = 1 // the first rock at once
     print("[RockLevel] Rockfall! Hold your hand in the way for " + this.holdTime + " s.")
@@ -717,6 +750,7 @@ export class RockLevel extends BaseScriptComponent {
         this.resetRound()
         this.prevValid[0] = this.prevValid[1] = false
         this.setShown(false)
+        this.retry.hide()
         if (this.sfx) this.sfx.stopBridgeAmbient()
       }
       return
@@ -734,7 +768,7 @@ export class RockLevel extends BaseScriptComponent {
     this.lg = light.y
     this.lb = light.z
     const tint = new vec4(this.lr, this.lg, this.lb, 1)
-    for (const l of [this.far, this.paper, this.treeLayer, this.rockLayer]) l.mat.mainPass.baseColor = tint
+    for (const l of [this.cloudLayer, this.far, this.treeLayer, this.paper, this.rockLayer]) l.mat.mainPass.baseColor = tint
 
     this.readHands()
     switch (this.state) {
@@ -746,7 +780,8 @@ export class RockLevel extends BaseScriptComponent {
       case "falling":
         this.spawn(dt)
         this.simulate(dt, true)
-        this.updateHold(dt)
+        // A rock may just have smashed the houses: that is a fail, however long the hold was.
+        if (this.state === "falling") this.updateHold(dt)
         break
       case "won":
         this.simulate(dt, false)
@@ -759,10 +794,10 @@ export class RockLevel extends BaseScriptComponent {
         if (this.timer <= 0) this.startFalling()
         break
     }
-    this.updateTrees(dt)
     this.updateBits(dt)
     this.drawArt()
     this.draw()
+    this.retry.update(this.state === "failed" ? this.timer : 0)
   }
 
   private turnPageAfterWin(): boolean {
@@ -890,7 +925,6 @@ export class RockLevel extends BaseScriptComponent {
       touching = true
       if (!r.spent && r.x > this.fx(AMONG_U0) && r.x < this.fx(AMONG_U1)) this.hitVillage(r, r.x, groundY, live)
     }
-    if (this.hitTree(r)) return
     // The houses are solid: a rock hits (counted once), bounces off the walls and rolls down the roofs and mounds.
     const hp = this.housePts
     if (r.x + r.r > hp[0] && r.x - r.r < hp[hp.length - 2]) {
@@ -1055,48 +1089,6 @@ export class RockLevel extends BaseScriptComponent {
     return null
   }
 
-  /**
-   * A rock against the standing pines (each a cone: narrow at the top, its full width at the foot). A hit topples
-   * the tree away from the impact, puffs a little dust, and uses up the rock: it bounces off, harmless.
-   */
-  private hitTree(r: Rock): boolean {
-    for (const t of this.trees) {
-      if (t.down) continue
-      const above = r.y - r.r - t.y
-      if (above > t.h || r.y + r.r < t.y) continue
-      const hgt = Math.max(0, Math.min(t.h, r.y - t.y))
-      const half = (t.w * 0.5) * (1 - hgt / t.h) * 0.85
-      if (Math.abs(r.x - t.x) > half + r.r * 0.8) continue
-      t.down = true
-      // Away from the impact: rocks come from the cliff (left), so mostly to the right.
-      t.dir = r.x <= t.x + half * 0.3 ? 1 : -1
-      t.spin = 0.6 + Math.min(2, Math.abs(r.vx) / 60)
-      this.dustPuff(r.x, Math.min(r.y, t.y + t.h * 0.7), r.r, 8)
-      // The rock bounces back off the trunk, slowed.
-      r.vx = -t.dir * Math.abs(r.vx) * 0.35
-      r.vy = Math.max(r.vy, 0) * 0.3
-      r.deflected = true
-      r.launched = true
-      print("[RockLevel] A rock knocked a tree down.")
-      return true
-    }
-    return false
-  }
-
-  /** Toppling trees: they fall faster as they lean (like a real tree) and land flat with a small dying bounce. */
-  private updateTrees(dt: number): void {
-    const flat = Math.PI * 0.5
-    for (const t of this.trees) {
-      if (!t.down || (t.ang >= flat && t.spin === 0)) continue
-      t.spin += (1 + 9 * Math.sin(t.ang)) * dt
-      t.ang += t.spin * dt
-      if (t.ang >= flat) {
-        t.ang = flat
-        t.spin = t.spin > 1.5 ? -t.spin * 0.15 : 0
-      }
-    }
-  }
-
   private win(): void {
     this.state = "won"
     this.timer = 3.5
@@ -1108,7 +1100,7 @@ export class RockLevel extends BaseScriptComponent {
     this.confettiBurst(this.fx(0.8), this.fy(0.78), Math.round(30 * k))
   }
 
-  /** The village is hit too often: the near houses are smashed, the screen shakes, dust, a thud. */
+  /** The village is hit too often: the near houses are smashed, the screen shakes, dust, a thud, and RETRY at once. */
   private crash(x: number, y: number, size: number): void {
     this.setSmashed(true)
     this.buryInRuins()
@@ -1116,8 +1108,8 @@ export class RockLevel extends BaseScriptComponent {
     this.shakeAmp = 1.2
     this.dustPuff(x, y, size * 1.6, 18)
     this.state = "failed"
-    this.timer = RETRY_DELAY + Math.max(1, Math.min(5, Math.round(this.retryTime)))
-    this.signAt = this.time + RETRY_DELAY
+    this.timer = Math.max(1, Math.min(5, Math.round(this.retryTime)))
+    this.retry.raise()
     if (this.sfx) {
       this.sfx.resetCountdownTicks()
       this.sfx.playFail()
@@ -1360,110 +1352,9 @@ export class RockLevel extends BaseScriptComponent {
     }
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      this.strokes(GLYPHS[d], this.fx(0.66) - 0.3 * this.digitHeight, Math.min(this.halfH - this.digitHeight - 4, this.fy(0.25)), this.digitHeight, 0.5)
+      this.strokes(GLYPHS[d], -0.3 * this.digitHeight, countdownY(this.board, this.digitHeight), this.digitHeight, 0.5)
     }
-    this.drawHoldRing()
-    this.drawRetrySign()
     replaceMesh(this.fxBuilder, this.verts, this.idx)
-  }
-
-  /**
-   * The hold ring in the sky over the village (like the Cat level's dry clock): one tick per tenth of the hold
-   * time, filling while a hand holds the rockfall back; faint while nothing is held.
-   */
-  private drawHoldRing(): void {
-    if (this.state !== "falling" && this.state !== "won") return
-    const n = 12
-    const T = Math.max(0.5, this.holdTime)
-    const done = this.state === "won" ? n : Math.min(n, Math.floor((this.held / T) * n))
-    const holding = this.state === "won" || this.time - this.holdingAt <= Math.max(0.05, this.holdGrace)
-    const cx = this.fx(RING_U)
-    const cy = this.fy(RING_V)
-    const r = Math.max(2.5, this.board.height * 0.05)
-    for (let i = 0; i < n; i++) {
-      // Clockwise from the top, like a clock.
-      const a = Math.PI * 0.5 - (i / n) * Math.PI * 2
-      const x = cx + Math.cos(a) * r
-      const y = cy + Math.sin(a) * r
-      if (i < done) this.disc(x, y, r * 0.16, 0.3)
-      else this.disc(x, y, r * 0.07, holding ? 0.55 : 0.75)
-    }
-  }
-
-  /**
-   * The RETRY sign: three pale planks let down on two ropes into the sky over the village, "RETRY" with the
-   * seconds left below it (as in the Truck level), pulled back up as the new rockfall comes.
-   */
-  private drawRetrySign(): void {
-    if (this.signAt < 0 || this.time < this.signAt) return
-    const t = Math.min(1, (this.time - this.signAt) / 0.6)
-    const c = 1.6
-    const r = 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2)
-    const h = Math.min(this.board.height * 0.06, 6)
-    const word = "RETRY"
-    const w = word.length * 0.72 * h + h * 1.6
-    const plankH = h
-    const gap = h * 0.1
-    const signH = plankH * 3 + gap * 2
-    const cx = this.fx(0.66)
-    const restTop = Math.min(this.halfH - 4, this.fy(0.2))
-    const hiddenTop = this.halfH + signH + 3
-    const top = hiddenTop + (restTop - hiddenTop) * r
-    const bottom = top - signH
-    // Ropes from the top of the screen.
-    for (const sx of [-w * 0.3, w * 0.3]) this.line(cx + sx, this.halfH + 30, cx + sx, top - plankH * 0.3, h * 0.12, 0.3)
-    for (let k = 0; k < 3; k++) {
-      const y0 = bottom + k * (plankH + gap)
-      const off = (this.noise(k, 1) - 0.5) * h * 0.5
-      const lw = w * (0.96 + 0.06 * this.noise(k, 2))
-      this.plank(cx + off - lw / 2, cx + off + lw / 2, y0, y0 + plankH, k, 0.62)
-    }
-    const lineGap = h * 0.4
-    const blockBottom = bottom + (signH - (2 * h + lineGap)) / 2
-    let x = cx - (word.length * 0.72 * h) / 2
-    for (const ch of word) {
-      const g = LETTERS[ch]
-      if (g) this.strokes(g, x + 0.06 * h, blockBottom + h + lineGap, h, 0)
-      x += 0.72 * h
-    }
-    if (this.state === "failed") {
-      const d = Math.max(1, Math.min(5, Math.ceil(this.timer)))
-      const gl = GLYPHS[d]
-      if (gl) this.strokes(gl, cx - 0.3 * h, blockBottom, h, 0)
-    }
-  }
-
-  private noise(i: number, k: number): number {
-    const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
-    return v - Math.floor(v)
-  }
-
-  /** A rough wooden plank: uneven top and bottom edges, a couple of chips, a faint grain line. */
-  private plank(x0: number, x1: number, y0: number, y1: number, id: number, shade: number): void {
-    const n = 14
-    const ph = y1 - y0
-    const v0 = this.verts.length / FLOATS_PER_VERTEX
-    for (let i = 0; i <= n; i++) {
-      const u = i / n
-      let top = y1 - this.noise(id * 31 + i, 3) * 0.1 * ph
-      let bot = y0 + this.noise(id * 31 + i, 4) * 0.1 * ph
-      for (let c = 0; c < 2; c++) {
-        const at = 0.1 + 0.8 * this.noise(id * 7 + c, 5)
-        const k = Math.max(0, 1 - Math.abs(u - at) / 0.06)
-        if (this.noise(id * 7 + c, 8) < 0.5) top -= 0.25 * ph * k
-        else bot += 0.25 * ph * k
-      }
-      const x = x0 + (x1 - x0) * u
-      this.vertex(x, top, shade)
-      this.vertex(x, bot, shade)
-    }
-    for (let i = 0; i < n; i++) {
-      const a = v0 + i * 2
-      this.tri(a, a + 1, a + 3)
-      this.tri(a, a + 3, a + 2)
-    }
-    const gy = y0 + ph * (0.35 + 0.3 * this.noise(id, 12))
-    this.line(x0 + ph * 0.3, gy, x1 - ph * 0.3, gy + ph * 0.04, ph * 0.05, shade - 0.12)
   }
 
   /** Stroke glyphs (height 1) with round joins, at (x0, y0) bottom-left, height h. */

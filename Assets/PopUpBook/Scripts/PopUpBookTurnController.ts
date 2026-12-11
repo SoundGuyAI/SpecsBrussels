@@ -1,29 +1,37 @@
 /**
  * PopUpBookTurnController: InteractionKit pinch-drag page turning.
- * progress = dragDistance / referenceWidth * gain, clamped; release finishes if past 50% else falls back;
- * animation = 450 ms * remaining distance, ease-out; new drags are ignored while animating.
- * Drag left (toward -X of the book) turns the next page forward; drag right turns the previous page back.
+ * Pinch the book and pull: the page is held by the pinch. The pinched spot of the page stays under the hand all the
+ * way over (left = the next page, right = the previous one), so the book only opens as far as it is pulled, and
+ * sliding back lowers the page again. Keep pulling after a page has landed to take hold of the next one.
+ * Letting go past halfway finishes the turn, else the page falls back; a pinch without a pull does nothing.
  * turnNext() turns the next page by itself (a level was won): one smooth ease-in-out turn.
  * Owns: the invisible touch collider + Interactable on its own scene object.
  * @inputs: none (configured through init()).
  */
 import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import {Interactor} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
-import {LEAF_COUNT} from "./PopUpBookSceneContracts"
+import {LEAF_COUNT, PAGE_CM} from "./PopUpBookSceneContracts"
 import {PopUpBookPoseController} from "./PopUpBookPoseController"
+
+/** How far the pinch must pull before it takes hold of a page, cm. */
+const PULL_START = 1.2
+/** A page is held at least this far out from the spine (nearer, tiny pulls would fling it over), cm. */
+const MIN_HOLD = 10
 
 @component
 export class PopUpBookTurnController extends BaseScriptComponent {
   private pose: PopUpBookPoseController
   private bookTr: Transform
   private interactable: Interactable | null = null
-  private refWidth: number = 40
-  private gain: number = 2.5
   private durationMs: number = 450
   private threshold: number = 0.5
 
-  private dragging = false
-  private acc = 0
+  /** The hand (or mouse) pinching the book, else null. */
+  private holder: Interactor | null = null
+  /** Where the pinch took hold, and how far out from the spine it holds the page (book cm, x). */
+  private grabX = 0
+  private hold = PAGE_CM
   private leaf = -1
   private forward = true
   private cur = 0
@@ -53,13 +61,10 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   }
 
   init(
-    pose: PopUpBookPoseController, bookRoot: SceneObject, refWidthCm: number, gain: number, durationMs: number,
-    snapThreshold: number
+    pose: PopUpBookPoseController, bookRoot: SceneObject, durationMs: number, snapThreshold: number
   ): void {
     this.pose = pose
     this.bookTr = bookRoot.getTransform()
-    this.refWidth = refWidthCm
-    this.gain = gain
     this.durationMs = durationMs
     this.threshold = snapThreshold
     const obj = this.getSceneObject()
@@ -74,42 +79,74 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   /** IK subscriptions must bind in OnStart, not onAwake. */
   private bindInput(): void {
     if (!this.interactable) return
-    this.interactable.onDragStart.add(() => {
-      this.dragging = !this.animating
-      this.acc = 0
+    this.interactable.onTriggerStart.add((e) => {
+      const x = this.pinchX(e.interactor)
+      if (this.holder || this.animating || x === null) return
+      this.holder = e.interactor
+      this.grabX = x
       this.leaf = -1
     })
-    this.interactable.onDragUpdate.add((e) => {
-      if (!this.dragging) return
-      this.acc += e.dragVector.dot(this.bookTr.right)
-      if (this.leaf < 0 && Math.abs(this.acc) > 0.8) this.lockLeaf()
-      if (this.leaf < 0) return
-      const p = (-this.acc / this.refWidth) * this.gain
-      this.cur = this.forward ? Math.max(0, Math.min(1, p)) : 1 + Math.max(-1, Math.min(0, p))
-    })
-    this.interactable.onDragEnd.add(() => this.release())
-    this.interactable.onTriggerCanceled.add(() => this.release())
+    const letGo = (e: {interactor: Interactor}): void => {
+      if (e.interactor === this.holder) this.release()
+    }
+    this.interactable.onTriggerEnd.add(letGo)
+    this.interactable.onTriggerEndOutside.add(letGo)
+    this.interactable.onTriggerCanceled.add(letGo)
   }
 
-  private lockLeaf(): void {
+  /** Where a hand's ray crosses the upright plane through the book's spine: cm right of the spine, or null. */
+  private pinchX(hand: Interactor): number | null {
+    const p = hand.raycastPlaneIntersection(this.interactable)
+    return p ? p.sub(this.bookTr.getWorldPosition()).dot(this.bookTr.right) : null
+  }
+
+  /** The pinch has pulled far enough one way: take hold of that page. */
+  private grabLeaf(x: number): void {
+    const pull = x - this.grabX
+    if (Math.abs(pull) < PULL_START) return
     const spread = this.pose.getSpreadIndex()
-    if (this.acc < 0) {
-      if (spread >= LEAF_COUNT) return
-      this.leaf = spread
-      this.forward = true
-    } else {
-      if (spread <= 0) return
-      this.leaf = spread - 1
-      this.forward = false
+    const next = pull < 0
+    if (next ? spread >= LEAF_COUNT : spread <= 0) {
+      // No page that way: follow the hand, so pulling back the other way responds at once.
+      this.grabX = x
+      return
     }
+    this.leaf = next ? spread : spread - 1
+    this.forward = next
+    this.hold = Math.max(MIN_HOLD, Math.min(PAGE_CM, Math.abs(this.grabX)))
+    this.grabX = x
     this.cur = this.pose.getTurn(this.leaf)
     this.shown = this.cur
     this.startEvent.invoke(this.leaf)
   }
 
+  /** While pinched: the held page turns so the pinched spot stays under the hand. */
+  private pull(): void {
+    const x = this.pinchX(this.holder)
+    if (x === null) return
+    if (this.leaf < 0) {
+      this.grabLeaf(x)
+      if (this.leaf < 0) return
+    }
+    // The held spot swings round the spine, `hold` out from it: at turn t it is hold x cos(pi t) across.
+    const across = (this.forward ? this.hold : -this.hold) + x - this.grabX
+    this.cur = Math.acos(Math.max(-1, Math.min(1, across / this.hold))) / Math.PI
+    // Frame-rate independent exponential follow toward the hand.
+    this.shown += (this.cur - this.shown) * (1 - Math.exp(-this.followRate * getDeltaTime()))
+    // Pulled right over: the page lands, and pulling on takes hold of the next one.
+    const end = this.forward ? 1 : 0
+    if (this.cur === end && Math.abs(this.shown - end) < 0.01) {
+      this.pose.setLeafTurn(this.leaf, end)
+      this.leaf = -1
+      this.grabX = x
+      this.finishEvent.invoke(this.pose.getSpreadIndex())
+      return
+    }
+    this.pose.setLeafTurn(this.leaf, this.shown)
+  }
+
   private release(): void {
-    if (!this.dragging) return
-    this.dragging = false
+    this.holder = null
     if (this.leaf < 0) return
     // Decide on the target the hand reached, but start the settle from what is on screen (no jump).
     this.animateTo(this.leaf, this.shown, this.cur >= this.threshold ? 1 : 0)
@@ -120,7 +157,7 @@ export class PopUpBookTurnController extends BaseScriptComponent {
    * pace). Returns false when it can't: already turning, being dragged, or on the last spread.
    */
   turnNext(durationMs: number): boolean {
-    if (!this.pose || this.animating || this.dragging) return false
+    if (!this.pose || this.animating || this.leaf >= 0) return false
     const spread = this.pose.getSpreadIndex()
     if (spread >= LEAF_COUNT) return false
     this.startEvent.invoke(spread)
@@ -143,11 +180,7 @@ export class PopUpBookTurnController extends BaseScriptComponent {
 
   private tick(): void {
     if (!this.animating) {
-      if (this.dragging && this.leaf >= 0) {
-        // Frame-rate independent exponential follow toward the hand.
-        this.shown += (this.cur - this.shown) * (1 - Math.exp(-this.followRate * getDeltaTime()))
-        this.pose.setLeafTurn(this.leaf, this.shown)
-      }
+      if (this.holder) this.pull()
       return
     }
     this.elapsed += getDeltaTime() * 1000

@@ -31,6 +31,7 @@ import {ShadowSubtitleBoard} from "./ShadowSubtitleBoard"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
+import {RetrySign, countdownY} from "./RetrySign"
 
 type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell"
 
@@ -64,14 +65,7 @@ const LETTERS: {[ch: string]: {strokes: number[][][]; hang: number[]}} = {
   F: {strokes: [[[0.12, 0.0], [0.12, 1.0], [0.52, 1.0]], [[0.12, 0.53], [0.44, 0.53]]], hang: [0.3, 1.0]},
   A: {strokes: [[[0.04, 0.0], [0.3, 1.0], [0.56, 0.0]], [[0.14, 0.36], [0.46, 0.36]]], hang: [0.3, 1.0]},
   I: {strokes: [[[0.3, 0.0], [0.3, 1.0]], [[0.16, 1.0], [0.44, 1.0]], [[0.16, 0.0], [0.44, 0.0]]], hang: [0.3, 1.0]},
-  L: {strokes: [[[0.12, 1.0], [0.12, 0.0], [0.52, 0.0]]], hang: [0.12, 1.0]},
-  // For the WAIT TO RETRY sign.
-  W: {strokes: [[[0.02, 1.0], [0.15, 0.0], [0.3, 0.62], [0.45, 0.0], [0.58, 1.0]]], hang: [0.3, 1.0]},
-  T: {strokes: [[[0.04, 1.0], [0.56, 1.0]], [[0.3, 1.0], [0.3, 0.0]]], hang: [0.3, 1.0]},
-  O: {strokes: [[[0.3, 1.0], [0.201, 0.962], [0.116, 0.854], [0.06, 0.691], [0.04, 0.5], [0.06, 0.309], [0.116, 0.146], [0.201, 0.038], [0.3, 0.0], [0.399, 0.038], [0.484, 0.146], [0.54, 0.309], [0.56, 0.5], [0.54, 0.691], [0.484, 0.854], [0.399, 0.962], [0.3, 1.0]]], hang: [0.3, 1.0]},
-  R: {strokes: [[[0.1, 0.0], [0.1, 1.0], [0.36, 1.0], [0.48, 0.92], [0.52, 0.76], [0.48, 0.6], [0.36, 0.52], [0.1, 0.52]], [[0.3, 0.52], [0.54, 0.0]]], hang: [0.3, 1.0]},
-  E: {strokes: [[[0.5, 1.0], [0.1, 1.0], [0.1, 0.0], [0.5, 0.0]], [[0.1, 0.52], [0.42, 0.52]]], hang: [0.3, 1.0]},
-  Y: {strokes: [[[0.04, 1.0], [0.3, 0.5], [0.56, 1.0]], [[0.3, 0.5], [0.3, 0.0]]], hang: [0.3, 1.0]}
+  L: {strokes: [[[0.12, 1.0], [0.12, 0.0], [0.52, 0.0]]], hang: [0.12, 1.0]}
 }
 
 /** A piece of confetti from the air cannon: position, velocity, spin angle and rate, size, shade, flutter phase, age (s). */
@@ -426,9 +420,8 @@ export class BridgeLevel extends BaseScriptComponent {
   /** The hanging FAIL sign (empty when there is none), and whether it is being hauled back up. */
   private failSign: HangingLetter[] = []
   private failLifting = false
-  /** WAIT TO RETRY sign: when it starts rising (s, < 0 = none) and when it starts sinking (< 0 = not yet). */
-  private signUp = -1
-  private signDown = -1
+  /** The RETRY sign (the same on every level). */
+  private retry: RetrySign
   private groundedAt = -1
   /** Pinch grab: the hand holding the lorry (-1 = none), last frame's pinch per hand, grip offset (cm). */
   private heldBy = -1
@@ -499,6 +492,7 @@ export class BridgeLevel extends BaseScriptComponent {
     if (this.shadowMaterial) this.visual.mainMaterial = this.shadowMaterial
     this.visual.setRenderOrder(this.board.isPinned ? 7 : 2)
     this.visual.enabled = false
+    this.retry = new RetrySign(this.board, this.shadows)
     this.farLayer = this.makeLayer(this.farWaterDepth, 2)
     this.nearLayer = this.makeLayer(this.nearWaterDepth, 1)
     this.playLayer = this.makeLayer(0, 0)
@@ -710,7 +704,7 @@ export class BridgeLevel extends BaseScriptComponent {
     // Haul the FAIL sign back up out of the way.
     if (this.failSign.length > 0) this.failLifting = true
     // And the retry sign sinks away.
-    if (this.signUp >= 0 && this.signDown < 0) this.signDown = this.time
+    this.retry.lower()
     this.parkLorry()
     if (this.sfx) {
       this.sfx.stopLorryEngine()
@@ -732,6 +726,7 @@ export class BridgeLevel extends BaseScriptComponent {
         this.pageTurnAsked = false
         this.state = "hidden"
         this.setLayersVisible(false)
+        this.retry.hide()
         this.physicsRoot.enabled = false
         if (this.sfx) this.sfx.stopLorryEngine()
       }
@@ -810,6 +805,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.updateShark(dt)
     this.updateFailSign(dt)
     this.draw()
+    this.retry.update(this.state === "fell" ? this.timer : 0)
   }
 
   /** Wheels on something: a recent contact, or resting (no vertical motion) as a fallback. */
@@ -888,7 +884,7 @@ export class BridgeLevel extends BaseScriptComponent {
       this.sfx.playSplash()
     }
     this.dropFailSign()
-    this.raiseRetrySign()
+    this.retry.raise(RETRY_DELAY) // after the splash and the FAIL letters
     print("[BridgeLevel] Splash! The lorry fell into the sea.")
   }
 
@@ -903,7 +899,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.state = "fell"
     this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
     this.dropFailSign()
-    this.raiseRetrySign()
+    this.retry.raise(RETRY_DELAY) // after the splash and the FAIL letters
     if (this.sfx) {
       this.sfx.stopLorryEngine()
       this.sfx.playFail()
@@ -1383,7 +1379,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.state = "fell"
     this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
     this.dropFailSign()
-    this.raiseRetrySign()
+    this.retry.raise(RETRY_DELAY) // after the splash and the FAIL letters
     if (this.sfx) {
       this.sfx.stopLorryEngine()
       this.sfx.playFail()
@@ -1570,13 +1566,10 @@ export class BridgeLevel extends BaseScriptComponent {
 
     this.drawFailSign()
 
-    this.drawRetrySign()
-
     // Countdown: small shadow digit at the top middle.
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      // Below the light's soft top edge, in the lit part of the screen.
-      this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
+      this.digit(d, 0, countdownY(this.board, this.digitHeight), this.digitHeight)
     }
   }
 
@@ -1840,184 +1833,10 @@ export class BridgeLevel extends BaseScriptComponent {
     }
   }
 
-  // ---------- the WAIT TO RETRY sign ----------
-
-  private raiseRetrySign(): void {
-    this.signUp = this.time + RETRY_DELAY // after the splash and the FAIL letters
-    this.signDown = -1
-  }
-
-  /**
-   * A wooden sign in the gap between the cliffs, pushed up from below like a stage prop: three rough
-   * planks (chipped, uneven edges) on two posts, "RETRY" with the seconds left below it. Pale planks
-   * (light shadow) so the dark lettering reads.
-   */
-  private drawRetrySign(): void {
-    if (this.signUp < 0 || this.time < this.signUp) return
-    // Rise with a little overshoot (back-out), sink smoothly.
-    const t = Math.min(1, (this.time - this.signUp) / 0.6)
-    const c = 1.6
-    let r = 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2)
-    if (this.signDown >= 0) {
-      const d = Math.min(1, (this.time - this.signDown) / 0.4)
-      r *= 1 - d * d * (3 - 2 * d)
-      if (d >= 1) {
-        this.signUp = this.signDown = -1
-        return
-      }
-    }
-    // Letter height: big, but the sign (about 5.2 letter heights wide) still fits in the gap.
-    const h = Math.min(this.board.height * 0.06, Math.max(2, this.gapWidth - 2) / 5.2)
-    const word = "RETRY"
-    // Counts down from the moment it comes up: it rises when the timer reaches the count (5, 4, ... 1).
-    const showDigit = this.state === "fell"
-    const unitsOf = (txt: string): number => {
-      let u = 0
-      for (const ch of txt) u += ch === " " ? 0.45 : 0.72
-      return u
-    }
-    const textW = unitsOf(word) * h
-    const w = textW + h * 1.6
-    const plankH = h * 1.0
-    const gap = h * 0.1
-    const signH = plankH * 3 + gap * 2
-    // Resting in the gap just above the sea, against the lit sky: the pale planks only show where nothing
-    // darker is behind them (shadows keep the darker of the two), so not down in the water.
-    const restBottom = -this.halfH + this.board.height * this.seaHeight + 3
-    const hidden = -this.halfH - signH - 3
-    const bottom = hidden + (restBottom - hidden) * r
-    // Posts, then the planks (bottom to top), each its own rough shape.
-    const postW = h * 0.45
-    // Posts sit behind the planks: shadows keep the darker of two shapes, so a post is only drawn where no
-    // plank covers it (below the sign, and in the thin gaps between the planks).
-    for (const sx of [-w * 0.3, w * 0.3]) {
-      this.rect(sx - postW / 2, -this.halfH - 30, sx + postW / 2, bottom + plankH * 0.2, 0.25)
-      for (let k = 1; k < 3; k++) {
-        const gy = bottom + k * (plankH + gap)
-        this.rect(sx - postW / 2, gy - gap - plankH * 0.08, sx + postW / 2, gy + plankH * 0.08, 0.25)
-      }
-    }
-    for (let k = 0; k < 3; k++) {
-      const y0 = bottom + k * (plankH + gap)
-      // Each plank is a little offset and a different length, like hand-cut wood.
-      const off = (this.noise(k, 1) - 0.5) * h * 0.5
-      const lw = w * (0.96 + 0.06 * this.noise(k, 2))
-      this.plank(off - lw / 2, off + lw / 2, y0, y0 + plankH, k, 0.6)
-    }
-    // RETRY with the countdown under it: the two lines centred, as a block, on the three planks.
-    const drawLine = (txt: string, x: number, y: number): number => {
-      for (const ch of txt) {
-        if (ch === " ") {
-          x += 0.45 * h
-          continue
-        }
-        const g = LETTERS[ch]
-        if (g) this.strokes(g.strokes, x + 0.06 * h, y, h, 0)
-        x += 0.72 * h
-      }
-      return x
-    }
-    const lineGap = h * 0.4
-    const blockBottom = bottom + (signH - (2 * h + lineGap)) / 2
-    drawLine(word, -(unitsOf(word) * h) / 2, blockBottom + h + lineGap)
-    if (showDigit) {
-      const d = Math.max(1, Math.min(5, Math.ceil(this.timer)))
-      const gl = GLYPHS[d]
-      if (gl) this.strokes(gl, -0.3 * h, blockBottom, h, 0)
-    }
-  }
-
-  /** Repeatable pseudo-random 0..1 (the planks keep the same chips every frame). */
+  /** Repeatable pseudo-random 0..1. */
   private noise(i: number, k: number): number {
     const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
     return v - Math.floor(v)
-  }
-
-  /**
-   * One rough wooden plank from x0 to x1, y0 to y1: uneven top and bottom edges, a few chips bitten out
-   * of them, slightly ragged ends, and a faint grain line. Built as a strip of columns, so the chips
-   * (dents in the outline) draw correctly, with a soft edge all round.
-   */
-  private plank(x0: number, x1: number, y0: number, y1: number, id: number, shade: number): void {
-    const n = 18
-    const ph = y1 - y0
-    const xs: number[] = []
-    const tops: number[] = []
-    const bots: number[] = []
-    for (let i = 0; i <= n; i++) {
-      const u = i / n
-      xs.push(x0 + (x1 - x0) * u)
-      // Uneven edges.
-      let top = y1 - (this.noise(id * 31 + i, 3) * 0.1) * ph
-      let bot = y0 + (this.noise(id * 31 + i, 4) * 0.1) * ph
-      // Chips: two or three bites per plank, on either edge.
-      for (let c = 0; c < 3; c++) {
-        const at = 0.1 + 0.8 * this.noise(id * 7 + c, 5)
-        const width = 0.04 + 0.05 * this.noise(id * 7 + c, 6)
-        const depth = (0.18 + 0.2 * this.noise(id * 7 + c, 7)) * ph
-        const k = Math.max(0, 1 - Math.abs(u - at) / width)
-        if (k <= 0 || this.noise(id * 7 + c, 9) < 0.25) continue
-        if (this.noise(id * 7 + c, 8) < 0.5) top -= depth * k
-        else bot += depth * k
-      }
-      tops.push(top)
-      bots.push(bot)
-    }
-    // Ragged ends: nudge the end columns in a little at one corner.
-    xs[0] += (this.noise(id, 10) - 0.3) * ph * 0.25
-    xs[n] -= (this.noise(id, 11) - 0.3) * ph * 0.25
-    // Body: one quad per column.
-    const v0 = this.verts.length / FLOATS_PER_VERTEX
-    for (let i = 0; i <= n; i++) {
-      this.vertex(xs[i], tops[i], shade)
-      this.vertex(xs[i], bots[i], shade)
-    }
-    for (let i = 0; i < n; i++) {
-      const a = v0 + i * 2
-      this.tri(a, a + 1, a + 3)
-      this.tri(a, a + 3, a + 2)
-    }
-    // Soft edge: above the top, below the bottom, and past both ends.
-    const f = Math.min(this.feather, ph * 0.25)
-    if (f > 0) {
-      const r0 = this.verts.length / FLOATS_PER_VERTEX
-      for (let i = 0; i <= n; i++) {
-        const ex = i === 0 ? -f : i === n ? f : 0
-        this.vertex(xs[i] + ex, tops[i] + f, 1)
-        this.vertex(xs[i] + ex, bots[i] - f, 1)
-      }
-      for (let i = 0; i < n; i++) {
-        const a = v0 + i * 2
-        const o = r0 + i * 2
-        this.tri(a, a + 2, o + 2) // top rim
-        this.tri(a, o + 2, o)
-        this.tri(a + 1, o + 1, o + 3) // bottom rim
-        this.tri(a + 1, o + 3, a + 3)
-      }
-      // Ends.
-      this.tri(v0, r0, r0 + 1)
-      this.tri(v0, r0 + 1, v0 + 1)
-      const e = v0 + n * 2
-      const eo = r0 + n * 2
-      this.tri(e, e + 1, eo + 1)
-      this.tri(e, eo + 1, eo)
-    }
-    // A faint grain line along the plank.
-    const gy = y0 + ph * (0.35 + 0.3 * this.noise(id, 12))
-    this.line(xs[0] + ph * 0.3, gy, xs[n] - ph * 0.3, gy + ph * 0.04, ph * 0.05, shade - 0.12)
-  }
-
-  /** Draws stroke glyphs (letter units, height 1) with round joins, at (x0, y0) bottom-left, height h. */
-  private strokes(glyph: number[][][], x0: number, y0: number, h: number, shade: number): void {
-    const t = h * 0.13
-    for (const stroke of glyph) {
-      for (let i = 0; i < stroke.length; i++) {
-        const x = x0 + stroke[i][0] * h
-        const y = y0 + stroke[i][1] * h
-        this.disc(x, y, t * 0.5, shade)
-        if (i > 0) this.line(x0 + stroke[i - 1][0] * h, y0 + stroke[i - 1][1] * h, x, y, t, shade)
-      }
-    }
   }
 
   // ---------- the hanging FAIL sign ----------

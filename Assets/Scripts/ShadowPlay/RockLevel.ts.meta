@@ -107,7 +107,7 @@
     - '// @input AssignableType_3 popUpBook {"hint":"The pop-up book. The level only runs while the book is open on Page (no book = off)."}'
     - '// @input bool testWithoutBook {"hint":"Testing only: run this level on every page without the book. Leave off; it logs a warning when on."}'
     - '// @input AssignableType_4 sfx {"hint":"Optional SFX bank (countdown, success, thud)."}'
-    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): dust, confetti, countdown, hold ring, RETRY sign."}'
+    - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (ShadowCast): dust, confetti, countdown, RETRY sign."}'
     - '// @input Asset.Material artMaterial {"hint":"Unlit textured material (PopUpBookBase): cloned per art layer and switched to Min blending."}'
     - '// @input Asset.Texture sceneTexture {"hint":"Shadows/rock-scene-shadow.png (the cliff and the near houses, on the play paper)."}'
     - '// @input Asset.Texture sceneDestroyedTexture {"hint":"Shadows/rock-scene-destroyed-shadow.png (the same, with the near houses smashed): shown after the village is hit."}'

@@ -13,7 +13,7 @@ metaInfo:
     []
   tags:
     []
-  lensName: Untitled
+  lensName: Ombromania
   lensDescriptors:
     - AI_MUTATED
   lensApplicableContext:
@@ -26,7 +26,7 @@ metaInfo:
   lensClientCompatibilities:
     - Spectacles
   platformBundlesEnabled: false
-  iconHash: ""
+  iconHash: 37b0bc898cbe5c91d28d19b7196a8505
   videoPreviewHash: ""
   localizationsHash: ""
   fromTemplateName: Base Template
@@ -47,8 +47,8 @@ metaInfo:
     build: 0
   documentId: bbf4501c-2532-4e34-920c-2d88e8d49915
   originalDocumentId: 4492aa5f-47e4-4abe-9643-7d6f708b0869
-  packageId: ""
-  packageVersion: ""
+  packageId: com.example.ombromania
+  packageVersion: 0.0.1
   spkPrivilegeLevel: Generic
   gluboEnabled: false
 targetPlatform: Spectacles

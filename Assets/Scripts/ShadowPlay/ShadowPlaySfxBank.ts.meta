@@ -92,4 +92,4 @@
     - '// @input Asset.AudioTrackAsset electricZap {"hint":"Electric strike (lightning hits the cat). Defaults to GeneratedSFX/electric_zap.wav."}'
     - '// @input float ambientVolume = 0.2 {"hint":"Master volume for ambient beds (0–1)."}'
     - '// @input float lorryVolume = 0.3 {"hint":"Volume for the lorry engine loop."}'
-    - '// @input float sfxVolume = 0.45 {"hint":"Volume for one-shot SFX."}'
+    - '// @input float sfxVolume = 0.45 {"hint":"Volume for one-shot SFX (kept modest so book/UI cues stay soft)."}'

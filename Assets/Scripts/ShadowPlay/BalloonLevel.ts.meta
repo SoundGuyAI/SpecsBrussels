@@ -129,7 +129,7 @@
     - '// @input Asset.Texture catTexture {"hint":"Balloon Scene/Shadows/cat-shadow.png (the cat watching from the meadow)."}'
     - '// @input Asset.Texture balloonTexture {"hint":"Balloon Scene/Shadows/balloon-shadow.png."}'
     - '// @input Asset.Texture[] popTextures {"hint":"Balloon Scene/Shadows/balloon-pop-1..5-shadow.png, in order (1-4 = the burst, 5 = the limp string)."}'
-    - '// @input float page = 3 {"hint":"Book spread the level lives on (3 = Balloon, after the Cat)."}'
+    - '// @input float page = 4 {"hint":"Book spread the level lives on (4 = Balloon, after the Cat)."}'
     - "// @input float parcelSize = 0.15 {\"hint\":\"Parcel width, as a fraction of the art frame's width.\"}"
     - "// @input float balloonSize = 0.1 {\"hint\":\"Balloon width, as a fraction of the art frame's width.\"}"
     - "// @input float catSize = 0.2 {\"hint\":\"Cat height, as a fraction of the art frame's height.\"}"

@@ -3,7 +3,8 @@
  * Leaf k has front = SPREADS[k].right and back = SPREADS[k+1].left (6 leaves, 7 spreads).
  * Owns: data + colour helpers. Must not: touch the scene.
  *
- * Spread map (agreed page order): Cover → 1 Truck (Bridge) → 2 Cat → 3 Balloon → 4 Rock Rescue → 5 Bird → The End.
+ * Spread map (agreed page order): Cover → 1 How to play → 2 Truck (Bridge) → 3 Cat → 4 Balloon → 5 Rock Rescue → 6 Bird →
+ * The End.
  * Spreads with `levelId` are playable levels; Cover / The End are bookends only.
  */
 import {LEAF_COUNT} from "./PopUpBookSceneContracts"
@@ -24,6 +25,9 @@ export interface FaceStyle {
   b: string
   axis: "z" | "spreadX"
   texts?: TextDef[]
+  /** A picture lying flat on the face (texture slot), centred, this many cm square (e.g. the cover art). */
+  image?: string
+  imageCm?: number
 }
 
 export interface CardDef {
@@ -95,7 +99,8 @@ export interface SpreadDef {
 }
 
 const paper: FaceStyle = {a: "#e8d4b8", b: "#c9a87a", axis: "z"}
-const cover: FaceStyle = {a: "#d4a574", b: "#a8794d", axis: "z"}
+/** The cover: deep kraft board with the title art (Cover/cover-art.png, coverart.swift) lying on it. */
+const cover: FaceStyle = {a: "#8a5a34", b: "#8a5a34", axis: "z", image: "coverArt", imageCm: 19.6}
 const ink = "#3b2a1f"
 const flat = (c: string): FaceStyle => ({a: c, b: c, axis: "z"})
 
@@ -197,12 +202,12 @@ function tree(id: string, slot: string, side: Side, x: number, h: number, hinge:
 }
 
 /**
- * Rock Rescue page (spread 4), a diorama across the open book: a big cliff filling most of the left page, a forest at the spine between cliff and village, the near village large on the right
+ * Rock Rescue page (spread 5), a diorama across the open book: a big cliff filling most of the left page, a forest at the spine between cliff and village, the near village large on the right
  * page with the far village behind, and pines framing the right front corner. Cut-out sizes in cm; every card
  * stays inside its page and keeps hinge >= 30 x (height + lift) so it folds flat inside the closed book.
  * Unfolds back to front: far village and back pines, near village, cliff, then the front pines.
  */
-const ROCK_SPREAD = 4
+const ROCK_SPREAD = 5
 const CLIFF_W = 16
 const CLIFF_H = (CLIFF_W * 656) / 583
 const CLIFF_X0 = -19.5
@@ -234,14 +239,14 @@ function rockDiorama(): CardDef[] {
 }
 
 /**
- * Cat page (spread 2): a layered landscape across both pages with the grumpy cat as a V-fold in the middle,
+ * Cat page (spread 3): a layered landscape across both pages with the grumpy cat as a V-fold in the middle,
  * cardboard cut-outs (Cat Scene/Book, baked from the Cat Scene silhouettes) in the Rock page's kraft palette,
  * lighter further back. No rain on the book: CatLevel draws the rain on the wall. Every layer spans BOTH pages,
  * split at the spine into a left and a right card on one hinge line (pageFit levels them so they meet at the
  * gutter); each stays inside its page and keeps hinge >= 30 x height so it folds flat in the closed book.
  * Unfolds back to front: hills, trees, grass, the front hill, then the cat on its crest.
  */
-const CAT_SPREAD = 2
+const CAT_SPREAD = 3
 
 /**
  * The right page rides higher than the left on the unturned leaves (by this much at the spine, cm). Pieces split
@@ -357,14 +362,14 @@ function catDiorama(): CardDef[] {
 }
 
 /**
- * Balloon page (spread 3): the wall game's scene as cardboard cut-outs (Balloon Scene/Book) in the same kraft
+ * Balloon page (spread 4): the wall game's scene as cardboard cut-outs (Balloon Scene/Book) in the same kraft
  * palette. The tree stands at the back left with its leafy branch reaching over the scene (as in the wall's top
  * left); the meadow (grass, bushes, the mound and mushrooms) spans both pages; the cat looking up at the balloons
  * sits on the grass in the middle as a V-fold. No balloons, gift or clouds on the book: BalloonLevel draws them.
  * On this spread both pages sit at the same height, so nothing steps at the spine.
  * Unfolds: the meadow, the tree, then the cat.
  */
-const BALLOON_SPREAD = 3
+const BALLOON_SPREAD = 4
 const BALLOON_TREE_H = 14.5
 const BALLOON_MEADOW_HINGE = 400
 
@@ -386,14 +391,14 @@ function balloonDiorama(): CardDef[] {
 }
 
 /**
- * Bridge page (spread 1), the wall game's scene as paper cut-outs (Truck Scene/Book, baked from the shapes
+ * Bridge page (spread 2), the wall game's scene as paper cut-outs (Truck Scene/Book, baked from the shapes
  * BridgeLevel draws): two cliffs with the gap at the spine, the van with the cat at the wheel on the left cliff,
  * the finish flag on the right one, the sea between (one V-fold across the spine), a cloud and gulls above.
  * Cut-out sizes in cm; every card stays inside its page and keeps hinge >= 30 x (height + lift) so it folds flat
  * inside the closed book.
  * Unfolds back to front: sea, sky, cliffs, then the van and the flag pop up on the cliff tops.
  */
-const BRIDGE_SPREAD = 1
+const BRIDGE_SPREAD = 2
 const BRIDGE_CLIFF_W = 13
 const BRIDGE_CLIFF_H = 8
 /** Cliff top (the grass lip, cm above the page), where the van and the flag stand. */
@@ -469,12 +474,12 @@ function bridgeDiorama(): CardDef[] {
 }
 
 /**
- * Bird page (spread 5): a cardboard town in two rows across both pages (Bird Scene/Book), the shapes BirdLevel
+ * Bird page (spread 6): a cardboard town in two rows across both pages (Bird Scene/Book), the shapes BirdLevel
  * scrolls along the bottom of the wall: tall blocks with water towers and aerials behind, houses with pitched roofs
  * and chimneys and round trees in front, windows and doors cut out. No birds, hawk or clouds on the book: BirdLevel
  * draws them. Each strip has a 2.2 cm solid base, which sinks into the higher left page at the spine.
  */
-const BIRD_SPREAD = 5
+const BIRD_SPREAD = 6
 
 function birdDiorama(): CardDef[] {
   return [
@@ -487,25 +492,111 @@ function birdDiorama(): CardDef[] {
   ]
 }
 
+/**
+ * How to play (spread 1, right after the cover): the pitch deck's "How it works" as cardboard pop-ups (Cover/howto-*).
+ * Left page: the deck's illustration in pieces: the desk lamp, its red beam, a hand held in it, and the hand's big
+ * shadow on a glowing screen. Right page:
+ * the title card and three numbered steps. Cards here stand on their own page (none crosses the spine), so they take
+ * the page's lean but not the spine-matching lift. hinge >= 30 x (height + lift) keeps each inside the closed book.
+ * Pops up as the page opens, each piece springing past upright and settling: the screen and the beam, the title and
+ * the lamp, the hand, then the three steps one after another.
+ */
+const HOWTO_SPREAD = 1
+
+interface HowToPiece {
+  id: string
+  slot: string
+  side: Side
+  /** Centre x in book cm (spine = 0), size in cm, bottom raised this far (cm). */
+  x: number
+  w: number
+  h: number
+  lift?: number
+  hinge: number
+  riseFrom: number
+  riseTo: number
+  order: number
+  /** Springs past upright as it pops up, then settles (easeOutBack strength). */
+  overshoot?: number
+  /** Throws its silhouette on the wall like the level pop-ups (the texture's alpha, at shadowShade darkness). */
+  wallShadow?: boolean
+}
+
+function howToPiece(p: HowToPiece): CardDef {
+  const fit = pageFit(HOWTO_SPREAD, p.side, p.x)
+  return card(p.id, p.side, p.hinge, "#ffffff", {
+    lean: fit.lean,
+    liftCm: (p.side === "left" ? fit.liftCm : 0) + (p.lift || 0),
+    xOffset: p.x - (p.side === "right" ? 10 : -10),
+    textureSlot: p.slot,
+    widthCm: p.w,
+    heightCm: p.h,
+    riseFrom: p.riseFrom,
+    riseTo: p.riseTo,
+    overshoot: p.overshoot,
+    renderOrder: p.order,
+    shadowShade: p.wallShadow ? 0.85 : undefined,
+    castShadow: !!p.wallShadow
+  })
+}
+
+/** The slide's illustration (deck image3, 1500 x 1000 px) to book cm: its 1428 px span across 19.4 cm of page. */
+const HOWTO_CM_PER_PX = 19.4 / 1428
+/** Book x (cm) of a slide pixel column: px 40 at the left page's outer edge. */
+function howToX(px: number): number {
+  return -19.6 + (px - 40) * HOWTO_CM_PER_PX
+}
+
+function howToDiorama(): CardDef[] {
+  return [
+    // Left: the glowing screen with the hand's shadow (cut from the pitch deck's "How it works" slide, deckcut.py)
+    // stands by the spine; a copper desk lamp at the outer edge shines a glow beam onto it, with the hand in the beam.
+    howToPiece({id: "HowToShadow", slot: "howtoShadow", side: "left", x: howToX(1240), w: 456 * HOWTO_CM_PER_PX,
+      h: 786 * HOWTO_CM_PER_PX, hinge: 330, riseFrom: 0.05, riseTo: 0.45, order: 10, overshoot: 1.2}),
+    // The copper desk lamp (as in the portfolio pop-up book: Cover/howto-lamp.png, lampbeam.swift) stands on the page
+    // at the outer edge (8.5 x 8.9 cm) and throws its shadow on the wall; its mouth is 5.06 cm up at x -12.2.
+    howToPiece({id: "HowToLamp", slot: "howtoLamp", side: "left", x: -15.25, w: 387 * 0.022, h: 405 * 0.022,
+      hinge: 370, riseFrom: 0.1, riseTo: 0.5, order: 12, overshoot: 1.6, wallShadow: true}),
+    // The glow beam from the lamp's mouth to the screen's left edge (5.9 x 10 cm, Cover/howto-beam.png).
+    howToPiece({id: "HowToBeam", slot: "howtoBeam", side: "left", x: -9.25, w: 5.9, h: 10, hinge: 345,
+      riseFrom: 0.3, riseTo: 0.65, order: 11, overshoot: 1.2}),
+    // The hand, held in the beam between the lamp and the screen.
+    howToPiece({id: "HowToHand", slot: "howtoHand", side: "left", x: -9.3, w: 215 * HOWTO_CM_PER_PX,
+      h: 200 * HOWTO_CM_PER_PX, lift: 3.85, hinge: 355, riseFrom: 0.45, riseTo: 0.8, order: 12, overshoot: 1.6}),
+    // Right: the title, die-cut around its letters (15 x 4.6 cm, cropped to its outline so it stands on the page),
+    // at the back; the three steps along the front edge, clear of it. Everything springs up as the page opens:
+    // the title first, then the steps one after another.
+    howToPiece({id: "HowToTitle", slot: "howtoTitle", side: "right", x: 10, w: 15, h: (15 * 431) / 1407, hinge: 250,
+      riseFrom: 0.2, riseTo: 0.6, order: 10, overshoot: 1.7, wallShadow: true}),
+    howToPiece({id: "HowToStep1", slot: "howtoStep1", side: "right", x: 3.9, w: 4.6, h: 4, hinge: 540,
+      riseFrom: 0.45, riseTo: 0.75, order: 12, overshoot: 1.5}),
+    howToPiece({id: "HowToStep2", slot: "howtoStep2", side: "right", x: 10, w: 4.6, h: 4, hinge: 540,
+      riseFrom: 0.52, riseTo: 0.82, order: 12, overshoot: 1.5}),
+    howToPiece({id: "HowToStep3", slot: "howtoStep3", side: "right", x: 16.1, w: 4.6, h: 4, hinge: 540,
+      riseFrom: 0.59, riseTo: 0.89, order: 12, overshoot: 1.5})
+  ]
+}
+
 export const SPREADS: SpreadDef[] = [
   {
     name: "Cover",
     left: null,
-    right: {
-      ...cover,
-      texts: [
-        {text: "SHADOW PLAY", size: 72, z: -2, color: ink},
-        {text: "TURN THE PAGE", size: 32, z: 4, color: ink}
-      ]
-    },
+    right: cover,
     cards: []
+  },
+  {
+    // Page 1: how to play, the pitch deck's "How it works" as pop-ups (see howToDiorama).
+    name: "How to play",
+    left: flat("#ece6dc"),
+    right: flat("#ece6dc"),
+    cards: howToDiorama()
   },
   {
     name: "Bridge",
     levelId: "bridge",
     left: flat("#f0e2cc"),
     right: flat("#f0e2cc"),
-    // Page 1: the wall game's scene as a paper diorama (see bridgeDiorama). Playable: BridgeLevel draws the
+    // Page 2: the wall game's scene as a paper diorama (see bridgeDiorama). Playable: BridgeLevel draws the
     // wall, so these don't cast shadows.
     cards: bridgeDiorama()
   },
@@ -517,7 +608,7 @@ export const SPREADS: SpreadDef[] = [
     // The landscape fills both pages, so no page text (it would hide behind the standing layers).
     left: flat("#ece6dc"),
     right: flat("#ece6dc"),
-    // Page 2: the landscape and the V-fold cat as cardboard (see catDiorama). Playable: CatLevel draws the
+    // Page 3: the landscape and the V-fold cat as cardboard (see catDiorama). Playable: CatLevel draws the
     // wall (rain, the cat, lightning), so these don't cast shadows.
     cards: catDiorama()
   },
@@ -526,7 +617,7 @@ export const SPREADS: SpreadDef[] = [
     levelId: "balloon",
     left: flat("#ece6dc"),
     right: flat("#ece6dc"),
-    // Page 3: the tree, the meadow and the cat as cardboard (see balloonDiorama). Playable: BalloonLevel draws
+    // Page 4: the tree, the meadow and the cat as cardboard (see balloonDiorama). Playable: BalloonLevel draws
     // the wall (balloons, gift, clouds), so these don't cast shadows.
     cards: balloonDiorama()
   },
@@ -535,7 +626,7 @@ export const SPREADS: SpreadDef[] = [
     levelId: "rock",
     left: flat("#ece4d8"),
     right: flat("#ece4d8"),
-    // Page 4: one diorama across both pages, laid out like the wall game (RockLevel): the cliff on the left page,
+    // Page 5: one diorama across both pages, laid out like the wall game (RockLevel): the cliff on the left page,
     // a forest at the spine, the village on the right page. Paper cut-outs (Rock Scene/Book), far houses and
     // trees lighter than the near ones. Playable: RockLevel draws the wall, so these don't cast shadows. Unfolds
     // back to front.
@@ -546,7 +637,7 @@ export const SPREADS: SpreadDef[] = [
     levelId: "bird",
     left: flat("#ece6dc"),
     right: flat("#ece6dc"),
-    // Page 5: the town as cardboard (see birdDiorama). Playable: BirdLevel draws the wall (the birds, the hawk,
+    // Page 6: the town as cardboard (see birdDiorama). Playable: BirdLevel draws the wall (the birds, the hawk,
     // the clouds), so these don't cast shadows.
     cards: birdDiorama()
   },

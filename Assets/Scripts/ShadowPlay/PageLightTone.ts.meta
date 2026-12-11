@@ -53,4 +53,4 @@
     - // @input AssignableType_1 shadows
     - '// @input AssignableType_2 popUpBook {"hint":"The pop-up book whose page position drives the tone. Empty = the plain lamp."}'
     - '// @input float strength = 1 {"hint":"Overall strength of the page tones (0 = off, 1 = as designed, more = stronger)."}'
-    - "// @input float previewSpread = -1 {\"hint\":\"Testing: hold the light at this spread's tone (2 = Cat). -1 = follow the book.\"}"
+    - "// @input float previewSpread = -1 {\"hint\":\"Testing: hold the light at this spread's tone (3 = Cat). -1 = follow the book.\"}"

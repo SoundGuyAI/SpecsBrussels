@@ -114,7 +114,8 @@ export function buildPopUpBook(root: SceneObject, o: BuildOptions): BuiltBook {
     const page = leaf.createComponent(PopUpBookPage.getTypeName()) as PopUpBookPage
     const isBoard = k === 0
     page.build(
-      k, SPREADS[k].right, SPREADS[k + 1].left, isBoard ? COVER_CM : PAGE_CM, isBoard, flatMat, o.stackTiltDeg
+      k, SPREADS[k].right, SPREADS[k + 1].left, isBoard ? COVER_CM : PAGE_CM, isBoard, flatMat, o.stackTiltDeg,
+      o.material, o.textures
     )
     pages.push(page)
   }

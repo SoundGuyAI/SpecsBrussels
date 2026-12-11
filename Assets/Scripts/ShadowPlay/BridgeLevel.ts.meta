@@ -143,7 +143,7 @@
     - '// @input Asset.AudioTrackAsset[] storyTracks {"hint":"Story lines played first, before the Bridge lines: prologue-01, prologue-02, prologue-06 (in that order)."}'
     - '// @input bool playIntroNarration = true {"hint":"Play the narration (story lines, then the Bridge lines) once per visit, in the background of the running game."}'
     - '// @input Asset.Material shadowMaterial {"hint":"Unlit vertex-colour material with Min blending (use the same one as the hand shadows: ShadowCast)."}'
-    - '// @input float page = 1 {"hint":"Book spread the level lives on (1 = first page)."}'
+    - '// @input float page = 2 {"hint":"Book spread the level lives on (2 = the first level, after How to play)."}'
     - '// @input float gapWidth = 44 {"hint":"Gap between the cliffs, cm on the screen."}'
     - '// @input float cliffHeight = 0.5 {"hint":"Cliff top height above the bottom of the screen, as a fraction of the screen height."}'
     - '// @input float lorrySpeed = 16 {"hint":"Lorry cruising speed, cm per second on the screen."}'

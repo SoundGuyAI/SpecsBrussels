@@ -31,7 +31,7 @@ export const PAGE_THICKNESS_CM = 0.3
 export const COVER_THICKNESS_CM = 0.5
 export const CARD_W_CM = 12
 export const CARD_H_CM = 10
-export const LEAF_COUNT = 6
+export const LEAF_COUNT = 7
 export const SPREAD_COUNT = 9
 
 /**

@@ -1,5 +1,5 @@
 /**
- * BirdLevel: the little bird and the hawk on the Shadow Play screen (book page 5).
+ * BirdLevel: the little bird and the hawk on the Shadow Play screen (book page 6).
  *
  * Art (Assets/Puzzles/Bird Scene, baked into shadow silhouettes in Shadows/: white = no shadow, grey = ink):
  *  - the small bird: 8 flap frames (small-bird-animated.gif); the hawk: 5 flap frames (hawk-1..5) and the grab
@@ -136,8 +136,8 @@ export class BirdLevel extends BaseScriptComponent {
   artMaterial: Material
 
   @input
-  @hint("Book spread this level plays on (5 = Bird).")
-  page: number = 5
+  @hint("Book spread this level plays on (6 = Bird).")
+  page: number = 6
 
   @input
   @hint("Seconds the small bird takes to cross the screen.")

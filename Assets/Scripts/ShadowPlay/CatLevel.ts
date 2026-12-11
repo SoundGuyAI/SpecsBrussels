@@ -612,7 +612,8 @@ export class CatLevel extends BaseScriptComponent {
     if (this.sfx) {
       this.sfx.resetCountdownTicks()
       this.sfx.stopCatPurr()
-      this.sfx.startUmbrellaAmbient()
+      // Countdown: breeze only. Hard rain starts when drops fall.
+      this.sfx.startCatCalmAmbient()
     }
     this.retry.lower()
     this.state = "countdown"
@@ -660,6 +661,7 @@ export class CatLevel extends BaseScriptComponent {
         this.timer -= dt
         if (this.timer <= 0) {
           this.state = "raining"
+          if (this.sfx) this.sfx.startRainHard()
           print("[CatLevel] Rain! Shield the cat with your hands.")
         }
         break

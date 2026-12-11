@@ -466,7 +466,10 @@ export class BirdLevel extends BaseScriptComponent {
     this.hvx = sp * 0.35
     this.hvy = -sp * 0.6
     this.detourY = null
-    if (this.sfx) this.sfx.playWingFlap()
+    if (this.sfx) {
+      this.sfx.playHawkCry()
+      this.sfx.playWingFlap()
+    }
     print("[BirdLevel] The hawk swoops!")
   }
 
@@ -553,7 +556,10 @@ export class BirdLevel extends BaseScriptComponent {
         this.setTex(this.hawk, this.hawkGrabTex, true)
         this.hawkFacing = 1
         print("[BirdLevel] The hawk caught the little bird: fail.")
-        if (this.sfx) this.sfx.playFail()
+        if (this.sfx) {
+          this.sfx.playBirdShriek()
+          this.sfx.playFail()
+        }
         this.feathers(this.bx, this.by)
         return
       }

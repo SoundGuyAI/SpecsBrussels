@@ -51,7 +51,7 @@ export class LevelAmbientDirector extends BaseScriptComponent {
     if (this.catHost) this.catHost.enabled = state.levelId === "cat"
     if (this.balloonHost) this.balloonHost.enabled = state.levelId === "balloon"
     if (this.birdHost) this.birdHost.enabled = state.levelId === "bird"
-    // Umbrella / cat shelter: rain bed, then soft purr after a settle delay.
+    // Cat: soft purr after a settle delay once the page is open (rain itself starts in CatLevel).
     if ((state.levelId === "umbrella" || state.levelId === "cat") && this.umbrellaPurrDelay > 0) {
       this.purrAt = getTime() + this.umbrellaPurrDelay
     }

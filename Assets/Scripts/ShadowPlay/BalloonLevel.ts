@@ -875,6 +875,7 @@ export class BalloonLevel extends BaseScriptComponent {
         p.stillFor = resting ? p.stillFor + dt : 0
         if (p.stillFor > 0.4) {
           p.landed = true
+          if (this.sfx) this.sfx.playBoxDrop()
           print("[BalloonLevel] Parcel " + (i + 1) + " landed.")
         }
       }

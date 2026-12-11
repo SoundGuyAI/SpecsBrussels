@@ -861,7 +861,7 @@ export class RockLevel extends BaseScriptComponent {
         this.prevValid[0] = this.prevValid[1] = false
         this.setShown(false)
         this.retry.hide()
-        if (this.sfx) this.sfx.stopBridgeAmbient()
+        if (this.sfx) this.sfx.stopRockAmbient()
       }
       return
     }
@@ -869,7 +869,7 @@ export class RockLevel extends BaseScriptComponent {
       startPage()
       this.layout(true)
       this.setShown(true)
-      if (this.sfx) this.sfx.startBalloonAmbient()
+      if (this.sfx) this.sfx.startRockAmbient()
       print("[RockLevel] Rock Rescue: save the village. 3, 2, 1...")
       this.startCountdown()
     }
@@ -1130,6 +1130,7 @@ export class RockLevel extends BaseScriptComponent {
     this.shakeAt = this.time
     this.shakeAmp = 0.5
     print("[RockLevel] A rock hit the houses (" + this.hits + " of " + Math.round(this.hitsToFail) + ").")
+    if (this.sfx) this.sfx.playRockHitBuilding()
     if (this.hits >= Math.max(1, Math.round(this.hitsToFail))) {
       this.crash(x, y, r.r)
       this.impact(ix, iy, r.r * 2)
@@ -1394,6 +1395,7 @@ export class RockLevel extends BaseScriptComponent {
           r.deflected = true
           r.launched = true
           this.impact(r.x - nx * R, r.y - ny * R, R * 0.8)
+          if (this.sfx) this.sfx.playRockHitHand()
         }
         this.blockedAt = this.time
       }

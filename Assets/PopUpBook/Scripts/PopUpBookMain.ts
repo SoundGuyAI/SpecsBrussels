@@ -69,6 +69,81 @@ export class PopUpBookMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("Rock Rescue page, left front: Rock Scene/Book/rock-book-cliff.png (the cliff)")
+  rockCliffTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Rock Rescue page, left: Rock Scene/Book/rock-book-rock.png (the boulder on the cliff top)")
+  rockRockTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Rock Rescue page trees (white cut-outs, tinted per card): Rock Scene/Book/rock-book-tree-large.png")
+  rockTreeLargeTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Rock Rescue page trees: Rock Scene/Book/rock-book-tree-small.png")
+  rockTreeSmallTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Rock Rescue page trees: Rock Scene/Book/rock-book-trees-pair-right.png")
+  rockTreesPairRightTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Rock Rescue page trees: Rock Scene/Book/rock-book-trees-pair-left.png")
+  rockTreesPairLeftTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Rock Rescue page, right front: Rock Scene/Book/rock-book-houses-near.png")
+  rockHousesNearTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Rock Rescue page, right back: Rock Scene/Book/rock-book-houses-far.png")
+  rockHousesFarTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Bridge page, both fronts: Truck Scene/Book/bridge-book-cliff.png (the cliff; mirrored on the right page)")
+  bridgeCliffTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Bridge page, left cliff top: Truck Scene/Book/bridge-book-van.png (the van, the cat at the wheel)")
+  bridgeVanTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Bridge page, right cliff top: Truck Scene/Book/bridge-book-flag.png (the finish flag)")
+  bridgeFlagTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Bridge page, back: Truck Scene/Book/bridge-book-sea-far.png (far row of waves, a V-fold across the spine)")
+  bridgeSeaFarTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Bridge page, back: Truck Scene/Book/bridge-book-sea-near.png (near row of waves, a V-fold across the spine)")
+  bridgeSeaNearTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Bridge page, sky: Truck Scene/Book/bridge-book-cloud.png")
+  bridgeCloudTexture: Texture
+
+  @input
+  @allowUndefined
+  @hint("Bridge page, sky: Truck Scene/Book/bridge-book-gulls.png")
+  bridgeGullsTexture: Texture
+
+  @input
+  @allowUndefined
   @hint("Optional page-turn SFX.")
   pageTurnSfx: AudioTrackAsset
 
@@ -231,7 +306,22 @@ export class PopUpBookMain extends BaseScriptComponent {
         catGround: this.catGroundTexture || null,
         catCat: this.catTexture || null,
         catForeground: this.catForegroundTexture || null,
-        catKraft: this.catKraftTexture || null
+        catKraft: this.catKraftTexture || null,
+        rockCliff: this.rockCliffTexture || null,
+        rockRock: this.rockRockTexture || null,
+        rockTreeLarge: this.rockTreeLargeTexture || null,
+        rockTreeSmall: this.rockTreeSmallTexture || null,
+        rockTreesPairRight: this.rockTreesPairRightTexture || null,
+        rockTreesPairLeft: this.rockTreesPairLeftTexture || null,
+        rockHousesNear: this.rockHousesNearTexture || null,
+        rockHousesFar: this.rockHousesFarTexture || null,
+        bridgeCliff: this.bridgeCliffTexture || null,
+        bridgeVan: this.bridgeVanTexture || null,
+        bridgeFlag: this.bridgeFlagTexture || null,
+        bridgeSeaFar: this.bridgeSeaFarTexture || null,
+        bridgeSeaNear: this.bridgeSeaNearTexture || null,
+        bridgeCloud: this.bridgeCloudTexture || null,
+        bridgeGulls: this.bridgeGullsTexture || null
       },
       wall: {
         material: this.wallMaterial || null,

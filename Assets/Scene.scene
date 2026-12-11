@@ -1103,6 +1103,67 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/469f02d7-c49c-4cf1-8d1a-099d22b29865>
+  PrefabRemaps:
+    []
+  Name: RockLevel
+  Enabled: true
+  ScriptAsset: !<reference> 4065b55c-2d0c-4d91-991e-c76473c8fc93
+  ScriptInputsDefault:
+    testWithoutBook: true
+    page: true
+    rockSizeMin: true
+    rockSizeMax: true
+    spawnRate: true
+    maxRocks: true
+    holdTime: true
+    holdGrace: true
+    hitsToFail: true
+    bounce: true
+    handBounce: true
+    farDepth: true
+    confettiSize: true
+    digitHeight: true
+    retryTime: true
+    autoTurnOnWin: true
+    autoTurnTime: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      board: !<MappingBased.AssignableType_1> 8c6892c1-e708-4f53-ba04-34b3dd630fea
+      shadows: !<MappingBased.AssignableType_2> cc926c4a-45f0-4140-b85c-013f76d512d3
+      popUpBook: !<MappingBased.AssignableType_3> 489ace21-ec83-4bff-af30-3a3844982423
+      testWithoutBook: false
+      sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
+      shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
+      artMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
+      sceneTexture: !<reference.Texture> 80a801b4-654e-4b72-a25b-2e20a0e4d30e
+      sceneDestroyedTexture: !<reference.Texture> 86350ca8-a489-4918-b74a-ed262d5a5b8e
+      treesTexture: !<reference.Texture> 7ac984a9-22c1-4700-b996-9f42b995575f
+      farTexture: !<reference.Texture> 7a899168-f73e-49cb-93dd-16afdeebd190
+      rockTexture: !<reference.Texture> b50d48d5-b1e4-4858-9041-b0ae6e5f9af7
+      page: !<float> 4.000000
+      rockSizeMin: 0.250000
+      rockSizeMax: 0.330000
+      spawnRate: 2.500000
+      maxRocks: !<float> 24.000000
+      holdTime: !<float> 3.000000
+      holdGrace: 0.400000
+      hitsToFail: !<float> 3.000000
+      gravity: 1.200000
+      bounce: 0.200000
+      handBounce: 0.100000
+      flightTime: 1.300000
+      farDepth: !<float> 8.000000
+      confettiSize: !<float> 1.000000
+      digitHeight: !<float> 8.000000
+      retryTime: !<float> 3.000000
+      autoTurnOnWin: true
+      autoTurnTime: 1.400000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/46b79537-a269-46f1-9483-500d7a4170d6>
   PrefabRemaps:
     []
@@ -1173,6 +1234,21 @@
       catTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       catForegroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       catKraftTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockCliffTexture: !<reference.Texture> 675e6115-813e-484a-83c4-15acb969e306
+      rockRockTexture: !<reference.Texture> d167d4b0-10ab-4534-b874-a3cd7952a75d
+      rockTreeLargeTexture: !<reference.Texture> 24a559fc-92d3-44fd-9a6a-5ed33bbb08b3
+      rockTreeSmallTexture: !<reference.Texture> 340a4b5d-93b8-4e04-8600-df6189b21690
+      rockTreesPairRightTexture: !<reference.Texture> 1a5d5307-051f-4164-b5c1-2f63d0dedded
+      rockTreesPairLeftTexture: !<reference.Texture> 486921e2-5aa6-4a88-b2fb-e0ffd495f31a
+      rockHousesNearTexture: !<reference.Texture> b02d2e7f-b953-4481-910b-98d3be6d2db9
+      rockHousesFarTexture: !<reference.Texture> 9d1ee9dd-c95d-4199-9869-bfd53a6f8ee5
+      bridgeCliffTexture: !<reference.Texture> b10b8db3-d4cb-439f-b6f4-bf51ef3d5536
+      bridgeVanTexture: !<reference.Texture> f4dd5b45-9ca7-4211-a03e-df04bd6e8dcf
+      bridgeFlagTexture: !<reference.Texture> a131aef3-b3e3-4bf7-95ac-5cac68183964
+      bridgeSeaFarTexture: !<reference.Texture> ff9c922d-3421-44d3-80af-a9342c2e97ac
+      bridgeSeaNearTexture: !<reference.Texture> 0ac08d41-930a-4bbc-9e23-26382dcec182
+      bridgeCloudTexture: !<reference.Texture> 97ef4f81-a125-43af-9734-671975bcb4d4
+      bridgeGullsTexture: !<reference.Texture> 5a91cc7a-e492-443b-88c7-feed2d7212d9
       pageTurnSfx: !<reference.AudioTrackAsset> 0fae2d0a-790a-47b9-8fef-8f70b965323b
       popUpSfx: !<reference.AudioTrackAsset> b39ffd92-2014-4cbe-8910-c95068b2a024
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -1706,6 +1782,21 @@
     - !<own> 58ef319f-850e-40dd-8295-e6dc36ab4854
   Components:
     []
+- !<SceneObject/7e978092-6c54-49da-8720-41b081ced554>
+  PrefabRemaps:
+    []
+  Name: RockLevelHost
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 469f02d7-c49c-4cf1-8d1a-099d22b29865
 - !<SceneObject/7fb3591f-54a2-4aee-b07d-fd10d56538c8>
   PrefabRemaps:
     []
@@ -2314,6 +2405,7 @@
     - !<own> 4ea9070c-34db-4187-9e3d-bb2677fcf03a
     - !<own> cfc85eac-75cc-4bc6-903b-6bc6d191f179
     - !<own> 7e1929cf-9674-40e7-b752-dbbe1f3ef62c
+    - !<own> 7e978092-6c54-49da-8720-41b081ced554
   Components:
     - !<own> 07c89193-3524-46f9-a45b-b6f81b65f74d
     - !<own> 5b957063-366a-401c-96fd-cbafe415bee2

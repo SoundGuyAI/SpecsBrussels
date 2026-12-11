@@ -65,7 +65,7 @@ export class PopUpBookPopUpCard extends BaseScriptComponent {
     const mat = material.clone()
     if (texture) {
       mat.mainPass.baseTex = texture
-      mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
+      mat.mainPass.baseColor = def.tint ? hexColor(def.tint) : new vec4(1, 1, 1, 1)
     } else {
       mat.mainPass.baseColor = solidColor(hexColor(def.color))
     }
@@ -157,6 +157,11 @@ export class PopUpBookPopUpCard extends BaseScriptComponent {
     this.rise = rise
     this.tr.setWorldPosition(pivot)
     this.tr.setWorldRotation(rotation)
+    if (this.def.liftCm) {
+      // Same as setRise: the lift grows with the rise, so the folded half stays on its page.
+      const r = Math.max(0, Math.min(1, rise))
+      this.visualObj.getTransform().setLocalPosition(new vec3(this.visualX, this.gapCm + this.def.liftCm * r, 0))
+    }
   }
 
   getShadowState(): CardShadowState {

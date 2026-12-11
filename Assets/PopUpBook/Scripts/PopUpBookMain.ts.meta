@@ -31,6 +31,13 @@
   ScriptInputsHidden:
     baseMaterial: false
     bookShadows: false
+    bridgeCliffTexture: false
+    bridgeCloudTexture: false
+    bridgeFlagTexture: false
+    bridgeGullsTexture: false
+    bridgeSeaFarTexture: false
+    bridgeSeaNearTexture: false
+    bridgeVanTexture: false
     catDistantTexture: false
     catForegroundTexture: false
     catGroundTexture: false
@@ -45,6 +52,14 @@
     popUpSfx: false
     portalTexture: false
     profileTexture: false
+    rockCliffTexture: false
+    rockHousesFarTexture: false
+    rockHousesNearTexture: false
+    rockRockTexture: false
+    rockTreeLargeTexture: false
+    rockTreeSmallTexture: false
+    rockTreesPairLeftTexture: false
+    rockTreesPairRightTexture: false
     stackTiltDeg: false
     titleTexture: false
     wallAspect: false
@@ -77,6 +92,21 @@
       catTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       catForegroundTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       catKraftTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockCliffTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockRockTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockTreeLargeTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockTreeSmallTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockTreesPairRightTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockTreesPairLeftTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockHousesNearTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rockHousesFarTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      bridgeCliffTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      bridgeVanTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      bridgeFlagTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      bridgeSeaFarTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      bridgeSeaNearTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      bridgeCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      bridgeGullsTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       pageTurnSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       popUpSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -110,6 +140,21 @@
     - '// @input Asset.Texture catTexture {"hint":"Cat page, layer 4: 04-cat.png (the grumpy wet cat)"}'
     - '// @input Asset.Texture catForegroundTexture {"hint":"Cat page, layer 5 (nearest): 05-foreground.png"}'
     - '// @input Asset.Texture catKraftTexture {"hint":"Spare: 04-cat-kraft.png (not used by the current two-page Cat layout)"}'
+    - '// @input Asset.Texture rockCliffTexture {"hint":"Rock Rescue page, left front: Rock Scene/Book/rock-book-cliff.png (the cliff)"}'
+    - '// @input Asset.Texture rockRockTexture {"hint":"Rock Rescue page, left: Rock Scene/Book/rock-book-rock.png (the boulder on the cliff top)"}'
+    - '// @input Asset.Texture rockTreeLargeTexture {"hint":"Rock Rescue page trees (white cut-outs, tinted per card): Rock Scene/Book/rock-book-tree-large.png"}'
+    - '// @input Asset.Texture rockTreeSmallTexture {"hint":"Rock Rescue page trees: Rock Scene/Book/rock-book-tree-small.png"}'
+    - '// @input Asset.Texture rockTreesPairRightTexture {"hint":"Rock Rescue page trees: Rock Scene/Book/rock-book-trees-pair-right.png"}'
+    - '// @input Asset.Texture rockTreesPairLeftTexture {"hint":"Rock Rescue page trees: Rock Scene/Book/rock-book-trees-pair-left.png"}'
+    - '// @input Asset.Texture rockHousesNearTexture {"hint":"Rock Rescue page, right front: Rock Scene/Book/rock-book-houses-near.png"}'
+    - '// @input Asset.Texture rockHousesFarTexture {"hint":"Rock Rescue page, right back: Rock Scene/Book/rock-book-houses-far.png"}'
+    - '// @input Asset.Texture bridgeCliffTexture {"hint":"Bridge page, both fronts: Truck Scene/Book/bridge-book-cliff.png (the cliff; mirrored on the right page)"}'
+    - '// @input Asset.Texture bridgeVanTexture {"hint":"Bridge page, left cliff top: Truck Scene/Book/bridge-book-van.png (the van, the cat at the wheel)"}'
+    - '// @input Asset.Texture bridgeFlagTexture {"hint":"Bridge page, right cliff top: Truck Scene/Book/bridge-book-flag.png (the finish flag)"}'
+    - '// @input Asset.Texture bridgeSeaFarTexture {"hint":"Bridge page, back: Truck Scene/Book/bridge-book-sea-far.png (far row of waves, a V-fold across the spine)"}'
+    - '// @input Asset.Texture bridgeSeaNearTexture {"hint":"Bridge page, back: Truck Scene/Book/bridge-book-sea-near.png (near row of waves, a V-fold across the spine)"}'
+    - '// @input Asset.Texture bridgeCloudTexture {"hint":"Bridge page, sky: Truck Scene/Book/bridge-book-cloud.png"}'
+    - '// @input Asset.Texture bridgeGullsTexture {"hint":"Bridge page, sky: Truck Scene/Book/bridge-book-gulls.png"}'
     - '// @input Asset.AudioTrackAsset pageTurnSfx {"hint":"Optional page-turn SFX."}'
     - '// @input Asset.AudioTrackAsset popUpSfx {"hint":"Optional pop-up rise SFX."}'
     - '// @input Asset.AudioTrackAsset zoomSfx {"hint":"Optional card zoom SFX."}'

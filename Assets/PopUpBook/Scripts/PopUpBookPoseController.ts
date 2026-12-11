@@ -33,7 +33,7 @@ function staggered(r: number, def: CardDef): number {
   return 1 + (c + 1) * u * u * u + c * u * u
 }
 
-/** V-fold half angle: each bottom edge runs this far off the page's outward direction. */
+/** Default V-fold half angle: each bottom edge runs this far off the page's outward direction (CardDef.vfoldDeg). */
 const VFOLD_BETA = 15 * DEG
 /** -1: outer edges forward (V points away), so the piece folds back toward the far edge as the book closes. */
 const VFOLD_SIDE = -1
@@ -76,8 +76,10 @@ class VFoldPair {
   }
 
   private edge(card: PopUpBookPopUpCard): vec3 {
-    return card.pageOutward().uniformScale(Math.cos(VFOLD_BETA))
-      .add(card.pageBack().uniformScale(VFOLD_SIDE * Math.sin(VFOLD_BETA))).normalize()
+    const beta = card.def.vfoldDeg === undefined ? VFOLD_BETA : card.def.vfoldDeg * DEG
+    const side = card.def.vfoldPointsForward ? -VFOLD_SIDE : VFOLD_SIDE
+    return card.pageOutward().uniformScale(Math.cos(beta))
+      .add(card.pageBack().uniformScale(side * Math.sin(beta))).normalize()
   }
 
   /** Rotation whose local X, Y, Z are xAxis, yAxis and xAxis x yAxis. */
@@ -104,17 +106,18 @@ export class PopUpBookPoseController extends BaseScriptComponent {
     this.cards = cards
     this.poseTr = poseRoot.getTransform()
     this.turn = pages.map(() => 0)
-    // Pair each spread's V-fold halves (one left-page card, one right-page card).
-    const halves: {[spread: number]: {left?: PopUpBookPopUpCard; right?: PopUpBookPopUpCard}} = {}
+    // Pair each spread's V-fold halves (one left-page card, one right-page card) per V-fold group.
+    const halves: {[key: string]: {spread: number; left?: PopUpBookPopUpCard; right?: PopUpBookPopUpCard}} = {}
     for (const bc of cards) {
       if (!bc.card.def.vfold) continue
-      const h = halves[bc.spread] || (halves[bc.spread] = {})
+      const key = bc.spread + ":" + (bc.card.def.vfoldGroup || "")
+      const h = halves[key] || (halves[key] = {spread: bc.spread})
       if (bc.card.side === "left") h.left = bc.card
       else h.right = bc.card
     }
     for (const k in halves) {
       const h = halves[k]
-      if (h.left && h.right) this.vfolds.push({spread: Number(k), pair: new VFoldPair(h.left, h.right)})
+      if (h.left && h.right) this.vfolds.push({spread: h.spread, pair: new VFoldPair(h.left, h.right)})
     }
     this.refreshAll()
   }

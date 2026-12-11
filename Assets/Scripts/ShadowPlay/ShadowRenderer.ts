@@ -230,6 +230,15 @@ export class ShadowRenderer extends BaseScriptComponent {
     return this.board && this.board.isPinned ? this.spotAt(x, y) : 1
   }
 
+  /**
+   * How bright the lamp's pool looks at board point (x, y), 0..1: the light's luminance times the lamp patch's
+   * coverage there (its soft edge). For levels that fit their scene into the lit area.
+   */
+  visibleLightAt(x: number, y: number): number {
+    this.poolAt(x, y)
+    return (0.3 * this.poolRgb.x + 0.59 * this.poolRgb.y + 0.11 * this.poolRgb.z) * this.poolSpot
+  }
+
   private poolAt(x: number, y: number): void {
     this.poolSpot = this.board.isPinned ? this.spotAt(x, y) : 1
     const L = this.lampLocal

@@ -4,7 +4,7 @@ Line WAVs and masters extracted from `docs/*shadow-play-narration*.tar.gz`.
 
 ## Wire in Lens Studio
 
-1. Open this worktree project (`Base Template.esproj`).
+1. Open this worktree project (`Ombromanie.esproj`).
 2. Confirm WAVs under `Assets/ShadowPlayNarration/` import as File Audio Tracks (Lens may auto-import on open).
 3. Add an empty SceneObject (e.g. under ShadowPlay managers) with:
    - `ShadowSubtitleBoard` — assign `board` + ShadowCast material

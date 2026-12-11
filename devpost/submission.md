@@ -14,7 +14,7 @@ Devpost submission draft for **SPECS Hack: Brussels '26**. Copy the fields indiv
 
 **Built with:** Snap SPECS, Lens Studio, TypeScript, SPECS Interaction Kit, CLAD, LEAF
 
-**Source code:** [SoundGuyAI/SpecsBrussels](https://github.com/SoundGuyAI/SpecsBrussels). Use the tested branch or commit for judging. Open `Base Template.esproj` in Lens Studio, then send the Lens to connected SPECS. See [device testing](../docs/DEVICE-TESTING.md).
+**Source code:** [SoundGuyAI/SpecsBrussels](https://github.com/SoundGuyAI/SpecsBrussels). Use the tested branch or commit for judging. Open `Ombromanie.esproj` in Lens Studio, then send the Lens to connected SPECS. See [device testing](../docs/DEVICE-TESTING.md).
 
 **Gameplay demo:** Add the judge-viewable video link after filming the Lens on SPECS. Show board placement, both hands casting shadows, the lorry crossing, then a fall and Retry if time permits. Follow the event form's host and length rules. Keep the narrated concept film separate and label it as concept art, not gameplay.
 

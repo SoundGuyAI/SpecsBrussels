@@ -31,31 +31,13 @@ import {ShadowSubtitleBoard} from "./ShadowSubtitleBoard"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
-import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
+import {drawCountdown} from "./Countdown"
+import {RETRY_DELAY, RetrySign} from "./RetrySign"
+
+/** The lorry's height, in lorry lengths. */
+const LORRY_TALL = 0.51
 
 type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell"
-
-/** Points along a circular arc, angles in degrees (y up), in digit units (1 = digit height). */
-function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
-  const pts: number[][] = []
-  for (let i = 0; i <= n; i++) {
-    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180
-    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
-  }
-  return pts
-}
-
-/**
- * Smooth countdown numerals: each is a list of strokes (polylines) in digit units, origin at the
- * bottom-left, height 1, width about 0.6. Drawn as round-capped lines, like a clean sans-serif.
- */
-const GLYPHS: {[d: number]: number[][][]} = {
-  1: [[[0.14, 0.8], [0.36, 1.0], [0.36, 0.0]]],
-  2: [arc(0.3, 0.73, 0.23, 165, -35).concat([[0.06, 0.0], [0.56, 0.0]])],
-  3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))],
-  4: [[[0.42, 0.0], [0.42, 1.0], [0.06, 0.3], [0.56, 0.3]]],
-  5: [[[0.5, 1.0], [0.13, 1.0], [0.09, 0.56]].concat(arc(0.3, 0.32, 0.29, 136, -150))]
-}
 
 /** A piece of confetti from the air cannon: position, velocity, spin angle and rate, size, shade, flutter phase, age (s). */
 interface Confetti {
@@ -400,6 +382,8 @@ export class BridgeLevel extends BaseScriptComponent {
   private handHit: boolean[] = [false, false]
   /** The lorry has blown up (hidden, body parked) until the next try. */
   private lorryGone = false
+  /** Shapes being drawn stop at the edges of the screen. */
+  private clipToScreen = false
   /** Time-out: seconds driving, seconds stuck, and the warning fuse (s left, < 0 = not lit). */
   private driveTime = 0
   private stuckFor = 0
@@ -751,6 +735,8 @@ export class BridgeLevel extends BaseScriptComponent {
       }
       case "fell":
         this.sink(dt)
+        // Once it has fallen right off the screen it is gone (until then only the part on the screen shows).
+        if (!this.lorryGone && this.whollyOffScreen()) this.removeLorry()
         this.timer -= dt
         if (this.timer <= 0) this.startCountdown()
         break
@@ -847,6 +833,41 @@ export class BridgeLevel extends BaseScriptComponent {
   private offScreen(p: vec3): boolean {
     const m = this.lorryLength * 0.6
     return p.x < -this.halfW - m || p.x > this.halfW + m || p.y > this.halfH + m || p.y < -this.halfH - m
+  }
+
+  /** True when no part of the lorry, as it is turned now, is on the screen. */
+  private whollyOffScreen(): boolean {
+    const p = this.lorryTr.getLocalPosition()
+    const ang = this.lorryAngle()
+    const c = Math.cos(ang)
+    const s = Math.sin(ang)
+    const hw = this.lorryLength * 0.5
+    const bottom = -this.lorryRadius
+    const top = bottom + LORRY_TALL * this.lorryLength
+    let x0 = Infinity
+    let x1 = -Infinity
+    let y0 = Infinity
+    let y1 = -Infinity
+    for (const [bx, by] of [[-hw, bottom], [hw, bottom], [hw, top], [-hw, top]]) {
+      const x = p.x + bx * c - by * s
+      const y = p.y + bx * s + by * c
+      x0 = Math.min(x0, x)
+      x1 = Math.max(x1, x)
+      y0 = Math.min(y0, y)
+      y1 = Math.max(y1, y)
+    }
+    return x1 < -this.halfW || x0 > this.halfW || y1 < -this.halfH || y0 > this.halfH
+  }
+
+  /** The lorry is gone until the next try: not drawn, and its body is frozen out of the way. */
+  private removeLorry(): void {
+    this.lorryGone = true
+    this.squash = 0
+    this.fuse = -1
+    this.lorry.velocity = vec3.zero()
+    this.lorry.angularVelocity = vec3.zero()
+    this.lorry.dynamic = false
+    this.lorryTr.setLocalPosition(new vec3(0, -this.halfH - 400, 0))
   }
 
   private lost(): void {
@@ -1322,14 +1343,7 @@ export class BridgeLevel extends BaseScriptComponent {
         age: 0
       })
     }
-    // Park the body out of the way, frozen, until the next try.
-    this.lorryGone = true
-    this.squash = 0
-    this.fuse = -1
-    this.lorry.velocity = vec3.zero()
-    this.lorry.angularVelocity = vec3.zero()
-    this.lorry.dynamic = false
-    this.lorryTr.setLocalPosition(new vec3(0, -this.halfH - 400, 0))
+    this.removeLorry()
     this.state = "fell"
     this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
     this.retry.raise()
@@ -1509,7 +1523,9 @@ export class BridgeLevel extends BaseScriptComponent {
 
     this.drawGulls()
 
+    this.clipToScreen = this.state === "fell"
     this.drawLorry()
+    this.clipToScreen = false
 
     this.drawSplash()
 
@@ -1519,8 +1535,7 @@ export class BridgeLevel extends BaseScriptComponent {
 
     // Countdown: small shadow digit at the top middle.
     if (this.state === "countdown") {
-      const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      this.digit(d, 0, countdownY(this.board, this.digitHeight), this.digitHeight)
+      drawCountdown(this.verts, this.idx, this.board, this.light, this.timer, this.digitHeight)
     }
   }
 
@@ -1868,24 +1883,6 @@ export class BridgeLevel extends BaseScriptComponent {
     this.poly(q, shade)
   }
 
-  /** A smooth numeral of height h, centred on cx, bottom at y0. */
-  private digit(d: number, cx: number, y0: number, h: number): void {
-    const strokes = GLYPHS[d]
-    if (!strokes) return
-    const t = h * 0.12
-    const x0 = cx - 0.3 * h
-    for (const stroke of strokes) {
-      for (let i = 0; i < stroke.length; i++) {
-        const x = x0 + stroke[i][0] * h
-        const y = y0 + stroke[i][1] * h
-        // Round joins and caps, so curves and corners have no steps.
-        this.disc(x, y, t * 0.5, 0.5)
-        if (i > 0) this.line(x0 + stroke[i - 1][0] * h, y0 + stroke[i - 1][1] * h, x, y, t, 0.5)
-      }
-    }
-  }
-
-
   // ---------- mesh helpers ----------
 
   /** A vertex in the light's colour darkened to `shade`, lightened by the tissue in front of the sheet. */
@@ -1893,6 +1890,10 @@ export class BridgeLevel extends BaseScriptComponent {
     const i = this.verts.length / FLOATS_PER_VERTEX
     const s = shade + (1 - shade) * this.sheetFade
     const L = this.cur
+    if (this.clipToScreen) {
+      x = Math.max(-this.halfW, Math.min(this.halfW, x))
+      y = Math.max(-this.halfH, Math.min(this.halfH, y))
+    }
     pushVertex(this.verts, L.ox + L.k * x, L.oy + L.k * y, L.z, 0, 0, this.light.x * s, this.light.y * s, this.light.z * s, 1)
     return i
   }

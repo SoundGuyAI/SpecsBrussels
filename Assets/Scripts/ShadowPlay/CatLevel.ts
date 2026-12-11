@@ -24,7 +24,8 @@ import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
-import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
+import {drawCountdown} from "./Countdown"
+import {RETRY_DELAY, RetrySign} from "./RetrySign"
 
 type State = "hidden" | "countdown" | "raining" | "won" | "zapped"
 
@@ -54,22 +55,6 @@ const GROUND_V = [
   0.574, 0.572, 0.567, 0.56, 0.558, 0.557, 0.558, 0.56, 0.562, 0.57, 0.529, 0.527, 0.496, 0.534, 0.59, 0.598,
   0.54, 0.574, 0.581, 0.583, 0.507, 0.549, 0.485, 0.534, 0.591, 0.577
 ]
-
-/** Points along a circular arc, angles in degrees (y up), in digit units (1 = digit height). */
-function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
-  const pts: number[][] = []
-  for (let i = 0; i <= n; i++) {
-    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180
-    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
-  }
-  return pts
-}
-
-const GLYPHS: {[d: number]: number[][][]} = {
-  1: [[[0.14, 0.8], [0.36, 1.0], [0.36, 0.0]]],
-  2: [arc(0.3, 0.73, 0.23, 165, -35).concat([[0.06, 0.0], [0.56, 0.0]])],
-  3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))]
-}
 
 interface BoneCollider {
   hand: number
@@ -1106,25 +1091,9 @@ export class CatLevel extends BaseScriptComponent {
     }
     this.drawLightning()
     if (this.state === "countdown") {
-      const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      this.digit(d, 0, countdownY(this.board, this.digitHeight), this.digitHeight)
+      drawCountdown(this.verts, this.idx, this.board, new vec3(this.lr, this.lg, this.lb), this.timer, this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
-  }
-
-  private digit(d: number, cx: number, y0: number, h: number): void {
-    const strokes = GLYPHS[d]
-    if (!strokes) return
-    const t = h * 0.12
-    const x0 = cx - 0.3 * h
-    for (const stroke of strokes) {
-      for (let i = 0; i < stroke.length; i++) {
-        const x = x0 + stroke[i][0] * h
-        const y = y0 + stroke[i][1] * h
-        this.disc(x, y, t * 0.5, 0.5)
-        if (i > 0) this.line(x0 + stroke[i - 1][0] * h, y0 + stroke[i - 1][1] * h, x, y, t, 0.5)
-      }
-    }
   }
 
   private line(x0: number, y0: number, x1: number, y1: number, thick: number, shade: number): void {

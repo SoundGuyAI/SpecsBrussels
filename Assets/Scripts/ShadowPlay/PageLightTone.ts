@@ -1,4 +1,6 @@
 /**
+ * NOT USED on the book's wall any more: ShadowRenderer takes the page colours from PageLight.ts.
+ *
  * PageLightTone: each book spread gives the lamp light its own subtle tone, and while a page turns the light
  * blends from one spread's tone to the next with the page itself (follows PopUpBookMain.getBookPosition, so it
  * tracks the hand mid-turn and settles with the page). The Cat page has a mauve, rainy light.

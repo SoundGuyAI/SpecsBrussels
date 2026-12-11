@@ -1,8 +1,8 @@
 /**
  * CoverHands: the book's lock. On the How to play page (HANDS_SPREAD, under its instructions) the screen shows the
  * dashed outline of two open hands; the page can't be turned on until the player's hand shadows have filled both
- * outlines for HOLD_TIME seconds, and then the book turns to the first level by itself. The dashes turn dark round
- * the outlines as the time runs. Going back to the cover locks it again.
+ * outlines for HOLD_TIME seconds, and then the book turns to the first level by itself. The outlines hide as soon as
+ * both are filled, and come back if the hands slip out. Going back to the cover locks it again.
  *
  * Made and updated by ShadowRenderer (so it needs no scene set-up); talks to the book through PopUpBookRuntime.
  * Editor: the book is never locked (pull it open as usual). To try the pose, hold the mouse on the screen to raise both hands,
@@ -42,10 +42,9 @@ const DASH_PERIOD = 4
 const DASH_STEPS = 8
 const DASH_ON = 5
 const DASH_WIDTH = 0.75
-/** Darkness of the dashes: waiting, round a hand that is in place, and filled as the hold runs. */
+/** Darkness of the dashes: waiting, and round a hand that is in place. */
 const DASH_WAITING = 0.5
 const DASH_FITS = 0.7
-const DASH_FILLED = 0.95
 
 const SCALE = SHADOW.factor * SHADOW.magnify
 
@@ -103,7 +102,7 @@ export class CoverHands {
     const asking = spread === HANDS_SPREAD && !this.opened
     // In the editor the page can also just be pulled over.
     setOpenLocked(!this.opened && !this.isEditor, HANDS_SPREAD)
-    this.visual.enabled = asking
+    if (!asking) this.visual.enabled = false
     this.hands.posedHands = asking ? this.worldPose() : null
     if (!asking) {
       this.held = 0
@@ -121,10 +120,13 @@ export class CoverHands {
     if (this.held >= HOLD_TIME) {
       print("[CoverHands] Hands held in the outlines: on to the first level.")
       this.opened = true
+      this.visual.enabled = false
       requestOpen()
       return
     }
-    this.draw()
+    // Both filled: the outlines are done with (they come back if the hands slip out).
+    this.visual.enabled = this.held === 0
+    if (this.held === 0) this.draw()
   }
 
   /** Whether a hand's shadow fills its outline. */
@@ -152,18 +154,15 @@ export class CoverHands {
 
   private draw(): void {
     const n = this.outline[0].length / DASH_STEPS
-    const filled = Math.floor((this.held / HOLD_TIME) * n)
     // The light drifts a little with the head: redraw a few times a second even when nothing else changes.
-    const key = filled + "/" + this.fits.join() + "/" + Math.floor(getTime() * 4)
+    const key = this.fits.join() + "/" + Math.floor(getTime() * 4)
     if (key === this.drawnKey) return
     this.drawnKey = key
     const verts: number[] = []
     const idx: number[] = []
     for (let hand = 0; hand < 2; hand++) {
       for (let i = 0; i < n; i++) {
-        const done = i < filled
-        this.dash(verts, idx, this.outline[hand], i * DASH_STEPS, done ? DASH_WIDTH * 1.4 : DASH_WIDTH,
-          done ? DASH_FILLED : this.fits[hand] ? DASH_FITS : DASH_WAITING)
+        this.dash(verts, idx, this.outline[hand], i * DASH_STEPS, DASH_WIDTH, this.fits[hand] ? DASH_FITS : DASH_WAITING)
       }
     }
     replaceMesh(this.builder, verts, idx)

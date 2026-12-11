@@ -125,7 +125,7 @@
     - '// @input float gravity = 1.2 {"hint":"Gravity, in screen heights per second squared (lower = slower rocks)."}'
     - '// @input float bounce = 0.25 {"hint":"How bouncy the rocks are on the cliff and the ground (0 = dead, 1 = rubber ball)."}'
     - '// @input float handBounce = 0.35 {"hint":"How bouncy the rocks are on a hand."}'
-    - "// @input float flightTime = 1.3 {\"hint\":\"Seconds an untouched rock flies from the cliff's lip onto the roofs (the window to block it).\"}"
+    - "// @input float flightTime = 1.3 {\"hint\":\"Seconds an untouched rock takes to fall from the cliff's lip into the near house (the window to block it).\"}"
     - '// @input float farDepth = 8 {"hint":"Far houses sheet: distance behind the play paper, cm (parallax)."}'
     - '// @input float confettiSize = 1 {"hint":"Size of the confetti burst when the village is saved (1 = normal, 0 = none)."}'
     - '// @input float digitHeight = 8 {"hint":"Countdown digit height, cm on the screen."}'

@@ -11,8 +11,9 @@
  *  - the rockfall: many small rocks (04-rock.png, solid black), each its own size and spin.
  *
  * A rockfall: after the countdown, small rocks keep breaking loose at the top of the cliff by the trees. They roll
- * down the slope (the cliff's top edge, traced from 01-cliff.png, trees left out) and fly off the sheer face onto
- * the near houses. A small 2D simulation in board cm: circles against the cliff edge, the ground, the house roofs
+ * down the slope (the cliff's top edge, traced from 01-cliff.png, trees left out), roll off the lip of the sheer
+ * face and tumble down in a falling curve into the side of the near houses (no jump: they leave the lip going
+ * the way the slope takes them). A small 2D simulation in board cm: circles against the cliff edge, the ground, the house roofs
  * and the hands; no physics bodies.
  * The hands are a shield: every finger bone and palm edge of each hand shadow is a capsule, swept from last
  * frame's pose to this one (like the Truck level), so rocks bounce off a hand and fall away harmlessly (a rock a
@@ -77,7 +78,7 @@ const HOUSES = [
 ]
 /** House-profile points above this v are buildings (a hit); below it, the mounds they stand on. */
 const BUILDING_V = 0.94
-/** The lip of the cliff (frame u, v): an untouched rock is kicked off here into an arc onto the near houses. */
+/** The lip of the cliff (frame u, v): an untouched rock rolls off here and falls onto the near houses. */
 const LIP_U = 0.262
 const LIP_V = 0.775
 /**
@@ -87,6 +88,23 @@ const LIP_V = 0.775
 const LAND_U0 = 0.555
 const LAND_U1 = 0.635
 const LAND_V = 0.7
+/**
+ * Where a rock rolling off the lip falls to: the left (cliff-side) wall of the near village's tall house, below its
+ * roof and above the mound it stands on (frame u range, v range). The roofs are higher than the lip, so a rock that
+ * just rolls off comes down into the house's side.
+ */
+const FALL_U0 = 0.585
+const FALL_U1 = 0.615
+const FALL_V0 = 0.82
+const FALL_V1 = 0.92
+/** Downward slope a rock keeps as it rolls off the lip (vy = -LIP_DROP x vx), the slope's own fall there. */
+const LIP_DROP = 0.12
+/** Where the rocks that smashed the houses come to rest: on the collapsed house's rubble, [u, v] frame spots. */
+const RUBBLE = [
+  [0.584, 0.955],
+  [0.604, 0.95],
+  [0.594, 0.905]
+]
 /** Frame u where the near row of houses (02-house-bg-1) ends and the far row's buildings begin. */
 const NEAR_ROW_END_U = 0.805
 /** Ground among the near houses, frame u (a rock landing here hits the village). */
@@ -174,12 +192,20 @@ interface Rock {
   ang: number
   spin: number
   r: number
-  /** Kicked off the lip already (once). */
+  /** Rolled off the lip already (once). */
   launched: boolean
+  /** While falling from the lip untouched: the fall's own gravity (cm/s^2), timed to reach the house; 0 = normal. */
+  fallG: number
+  /** Seconds since it rolled off the lip (grazing the lip's edge right after doesn't end the fall). */
+  fallAge: number
   /** A hand has touched it: harmless from then on. */
   deflected: boolean
   /** It hit the village and stopped there (rubble). */
   stuck: boolean
+  /** It has hit the village once: from then on it just bounces and rolls, harmless. */
+  spent: boolean
+  /** Its hit counted against the village: it stays (no fading) so it can end up in the ruins if the house falls. */
+  counted: boolean
   /** Seconds it has been (nearly) still, and since it was stuck. */
   rest: number
   /** Fading out (seconds left, < 0 = not fading). */
@@ -319,7 +345,7 @@ export class RockLevel extends BaseScriptComponent {
   handBounce: number = 0.35
 
   @input
-  @hint("Seconds an untouched rock flies from the cliff's lip onto the roofs (the window to block it).")
+  @hint("Seconds an untouched rock takes to fall from the cliff's lip into the near house (the window to block it).")
   flightTime: number = 1.3
 
   @input
@@ -796,15 +822,22 @@ export class RockLevel extends BaseScriptComponent {
       const lo = Math.max(0.05, Math.min(this.rockSizeMin, this.rockSizeMax))
       const hi = Math.max(lo, this.rockSizeMax)
       const r = this.boulderR * (lo + Math.random() * (hi - lo))
+      // Breaks loose on the slope itself (resting on its surface) and starts rolling down it.
+      const x = this.fx(SPAWN_U0 + Math.random() * (SPAWN_U1 - SPAWN_U0))
+      const vx = 4 + Math.random() * 10
       this.rocks.push({
-        x: this.fx(SPAWN_U0 + Math.random() * (SPAWN_U1 - SPAWN_U0)),
-        y: this.fy(SPAWN_V) + Math.random() * 3,
-        vx: 4 + Math.random() * 10,
+        x,
+        y: this.cliffTopAt(x) + r + 0.1,
+        vx,
         vy: 0,
         ang: Math.random() * Math.PI * 2,
-        spin: 0,
+        spin: -vx / Math.max(0.1, r),
         r,
         launched: false,
+        fallG: 0,
+        fallAge: 0,
+        spent: false,
+        counted: false,
         deflected: false,
         stuck: false,
         rest: 0,
@@ -828,8 +861,11 @@ export class RockLevel extends BaseScriptComponent {
         for (let s = 1; s <= n && !r.stuck; s++) this.step(r, s / n, h, live)
         const sp = Math.abs(r.vx) + Math.abs(r.vy)
         r.rest = sp < 3 ? r.rest + dt : 0
-        // Rocks at rest outside the village, or gone off the screen, fade away (keeps the count low).
-        if (r.fade < 0 && (r.rest > 1 || r.y < -this.halfH - r.r || Math.abs(r.x) > this.halfW + r.r)) r.fade = 0.4
+        // Rocks at rest outside the village, or gone off the screen, fade away (keeps the count low). Rocks that hit
+        // the houses stay while the rockfall is on: if the houses fall, they end up in the ruins.
+        const off = r.y < -this.halfH - r.r || Math.abs(r.x) > this.halfW + r.r
+        const keep = r.counted && this.state === "falling"
+        if (r.fade < 0 && (off || (r.rest > 1 && !keep))) r.fade = 0.4
       }
       this.rocks[w++] = r
     }
@@ -837,11 +873,14 @@ export class RockLevel extends BaseScriptComponent {
   }
 
   private step(r: Rock, t: number, h: number, live: boolean): void {
-    r.vy -= this.g * h
+    r.vy -= (r.fallG > 0 ? r.fallG : this.g) * h
+    if (r.fallG > 0) r.fallAge += h
     r.x += r.vx * h
     r.y += r.vy * h
     r.ang += r.spin * h
     this.collideHands(r, t, h)
+    // A hand that turns a falling rock away hands it back to normal gravity.
+    if (r.deflected) r.fallG = 0
     let touching = false
     // The cliff only reaches x of its last point: skip it for rocks well past it.
     if (r.x - r.r < this.cliffPts[this.cliffPts.length - 2] + 1) touching = this.collidePolyline(r, this.cliffPts)
@@ -849,51 +888,81 @@ export class RockLevel extends BaseScriptComponent {
     if (r.y - r.r < groundY) {
       this.surfaceHit(r, 0, 1, groundY - (r.y - r.r))
       touching = true
-      if (r.x > this.fx(AMONG_U0) && r.x < this.fx(AMONG_U1)) {
-        this.hitVillage(r, r.x, groundY, live)
-        return
-      }
+      if (!r.spent && r.x > this.fx(AMONG_U0) && r.x < this.fx(AMONG_U1)) this.hitVillage(r, r.x, groundY, live)
     }
     if (this.hitTree(r)) return
-    const hit = this.hitsBuilding(r)
-    if (hit) {
-      this.hitVillage(r, hit[0], hit[1], live)
-      return
+    // The houses are solid: a rock hits (counted once), bounces off the walls and rolls down the roofs and mounds.
+    const hp = this.housePts
+    if (r.x + r.r > hp[0] && r.x - r.r < hp[hp.length - 2]) {
+      if (!r.spent) {
+        const hit = this.hitsBuilding(r)
+        if (hit) this.hitVillage(r, hit[0], hit[1], live)
+      }
+      if (this.collidePolyline(r, hp)) touching = true
     }
-    if (touching) r.spin += (-r.vx / Math.max(0.1, r.r) - r.spin) * Math.min(1, 30 * h)
-    this.launchAtLip(r)
+    if (touching) {
+      if (r.fallAge > 0.15) r.fallG = 0
+      r.spin += (-r.vx / Math.max(0.1, r.r) - r.spin) * Math.min(1, 30 * h)
+    }
+    this.rollOffLip(r)
+  }
+
+  /** Height of the cliff's top surface at board x (the slope the rocks roll down), cm. */
+  private cliffTopAt(x: number): number {
+    const p = this.cliffPts
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      if (x >= p[i] && x <= p[i + 2] && p[i + 2] > p[i]) return p[i + 1] + ((x - p[i]) / (p[i + 2] - p[i])) * (p[i + 3] - p[i + 1])
+    }
+    return p[1]
   }
 
   /**
-   * An untouched rock rolling over the lip at the top of the sheer face is kicked up on an arc that comes down on
-   * the near houses' roofs (a random spot along them) in Flight Time seconds.
+   * An untouched rock rolling over the lip at the top of the sheer face rolls off it: it keeps going the way the
+   * slope takes it (forward and a little down, never up) and falls in a curve into the near house's cliff-side wall
+   * (a random spot on it) in Flight Time seconds. The fall's gravity is timed for that, so the hand gets the same
+   * window to block it whatever the screen size.
    */
-  private launchAtLip(r: Rock): void {
+  private rollOffLip(r: Rock): void {
     if (r.launched || r.x < this.fx(LIP_U)) return
     r.launched = true
     if (r.deflected || r.y < this.fy(LIP_V)) return
     const T = Math.max(0.3, this.flightTime) * (0.9 + Math.random() * 0.2)
-    const tx = this.fx(LAND_U0 + Math.random() * (LAND_U1 - LAND_U0))
-    const ty = this.fy(LAND_V) + r.r
+    const tx = this.fx(FALL_U0 + Math.random() * (FALL_U1 - FALL_U0))
+    const ty = this.fy(FALL_V0 + Math.random() * (FALL_V1 - FALL_V0))
     r.vx = (tx - r.x) / T
-    r.vy = (ty - r.y) / T + 0.5 * this.g * T
+    r.vy = -LIP_DROP * r.vx
+    // y(T) = y0 + vy T - g T^2 / 2 = ty
+    r.fallG = Math.max(1, (2 * (r.y + r.vy * T - ty)) / (T * T))
+    r.fallAge = 0
     r.spin = -r.vx / Math.max(0.1, r.r)
   }
 
   /**
-   * A rock reaches the village and stops there (rubble). Untouched rocks count while the rockfall is on: dust and a
-   * shake each time, and at Hits To Fail the near houses are smashed and the round fails.
+   * A rock reaches the village: it hits (dust), knocks back off the house and falls, rolling to a stop (the house
+   * surfaces bounce it). Untouched rocks count while the rockfall is on, once each: a shake each time, and at Hits To
+   * Fail the near houses are smashed and the round fails.
    */
   private hitVillage(r: Rock, x: number, y: number, live: boolean): void {
-    r.stuck = true
-    r.vx = r.vy = r.spin = 0
-    const counts = live && !r.deflected && this.state === "falling"
-    this.dustPuff(x, y, r.r, counts ? 14 : 5)
-    if (!counts) {
-      r.fade = 1.2
+    // Once the houses are smashed, a rock that reaches them stays in the ruins.
+    if (this.smashed) {
+      r.stuck = true
+      r.spent = true
+      r.vx = r.vy = r.spin = 0
+      r.fade = -1
+      this.dustPuff(x, y, r.r, 6)
       return
     }
+    r.spent = true
+    r.fallG = 0
+    // Knocked back the way it came, with a little hop, spinning the other way.
+    r.vx = -Math.abs(r.vx) * 0.35
+    r.vy = Math.max(r.vy * 0.2, 6)
+    r.spin = -r.vx / Math.max(0.1, r.r)
+    const counts = live && !r.deflected && this.state === "falling"
+    this.dustPuff(x, y, r.r, counts ? 14 : 5)
+    if (!counts) return
     if (x >= this.fx(NEAR_ROW_END_U)) return // the far row has no smashed art: just the dust
+    r.counted = true
     this.hits++
     this.shakeAt = this.time
     this.shakeAmp = 0.5
@@ -1042,6 +1111,7 @@ export class RockLevel extends BaseScriptComponent {
   /** The village is hit too often: the near houses are smashed, the screen shakes, dust, a thud. */
   private crash(x: number, y: number, size: number): void {
     this.setSmashed(true)
+    this.buryInRuins()
     this.shakeAt = this.time
     this.shakeAmp = 1.2
     this.dustPuff(x, y, size * 1.6, 18)
@@ -1053,6 +1123,25 @@ export class RockLevel extends BaseScriptComponent {
       this.sfx.playFail()
     }
     print("[RockLevel] Crash! The rocks smashed the houses. Fail: retry.")
+  }
+
+  /**
+   * The rocks that smashed the houses come to rest in the ruins of the collapsed (cliff-side) house, piled on its
+   * rubble, and stay there until the retry.
+   */
+  private buryInRuins(): void {
+    let i = 0
+    for (const r of this.rocks) {
+      if (!r.counted) continue
+      const spot = RUBBLE[i % RUBBLE.length]
+      const lift = Math.floor(i / RUBBLE.length) * 1.4
+      r.x = this.fx(spot[0])
+      r.y = this.fy(spot[1]) + r.r * (1 + lift)
+      r.vx = r.vy = r.spin = 0
+      r.stuck = true
+      r.fade = -1
+      i++
+    }
   }
 
   private setSmashed(on: boolean): void {

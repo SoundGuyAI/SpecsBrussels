@@ -62,6 +62,7 @@ export class RetrySign {
   /** When it starts rising / sinking (s), < 0 = not. */
   private upAt = -1
   private downAt = -1
+  private drawnKey = ""
   private r = 1
   private g = 1
   private b = 1
@@ -125,8 +126,13 @@ export class RetrySign {
       }
       rise *= 1 - d * d * (3 - 2 * d)
     }
+    // The light drifts a little with the head: redraw a few times a second even when nothing else changes.
+    const key = rise.toFixed(3) + "/" + Math.ceil(secondsLeft) + "/" + Math.floor(now * 4)
+    if (!this.visual.enabled || key !== this.drawnKey) {
+      this.drawnKey = key
+      this.draw(rise, secondsLeft)
+    }
     this.visual.enabled = true
-    this.draw(rise, secondsLeft)
   }
 
   private draw(rise: number, secondsLeft: number): void {

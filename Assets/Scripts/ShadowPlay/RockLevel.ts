@@ -35,10 +35,11 @@ import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {isLevelOn} from "./LevelGate"
 import {drawCountdown} from "./Countdown"
+import {addPlayTime, pageSolved, showSuccess, startPage} from "./LevelProgress"
 import {RETRY_DELAY, RetrySign} from "./RetrySign"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
-type State = "hidden" | "countdown" | "falling" | "won" | "failed"
+type State = "hidden" | "countdown" | "falling" | "won" | "failed" | "done"
 
 /** The art frame (the layout's 1822 x 1080, the ground on its bottom edge), px. */
 const FRAME_W = 1822
@@ -166,6 +167,8 @@ const CLOUDS = [
 const CONTENT_TOP_V = 0.41
 /** The ground line sits this far up the lamp's bright area (from its bottom edge), so the ground reads in the light. */
 const GROUND_IN_POOL = 0.17
+/** How far the art is sunk into the ground, cm: its faded bottom edge would show as a thin line of light. */
+const ART_SINK = 0.8
 /** "Bright": the lamp light at least this share of its brightest, down the middle of the wall. */
 const POOL_BRIGHT = 0.55
 
@@ -351,14 +354,6 @@ export class RockLevel extends BaseScriptComponent {
   @hint("The RETRY sign counts down from this (1 to 5); a new rockfall comes when it ends.")
   retryTime: number = 3
 
-  @input
-  @hint("After a win, turn to the next page by itself (else the level just starts again).")
-  autoTurnOnWin: boolean = true
-
-  @input
-  @hint("How long the automatic page turn takes, s (medium = 1.4).")
-  autoTurnTime: number = 1.4
-
   /** The near houses are shown smashed (after the village is hit, until the next rockfall). */
   private smashed = false
   private far: ArtLayer
@@ -382,7 +377,6 @@ export class RockLevel extends BaseScriptComponent {
   private ridx: number[] = []
 
   private state: State = "hidden"
-  private pageTurnAsked = false
   private timer = 0
   private time = 0
   private layoutKey = ""
@@ -578,7 +572,7 @@ export class RockLevel extends BaseScriptComponent {
     for (const layer of [this.far, this.paper]) {
       const k = layer.depth > 0 ? (dist + layer.depth) / dist : 1
       const ox = (layer.depth > 0 ? eye.x * (1 - k) : 0) + sh[0]
-      const oy = (layer.depth > 0 ? eye.y * (1 - k) : 0) + sh[1]
+      const oy = (layer.depth > 0 ? eye.y * (1 - k) : 0) + sh[1] - ART_SINK
       this.frameQuad(layer.builder, ox, oy, k, 0.06 - layer.depth * toward)
     }
     // The rocks: one square each around its centre (same width and height: round), turned by its angle.
@@ -609,7 +603,7 @@ export class RockLevel extends BaseScriptComponent {
     {
       const k = (dist + this.treeLayer.depth) / dist
       const ox = eye.x * (1 - k) + sh[0]
-      const oy = eye.y * (1 - k) + sh[1]
+      const oy = eye.y * (1 - k) + sh[1] - ART_SINK
       const z = 0.06 - this.treeLayer.depth * toward
       for (const t of this.trees) {
         const c = TREE_CELLS[t.cell]
@@ -728,7 +722,6 @@ export class RockLevel extends BaseScriptComponent {
     if (!this.isActive()) {
       if (this.state !== "hidden") {
         this.state = "hidden"
-        this.pageTurnAsked = false
         this.bits.length = 0
         this.resetRound()
         this.prevValid[0] = this.prevValid[1] = false
@@ -739,12 +732,14 @@ export class RockLevel extends BaseScriptComponent {
       return
     }
     if (this.state === "hidden") {
+      startPage()
       this.layout(true)
       this.setShown(true)
       if (this.sfx) this.sfx.startBalloonAmbient()
       print("[RockLevel] Rock Rescue: save the village. 3, 2, 1...")
       this.startCountdown()
     }
+    if (this.state === "done") return
     this.layout(false)
     const light = this.shadows.lightAt(0, 0)
     this.lr = light.x
@@ -761,6 +756,7 @@ export class RockLevel extends BaseScriptComponent {
         if (this.timer <= 0) this.startFalling()
         break
       case "falling":
+        addPlayTime(dt)
         this.spawn(dt)
         this.simulate(dt, true)
         // A rock may just have smashed the houses: that is a fail, however long the hold was.
@@ -769,7 +765,7 @@ export class RockLevel extends BaseScriptComponent {
       case "won":
         this.simulate(dt, false)
         this.timer -= dt
-        if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
+        if (this.timer <= 0) this.finish()
         break
       case "failed":
         this.simulate(dt, false)
@@ -783,12 +779,11 @@ export class RockLevel extends BaseScriptComponent {
     this.retry.update(this.state === "failed" ? this.timer : 0)
   }
 
-  private turnPageAfterWin(): boolean {
-    if (this.pageTurnAsked) return true
-    if (!this.autoTurnOnWin || !this.popUpBook) return false
-    this.pageTurnAsked = this.popUpBook.turnToNextPage(Math.max(0.3, this.autoTurnTime) * 1000)
-    if (this.pageTurnAsked) print("[RockLevel] Won: turning to the next page.")
-    return this.pageTurnAsked
+  /** After a win: the success page has the screen until the page is turned. */
+  private finish(): void {
+    this.state = "done"
+    this.setShown(false)
+    showSuccess()
   }
 
   // ---------- holding the rockfall back ----------
@@ -1074,6 +1069,7 @@ export class RockLevel extends BaseScriptComponent {
 
   private win(): void {
     this.state = "won"
+    pageSolved("rock")
     this.timer = 3.5
     print("[RockLevel] The rockfall is held back: the village is saved!")
     if (this.sfx) this.sfx.playSuccess()

@@ -25,12 +25,13 @@ import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProv
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
 import {drawCountdown} from "./Countdown"
+import {addPlayTime, pageSolved, showSuccess, startPage} from "./LevelProgress"
 import {RETRY_DELAY, RetrySign} from "./RetrySign"
 
 /** How far behind the play paper the small bird flies, cm (the back layer, like the Rock level's far houses). */
 const BIRD_DEPTH = 8
 
-type State = "hidden" | "countdown" | "flying" | "won" | "caught"
+type State = "hidden" | "countdown" | "flying" | "won" | "caught" | "done"
 
 /** Texture aspect (height / width) of the baked sprites. */
 const HAWK_ASPECT = 270 / 320
@@ -144,14 +145,6 @@ export class BirdLevel extends BaseScriptComponent {
   @hint("Countdown digit height, cm on the screen.")
   digitHeight: number = 8
 
-  @input
-  @hint("After a win, turn to the next page by itself (else the level just starts again).")
-  autoTurnOnWin: boolean = true
-
-  @input
-  @hint("How long the automatic page turn takes, s (medium = 1.4).")
-  autoTurnTime: number = 1.4
-
   private hawkTex: Texture[] = []
   private hawkGrabTex: Texture
   private birdTex: Texture[] = []
@@ -167,7 +160,6 @@ export class BirdLevel extends BaseScriptComponent {
   private si: number[] = []
 
   private state: State = "hidden"
-  private pageTurnAsked = false
   private timer = 0
   private time = 0
   private lr = 1
@@ -327,7 +319,6 @@ export class BirdLevel extends BaseScriptComponent {
     if (!this.isActive()) {
       if (this.state !== "hidden") {
         this.state = "hidden"
-        this.pageTurnAsked = false
         this.bits.length = 0
         this.setShown(false)
         this.retry.hide()
@@ -336,12 +327,14 @@ export class BirdLevel extends BaseScriptComponent {
       return
     }
     if (this.state === "hidden") {
+      startPage()
       this.setShown(true)
       this.makeSky()
       if (this.sfx) this.sfx.startBirdAmbient()
       print("[BirdLevel] Bird: get the little bird across; keep the hawk off it with your hands. 3, 2, 1...")
       this.startCountdown()
     }
+    if (this.state === "done") return
     const light = this.shadows.lightAt(0, 0)
     this.lr = light.x
     this.lg = light.y
@@ -361,6 +354,7 @@ export class BirdLevel extends BaseScriptComponent {
         }
         break
       case "flying":
+        addPlayTime(dt)
         this.updateBird(dt)
         this.updateHawk(dt)
         this.checkOutcome()
@@ -369,7 +363,7 @@ export class BirdLevel extends BaseScriptComponent {
         this.updateBird(dt)
         this.hawkLeave(dt)
         this.timer -= dt
-        if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
+        if (this.timer <= 0) this.finish()
         break
       case "caught":
         this.hawkCarry(dt)
@@ -399,13 +393,11 @@ export class BirdLevel extends BaseScriptComponent {
     this.timer = 3
   }
 
-  /** After a win: turn to the next page (true), or false to just play again. */
-  private turnPageAfterWin(): boolean {
-    if (this.pageTurnAsked) return true
-    if (!this.autoTurnOnWin || !this.popUpBook) return false
-    this.pageTurnAsked = this.popUpBook.turnToNextPage(Math.max(0.3, this.autoTurnTime) * 1000)
-    if (this.pageTurnAsked) print("[BirdLevel] Won: turning to the next page.")
-    return this.pageTurnAsked
+  /** After a win: the success page has the screen until the page is turned. */
+  private finish(): void {
+    this.state = "done"
+    this.setShown(false)
+    showSuccess()
   }
 
   // ---------- the small bird ----------
@@ -525,6 +517,7 @@ export class BirdLevel extends BaseScriptComponent {
     // Escaped off the right edge.
     if (this.bx > this.halfW + this.birdW * 0.6) {
       this.state = "won"
+      pageSolved("bird")
       this.timer = 3
       print("[BirdLevel] The little bird got away: success!")
       if (this.sfx) this.sfx.playSuccess(0.4)

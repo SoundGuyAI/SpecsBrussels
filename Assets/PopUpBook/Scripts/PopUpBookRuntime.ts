@@ -50,3 +50,14 @@ export function requestOpen(): void {
 export function addSpreadListener(cb: (spread: number) => void): void {
   bookRuntime.spreadListeners.push(cb)
 }
+
+let pageGate: ((spread: number) => boolean) | null = null
+
+/** Whether the player may turn forward from a spread (LevelProgress: not from an unsolved level). */
+export function setPageGate(gate: (spread: number) => boolean): void {
+  pageGate = gate
+}
+
+export function canTurnOnFrom(spread: number): boolean {
+  return !pageGate || pageGate(spread)
+}

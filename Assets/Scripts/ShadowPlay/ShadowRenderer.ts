@@ -4,6 +4,7 @@ import {FINGER_STARTS, HandPoseSource, JOINT_COUNT, PALM_LOOP} from "./HandPoseS
 import {CoverHands} from "./CoverHands"
 import {pageLight} from "./PageLight"
 import {Projector} from "./Projector"
+import {StarPage} from "./StarPage"
 import {createFlatBuilder, FLOATS_PER_VERTEX} from "./FlatMesh"
 import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 
@@ -43,10 +44,10 @@ for (let i = 0; i < RING; i++) {
 // The light pool is rebuilt at most this often (s) while the lamp drifts with the head.
 const POOL_REFRESH = 0.25
 const BONE_VERTS = 8 // 4 across x 2 ends
-// Fine grid: the light's fade is drawn by vertex colours, so a coarse grid shows as blocks and bands.
-// It is only rebuilt when the lamp or the screen moves (see render()).
-const POOL_COLS = 72
-const POOL_ROWS = 72
+// The light's fade is drawn by vertex colours: a coarser grid than this shows as blocks and bands, a finer one is slow to rebuild.
+// It is rebuilt when the lamp or the screen moves, or the colour blends as a page turns (see render()).
+const POOL_COLS = 40
+const POOL_ROWS = 40
 
 /** Finger radius (cm) per joint slot in a finger: [toWrist, knuckle, mid, upper, tip]. */
 // Real adult finger widths (~2.2 cm at the knuckle, ~1.7 cm at the tip), so neighbouring fingers that touch
@@ -173,6 +174,8 @@ export class ShadowRenderer extends BaseScriptComponent {
   private coverHands: CoverHands | null = null
   /** The old lantern behind the player, and its beam (only on the book's wall). */
   private projector: Projector | null = null
+  /** The stars shown once a page is solved (only on the book's wall). */
+  private starPage: StarPage | null = null
   private perHandVerts = 0
 
   onAwake(): void {
@@ -193,11 +196,13 @@ export class ShadowRenderer extends BaseScriptComponent {
       if (!this.board.isPinned) return
       this.coverHands = new CoverHands(this.board, this, this.hands)
       this.projector = new Projector(this.board, this)
+      this.starPage = new StarPage(this.board, this)
     })
     this.createEvent("LateUpdateEvent").bind(() => {
       this.render()
       if (this.coverHands) this.coverHands.update()
       if (this.projector) this.projector.update()
+      if (this.starPage) this.starPage.update()
     })
   }
 

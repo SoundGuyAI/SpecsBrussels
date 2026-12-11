@@ -28,9 +28,10 @@ import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
 import {drawCountdown} from "./Countdown"
+import {addPlayTime, pageSolved, showSuccess, startPage} from "./LevelProgress"
 import {RETRY_DELAY, RetrySign} from "./RetrySign"
 
-type State = "hidden" | "countdown" | "flying" | "won" | "lost"
+type State = "hidden" | "countdown" | "flying" | "won" | "lost" | "done"
 
 /** Width / height of the art frame (ground_front_1400x1000.png). */
 const FRAME_ASPECT = 1.4
@@ -252,14 +253,6 @@ export class BalloonLevel extends BaseScriptComponent {
   @hint("Countdown digit height, cm on the screen.")
   digitHeight: number = 8
 
-  @input
-  @hint("After a win, turn to the next page by itself (else the level just starts again).")
-  autoTurnOnWin: boolean = true
-
-  @input
-  @hint("How long the automatic page turn takes, s (medium = 1.4).")
-  autoTurnTime: number = 1.4
-
   private far: ArtLayer
   private near: ArtLayer
   private ground: ArtLayer
@@ -273,7 +266,6 @@ export class BalloonLevel extends BaseScriptComponent {
   private idx: number[] = []
 
   private state: State = "hidden"
-  private pageTurnAsked = false
   private timer = 0
   private time = 0
   /** The RETRY sign (the same on every level). */
@@ -623,18 +615,19 @@ export class BalloonLevel extends BaseScriptComponent {
     if (!this.isActive()) {
       if (this.state !== "hidden") {
         this.state = "hidden"
-        this.pageTurnAsked = false
         this.setShown(false)
         this.retry.hide()
       }
       return
     }
     if (this.state === "hidden") {
+      startPage()
       this.layout(true)
       this.setShown(true)
       print("[BalloonLevel] Balloon: pop the balloons before the parcel blows away. 3, 2, 1...")
       this.startCountdown()
     }
+    if (this.state === "done") return
     this.layout(false)
     const light = this.shadows.lightAt(0, 0)
     this.lr = light.x
@@ -658,6 +651,7 @@ export class BalloonLevel extends BaseScriptComponent {
         }
         break
       case "flying":
+        addPlayTime(dt)
         this.checkPops()
         this.simulate(dt)
         this.checkEnd(dt)
@@ -665,7 +659,7 @@ export class BalloonLevel extends BaseScriptComponent {
       case "won":
         this.simulate(dt)
         this.timer -= dt
-        if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
+        if (this.timer <= 0) this.finish()
         break
       case "lost":
         this.simulate(dt)
@@ -678,12 +672,11 @@ export class BalloonLevel extends BaseScriptComponent {
     this.retry.update(this.state === "lost" ? this.timer : 0)
   }
 
-  private turnPageAfterWin(): boolean {
-    if (this.pageTurnAsked) return true
-    if (!this.autoTurnOnWin || !this.popUpBook) return false
-    this.pageTurnAsked = this.popUpBook.turnToNextPage(Math.max(0.3, this.autoTurnTime) * 1000)
-    if (this.pageTurnAsked) print("[BalloonLevel] Won: turning to the next page.")
-    return this.pageTurnAsked
+  /** After a win: the success page has the screen until the page is turned. */
+  private finish(): void {
+    this.state = "done"
+    this.setShown(false)
+    showSuccess()
   }
 
   // ---------- the parcel (2D rigid body) ----------
@@ -806,6 +799,7 @@ export class BalloonLevel extends BaseScriptComponent {
     this.stillFor = resting ? this.stillFor + dt : 0
     if (n === 0 && this.stillFor > 0.4) {
       this.state = "won"
+      pageSolved("balloon")
       this.timer = 2.5
       print("[BalloonLevel] The parcel landed: success!")
       if (this.sfx) this.sfx.playSuccess()

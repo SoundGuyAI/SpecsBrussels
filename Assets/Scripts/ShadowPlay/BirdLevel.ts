@@ -11,7 +11,7 @@
  *  - The small bird flies on from the left and tries to reach the right. Past half way the hawk swoops down from
  *    above to snatch it.
  *  - The hands are walls: the hawk bounces off them and tries to fly up and over or down and under to get the
- *    bird. Never touch the small bird: its wings stop and it drops out of the sky (fail).
+ *    bird. The small bird flies one layer further back (lighter, with head parallax): it passes behind the hands.
  *  - Small bird reaches the right edge: win (the hawk gives up). Hawk reaches it: it flies off with the bird in its
  *    claws: fail, and the level counts down again.
  * Collisions with the hands are worked out directly against the hand shadow's bones (capsules), every frame.
@@ -21,11 +21,15 @@ import {FINGER_STARTS, JOINT_COUNT, PALM_LOOP} from "./HandPoseSource"
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
+import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
-import {RetrySign, countdownY} from "./RetrySign"
+import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
 
-type State = "hidden" | "countdown" | "flying" | "won" | "caught" | "dropped"
+/** How far behind the play paper the small bird flies, cm (the back layer, like the Rock level's far houses). */
+const BIRD_DEPTH = 8
+
+type State = "hidden" | "countdown" | "flying" | "won" | "caught"
 
 /** Points along a circular arc, angles in degrees (y up), in digit units (1 = digit height). */
 function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
@@ -191,8 +195,6 @@ export class BirdLevel extends BaseScriptComponent {
   private bvx = 0
   private bvy = 0
   private laneY = 0
-  /** The wing frame the small bird froze on when it was touched. */
-  private dropFrame = 0
   // Hawk.
   private hawkOn = false
   private hx = 0
@@ -352,7 +354,7 @@ export class BirdLevel extends BaseScriptComponent {
       this.setShown(true)
       this.makeSky()
       if (this.sfx) this.sfx.startBirdAmbient()
-      print("[BirdLevel] Bird: get the little bird across; keep the hawk off it with your hands (never touch the bird). 3, 2, 1...")
+      print("[BirdLevel] Bird: get the little bird across; keep the hawk off it with your hands. 3, 2, 1...")
       this.startCountdown()
     }
     const light = this.shadows.lightAt(0, 0)
@@ -384,12 +386,6 @@ export class BirdLevel extends BaseScriptComponent {
         this.timer -= dt
         if (this.timer <= 0 && !this.turnPageAfterWin()) this.startCountdown()
         break
-      case "dropped":
-        this.fall(dt)
-        this.hawkLeave(dt)
-        this.timer -= dt
-        if (this.timer <= 0) this.startCountdown()
-        break
       case "caught":
         this.hawkCarry(dt)
         this.timer -= dt
@@ -399,7 +395,7 @@ export class BirdLevel extends BaseScriptComponent {
     this.updateStreaks(dt)
     this.updateBits(dt)
     this.draw()
-    this.retry.update(this.state === "dropped" || this.state === "caught" ? this.timer : 0)
+    this.retry.update(this.state === "caught" ? this.timer : 0)
   }
 
   private startCountdown(): void {
@@ -435,29 +431,6 @@ export class BirdLevel extends BaseScriptComponent {
     const wantVy = (this.laneY + Math.sin(this.time * 2.3) * this.board.height * 0.025 - this.by) * 2.5
     this.bvx += (sp - this.bvx) * Math.min(1, dt * 3)
     this.bvy += (wantVy - this.bvy) * Math.min(1, dt * 4)
-    this.bx += this.bvx * dt
-    this.by += this.bvy * dt
-    // Never touch the little bird: its wings stop and it drops.
-    if (this.state === "flying" && this.pushOutOfHands(this.bx, this.by, this.birdR)) this.drop()
-  }
-
-  /** Touched: the wings freeze and the little bird drops out of the sky (fail). */
-  private drop(): void {
-    this.state = "dropped"
-    this.retry.raise()
-    this.timer = 3
-    this.dropFrame = Math.floor(this.time * 12) % this.birdTex.length
-    this.bvx *= 0.4
-    this.bvy = Math.max(0, this.bvy) + this.birdSpeed * 0.3
-    print("[BirdLevel] You touched the little bird: it dropped. Fail.")
-    if (this.sfx) this.sfx.playFail()
-    this.feathers(this.bx, this.by)
-  }
-
-  /** The little bird falling: gravity, and it drifts left with the scenery as it loses speed. */
-  private fall(dt: number): void {
-    this.bvx += (-this.birdSpeed * 0.3 - this.bvx) * Math.min(1, dt * 1.5)
-    this.bvy -= this.board.height * 1.6 * dt
     this.bx += this.bvx * dt
     this.by += this.bvy * dt
   }
@@ -554,7 +527,7 @@ export class BirdLevel extends BaseScriptComponent {
       const dy = c[1] - this.by
       if (dx * dx + dy * dy < Math.pow(this.birdR * 1.4, 2)) {
         this.state = "caught"
-        this.timer = 3
+        this.timer = RETRY_DELAY + 3
         this.retry.raise()
         this.setTex(this.hawk, this.hawkGrabTex, true)
         this.hawkFacing = 1
@@ -855,9 +828,15 @@ export class BirdLevel extends BaseScriptComponent {
 
     // The small bird (hidden once the hawk has it).
     if (this.state !== "caught" && this.state !== "hidden") {
-      const f = this.state === "dropped" ? this.dropFrame : Math.floor(this.time * 12) % this.birdTex.length
+      const f = Math.floor(this.time * 12) % this.birdTex.length
       this.setTex(this.bird, this.birdTex[f], false)
-      this.quad(this.bx, this.by, this.birdW, this.birdW * BIRD_ASPECT, false, 0.1)
+      // On the back layer: seen from the eyes, it lines up with the play paper's middle.
+      const eye = this.board.worldToLocal(WorldCameraFinderProvider.getInstance().getWorldPosition())
+      const dist = Math.max(20, Math.abs(eye.z))
+      const k = (dist + BIRD_DEPTH) / dist
+      const z = 0.05 - BIRD_DEPTH * (eye.z >= 0 ? 1 : -1)
+      const w = this.birdW * k
+      this.quad(eye.x * (1 - k) + this.bx * k, eye.y * (1 - k) + this.by * k, w, w * BIRD_ASPECT, false, z)
     }
     this.flush(this.bird)
 

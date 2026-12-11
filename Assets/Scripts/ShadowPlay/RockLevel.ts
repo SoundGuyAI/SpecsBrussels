@@ -34,7 +34,7 @@ import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {isLevelOn} from "./LevelGate"
-import {RetrySign, countdownY} from "./RetrySign"
+import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
 type State = "hidden" | "countdown" | "falling" | "won" | "failed"
@@ -1100,7 +1100,7 @@ export class RockLevel extends BaseScriptComponent {
     this.confettiBurst(this.fx(0.8), this.fy(0.78), Math.round(30 * k))
   }
 
-  /** The village is hit too often: the near houses are smashed, the screen shakes, dust, a thud, and RETRY at once. */
+  /** The village is hit too often: the near houses are smashed, the screen shakes, dust, a thud, FAIL and RETRY. */
   private crash(x: number, y: number, size: number): void {
     this.setSmashed(true)
     this.buryInRuins()
@@ -1108,7 +1108,7 @@ export class RockLevel extends BaseScriptComponent {
     this.shakeAmp = 1.2
     this.dustPuff(x, y, size * 1.6, 18)
     this.state = "failed"
-    this.timer = Math.max(1, Math.min(5, Math.round(this.retryTime)))
+    this.timer = RETRY_DELAY + Math.max(1, Math.min(5, Math.round(this.retryTime)))
     this.retry.raise()
     if (this.sfx) {
       this.sfx.resetCountdownTicks()

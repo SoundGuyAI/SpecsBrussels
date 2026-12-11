@@ -1,6 +1,8 @@
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowLamp} from "./ShadowLamp"
 import {FINGER_STARTS, HandPoseSource, JOINT_COUNT, PALM_LOOP} from "./HandPoseSource"
+import {CoverHands} from "./CoverHands"
+import {Projector} from "./Projector"
 import {createFlatBuilder, FLOATS_PER_VERTEX} from "./FlatMesh"
 import {LAYOUT, SHADOW} from "../../PopUpBook/Scripts/PopUpBookSceneContracts"
 
@@ -166,6 +168,10 @@ export class ShadowRenderer extends BaseScriptComponent {
   private thickScale = [-1, -1]
 
   private bones: number[][] = []
+  /** The hand pose that opens the book (only on the book's wall). */
+  private coverHands: CoverHands | null = null
+  /** The old lantern behind the player, and its beam (only on the book's wall). */
+  private projector: Projector | null = null
   private perHandVerts = 0
 
   onAwake(): void {
@@ -182,7 +188,16 @@ export class ShadowRenderer extends BaseScriptComponent {
     }
     this.buildPool()
     this.buildShadow()
-    this.createEvent("LateUpdateEvent").bind(() => this.render())
+    this.createEvent("OnStartEvent").bind(() => {
+      if (!this.board.isPinned) return
+      this.coverHands = new CoverHands(this.board, this, this.hands)
+      this.projector = new Projector(this.board, this)
+    })
+    this.createEvent("LateUpdateEvent").bind(() => {
+      this.render()
+      if (this.coverHands) this.coverHands.update()
+      if (this.projector) this.projector.update()
+    })
   }
 
   // ---------- light pool ----------
@@ -363,7 +378,8 @@ export class ShadowRenderer extends BaseScriptComponent {
     visual.setRenderOrder(this.board.isPinned ? 7 : 2)
   }
 
-  private jointRadius(j: number): number {
+  /** A joint's finger / wrist radius, cm (before fingerWidth). */
+  jointRadius(j: number): number {
     if (j === 0) return WRIST_RADIUS
     const finger = Math.floor((j - 1) / 5)
     const slot = (j - 1) % 5

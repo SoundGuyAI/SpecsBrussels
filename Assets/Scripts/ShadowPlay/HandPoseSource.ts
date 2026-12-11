@@ -23,14 +23,15 @@ import {ShadowBoard} from "./ShadowBoard"
  * Mouse hand (editor): hold the mouse button on the screen for a steady right hand pointing left,
  * seen side-on (palm down).
  * The shadow of its middle fingertip sits under the pointer; let go and the hand goes away.
+ * While something asks for a two-hand pose (posedHands: the book's cover), the mouse raises both hands in that pose.
  */
 export const JOINT_COUNT = 26
 export const FINGER_STARTS = [1, 6, 11, 16, 21]
 /** Palm outline: wrist, thumb base, index/middle/ring/pinky knuckles. */
 export const PALM_LOOP = [0, 2, 7, 12, 17, 22]
 
-/** Ghost-hand layout, hand-local cm: [side (toward thumb), forward (toward fingertips)]. */
-const GHOST_LAYOUT: number[][] = [
+/** An open hand, hand-local cm: [side (toward thumb), forward (toward fingertips)]. */
+export const HAND_LAYOUT: number[][] = [
   [0, 0], // wrist
   [1.6, 1.2], [2.8, 3.0], [3.9, 5.0], [4.8, 7.0], [5.4, 8.7], // thumb
   // Fingers held together (side by side, touching), like a flat shadow-puppet hand.
@@ -42,14 +43,15 @@ const GHOST_LAYOUT: number[][] = [
 
 /** Mouse hand, seen side-on: the same hand with the thumb tucked along under the index finger. */
 const MOUSE_THUMB: number[][] = [[1.6, 1.2], [2.4, 3.0], [2.8, 5.0], [3.0, 7.0], [3.0, 8.7]]
-const MOUSE_LAYOUT: number[][] = GHOST_LAYOUT.map((p, i) => (i >= 1 && i <= 5 ? MOUSE_THUMB[i - 1] : p))
+const MOUSE_LAYOUT: number[][] = HAND_LAYOUT.map((p, i) => (i >= 1 && i <= 5 ? MOUSE_THUMB[i - 1] : p))
 /** Height (cm) of each joint in a thumb / finger: the knuckles arch a little and the thumb hangs just below. */
 const MOUSE_THUMB_LIFT = [-0.5, -1.0, -1.3, -1.3, -1.2]
 const MOUSE_FINGER_LIFT = [0.2, 0.6, 0.4, 0.1, -0.2]
-const MOUSE_LIFT: number[] = GHOST_LAYOUT.map((_, i) =>
+const MOUSE_LIFT: number[] = HAND_LAYOUT.map((_, i) =>
   i === 0 ? 0 : i <= 5 ? MOUSE_THUMB_LIFT[i - 1] : MOUSE_FINGER_LIFT[(i - 1) % 5]
 )
 const MIDDLE_TIP = 15
+const MIDDLE_KNUCKLE = 12
 const RIGHT_HAND = 1
 /** How quickly the mouse hand catches up with the pointer (1/s). */
 const MOUSE_FOLLOW = 25
@@ -74,6 +76,9 @@ export class HandPoseSource extends BaseScriptComponent {
   @input
   @hint("Board pinned to the book's wall: where Ghost Hands rest above the book when the mouse isn't pointing, cm.")
   ghostRestHeight: number = 14
+
+  /** The pose (world joints of the left and right hands) the mouse raises instead of its one hand, or null. */
+  posedHands: vec3[][] | null = null
 
   private hands: TrackedHand[] = []
   private camera: WorldCameraFinderProvider
@@ -161,11 +166,18 @@ export class HandPoseSource extends BaseScriptComponent {
 
   /** True when the mouse is holding up this hand (the right one, in the editor). */
   private isMouseHand(handIndex: number): boolean {
-    return handIndex === RIGHT_HAND && this.mouseTip !== null
+    return this.mouseTip !== null && (handIndex === RIGHT_HAND || this.posedHands !== null)
   }
 
   /** Right hand held level and side-on: pointing left, palm down, thumb side toward the player. */
-  private mousePose(out: vec3[]): void {
+  private mousePose(handIndex: number, out: vec3[]): void {
+    if (this.posedHands) {
+      // The pose, with the point between the two middle knuckles under the pointer.
+      const [left, right] = this.posedHands
+      const by = this.mouseTip.sub(left[MIDDLE_KNUCKLE].add(right[MIDDLE_KNUCKLE]).uniformScale(0.5))
+      for (let i = 0; i < JOINT_COUNT; i++) out[i] = this.posedHands[handIndex][i].add(by)
+      return
+    }
     const fwd = this.board.right().uniformScale(-1)
     const side = this.board.normal()
     const up = this.board.up()
@@ -229,7 +241,7 @@ export class HandPoseSource extends BaseScriptComponent {
    */
   getJoints(handIndex: number, out: vec3[]): boolean {
     if (this.isGhost(handIndex)) {
-      if (this.isMouseHand(handIndex)) this.mousePose(out)
+      if (this.isMouseHand(handIndex)) this.mousePose(handIndex, out)
       else this.ghostPose(handIndex, out)
       return true
     }
@@ -272,7 +284,7 @@ export class HandPoseSource extends BaseScriptComponent {
     const wrist = centre.sub(fwd.uniformScale(9))
 
     for (let i = 0; i < JOINT_COUNT; i++) {
-      const [s, f] = GHOST_LAYOUT[i]
+      const [s, f] = HAND_LAYOUT[i]
       // Curl joints past the knuckles toward the palm (toward the board).
       const fingerIndex = i === 0 ? -1 : Math.floor((i - 1) / 5)
       const jointInFinger = i === 0 ? 0 : (i - 1) % 5

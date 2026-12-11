@@ -12,6 +12,10 @@ export interface WallRect {
 export const bookRuntime = {
   wallRect: {width: 130, height: 64, centerY: 9} as WallRect,
   spreadIndex: 0,
+  /** The closed book can't be pulled open (CoverHands: the hand pose on the cover comes first). */
+  openLocked: false,
+  /** The book has been asked to open by itself. */
+  openRequested: false,
   spreadListeners: [] as ((spread: number) => void)[]
 }
 
@@ -31,6 +35,16 @@ export function setSpreadIndex(spread: number): void {
 
 export function getSpreadIndex(): number {
   return bookRuntime.spreadIndex
+}
+
+export function setOpenLocked(locked: boolean): void {
+  bookRuntime.openLocked = locked
+}
+
+/** Opens the closed book by itself (the turn controller does it as soon as it can). */
+export function requestOpen(): void {
+  bookRuntime.openLocked = false
+  bookRuntime.openRequested = true
 }
 
 export function addSpreadListener(cb: (spread: number) => void): void {

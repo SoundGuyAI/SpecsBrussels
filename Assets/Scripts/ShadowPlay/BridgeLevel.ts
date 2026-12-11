@@ -31,7 +31,7 @@ import {ShadowSubtitleBoard} from "./ShadowSubtitleBoard"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
-import {RetrySign, countdownY} from "./RetrySign"
+import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
 
 type State = "hidden" | "intro" | "countdown" | "driving" | "won" | "fell"
 
@@ -55,17 +55,6 @@ const GLYPHS: {[d: number]: number[][][]} = {
   3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))],
   4: [[[0.42, 0.0], [0.42, 1.0], [0.06, 0.3], [0.56, 0.3]]],
   5: [[[0.5, 1.0], [0.13, 1.0], [0.09, 0.56]].concat(arc(0.3, 0.32, 0.29, 136, -150))]
-}
-
-/**
- * Letters for the hanging FAIL sign, same style as the numerals: strokes in letter units (height 1,
- * width 0.6, origin bottom-left). `hang` is the stroke point the chain's ring is wired to.
- */
-const LETTERS: {[ch: string]: {strokes: number[][][]; hang: number[]}} = {
-  F: {strokes: [[[0.12, 0.0], [0.12, 1.0], [0.52, 1.0]], [[0.12, 0.53], [0.44, 0.53]]], hang: [0.3, 1.0]},
-  A: {strokes: [[[0.04, 0.0], [0.3, 1.0], [0.56, 0.0]], [[0.14, 0.36], [0.46, 0.36]]], hang: [0.3, 1.0]},
-  I: {strokes: [[[0.3, 0.0], [0.3, 1.0]], [[0.16, 1.0], [0.44, 1.0]], [[0.16, 0.0], [0.44, 0.0]]], hang: [0.3, 1.0]},
-  L: {strokes: [[[0.12, 1.0], [0.12, 0.0], [0.52, 0.0]]], hang: [0.12, 1.0]}
 }
 
 /** A piece of confetti from the air cannon: position, velocity, spin angle and rate, size, shade, flutter phase, age (s). */
@@ -95,29 +84,6 @@ for (const segs of [6, 10, 16]) {
   }
   DISC_TABLES[segs] = [c, sn]
 }
-
-/** A point in the sign's little physics simulation (Verlet: position and previous position). */
-interface SimPoint {
-  x: number
-  y: number
-  px: number
-  py: number
-  /** Inverse mass: 0 = pinned (the chain's anchor). */
-  w: number
-}
-
-/** One letter of the FAIL sign on its chain: points 0..n-1 are the chain (0 = anchor), then the letter's top and bottom. */
-interface HangingLetter {
-  ch: string
-  pts: SimPoint[]
-  /** Length of one chain link, cm. */
-  link: number
-  /** Time it starts to fall (the letters drop one after another). */
-  release: number
-}
-
-/** Seconds after a fail before the RETRY sign comes up (its countdown starts then). */
-const RETRY_DELAY = 1.0
 
 /** One sheet of tissue paper with shadows on it. */
 interface Layer {
@@ -301,10 +267,6 @@ export class BridgeLevel extends BaseScriptComponent {
   confettiSize: number = 1
 
   @input
-  @hint("Height of the hanging FAIL letters, as a fraction of the screen height.")
-  failLetterSize: number = 0.16
-
-  @input
   @hint("The RETRY sign counts down from this (1 to 5); the level restarts when it ends.")
   failTime: number = 3
 
@@ -417,9 +379,6 @@ export class BridgeLevel extends BaseScriptComponent {
   private drops: {x: number; y: number; vx: number; vy: number; r: number}[] = []
   /** Confetti from the air cannon, in flight. */
   private confetti: Confetti[] = []
-  /** The hanging FAIL sign (empty when there is none), and whether it is being hauled back up. */
-  private failSign: HangingLetter[] = []
-  private failLifting = false
   /** The RETRY sign (the same on every level). */
   private retry: RetrySign
   private groundedAt = -1
@@ -701,9 +660,7 @@ export class BridgeLevel extends BaseScriptComponent {
 
   private startCountdown(): void {
     this.finSent = false
-    // Haul the FAIL sign back up out of the way.
-    if (this.failSign.length > 0) this.failLifting = true
-    // And the retry sign sinks away.
+    // The FAIL letters are hauled back up and the RETRY sign sinks away.
     this.retry.lower()
     this.parkLorry()
     if (this.sfx) {
@@ -803,7 +760,6 @@ export class BridgeLevel extends BaseScriptComponent {
     this.updateConfetti(dt)
     this.updateExplosion(dt)
     this.updateShark(dt)
-    this.updateFailSign(dt)
     this.draw()
     this.retry.update(this.state === "fell" ? this.timer : 0)
   }
@@ -883,8 +839,7 @@ export class BridgeLevel extends BaseScriptComponent {
       this.sfx.stopLorryEngine()
       this.sfx.playSplash()
     }
-    this.dropFailSign()
-    this.retry.raise(RETRY_DELAY) // after the splash and the FAIL letters
+    this.retry.raise()
     print("[BridgeLevel] Splash! The lorry fell into the sea.")
   }
 
@@ -898,8 +853,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.release()
     this.state = "fell"
     this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
-    this.dropFailSign()
-    this.retry.raise(RETRY_DELAY) // after the splash and the FAIL letters
+    this.retry.raise()
     if (this.sfx) {
       this.sfx.stopLorryEngine()
       this.sfx.playFail()
@@ -1378,8 +1332,7 @@ export class BridgeLevel extends BaseScriptComponent {
     this.lorryTr.setLocalPosition(new vec3(0, -this.halfH - 400, 0))
     this.state = "fell"
     this.timer = RETRY_DELAY + Math.max(1, Math.round(this.failTime))
-    this.dropFailSign()
-    this.retry.raise(RETRY_DELAY) // after the splash and the FAIL letters
+    this.retry.raise()
     if (this.sfx) {
       this.sfx.stopLorryEngine()
       this.sfx.playFail()
@@ -1563,8 +1516,6 @@ export class BridgeLevel extends BaseScriptComponent {
     this.drawConfetti()
 
     this.drawExplosion()
-
-    this.drawFailSign()
 
     // Countdown: small shadow digit at the top middle.
     if (this.state === "countdown") {
@@ -1838,230 +1789,6 @@ export class BridgeLevel extends BaseScriptComponent {
     const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
     return v - Math.floor(v)
   }
-
-  // ---------- the hanging FAIL sign ----------
-
-  private get failH(): number {
-    return this.board.height * Math.max(0.05, this.failLetterSize)
-  }
-
-  /**
-   * Drops F, A, I, L from above the screen, each on its own chain hanging from just above the top edge.
-   * They fall one after another, snap taut, swing, knock into each other and settle with a small sway.
-   */
-  private dropFailSign(): void {
-    const h = this.failH
-    const top = this.halfH + 3
-    const rest = this.halfH * 0.5 // where the letters' tops end up
-    const spacing = h * 0.78 // close enough that swinging letters bump
-    const word = "FAIL"
-    const n = 8
-    const lengths = [1.0, 1.08, 0.94, 1.04]
-    this.failSign = []
-    this.failLifting = false
-    for (let i = 0; i < word.length; i++) {
-      const ax = (i - (word.length - 1) / 2) * spacing
-      const rope = Math.max(4, top - rest) * lengths[i]
-      const link = rope / n // n links: between the n chain points, and from the last one to the letter
-      const pts: SimPoint[] = []
-      // Chain bunched up just above the anchor, the letter above it: all off screen, ready to fall.
-      const lift = 4 + i * 2.5
-      for (let k = 0; k < n; k++) {
-        const x = ax + (Math.random() - 0.5) * 1.5
-        const y = top + lift * (k / (n - 1))
-        pts.push({x, y, px: x, py: y, w: k === 0 ? 0 : 1})
-      }
-      const tx = ax + (Math.random() - 0.5) * 3
-      const ty = top + lift + 2
-      // The letter is heavier than the chain links.
-      pts.push({x: tx, y: ty, px: tx, py: ty, w: 0.25})
-      pts.push({x: tx, y: ty - h, px: tx, py: ty - h, w: 0.25})
-      this.failSign.push({ch: word[i], pts, link, release: this.time + i * 0.18})
-    }
-  }
-
-  private updateFailSign(dt: number): void {
-    if (this.failSign.length === 0) return
-    const h = this.failH
-    const sub = 6
-    const sdt = dt / sub
-    const gravity = 700
-    for (let step = 0; step < sub; step++) {
-      for (let li = 0; li < this.failSign.length; li++) {
-        const L = this.failSign[li]
-        if (this.time < L.release) continue
-        // A light breeze keeps a small sway once they settle.
-        const breeze = 18 * Math.sin(this.time * 0.9 + li * 1.3)
-        for (const pt of L.pts) {
-          if (pt.w === 0) continue
-          const damp = 1 - 0.9 * sdt
-          const vx = (pt.x - pt.px) * damp
-          const vy = (pt.y - pt.py) * damp
-          pt.px = pt.x
-          pt.py = pt.y
-          pt.x += vx + breeze * sdt * sdt
-          pt.y += vy - gravity * sdt * sdt
-        }
-      }
-      // Hauling the sign back up: the anchors rise.
-      if (this.failLifting) {
-        for (const L of this.failSign) {
-          L.pts[0].y += 90 * sdt
-          L.pts[0].py = L.pts[0].y
-        }
-      }
-      for (let it = 0; it < 4; it++) {
-        for (const L of this.failSign) {
-          const n = L.pts.length
-          // Chain links: a chain can go slack, never stretch.
-          for (let k = 0; k < n - 2; k++) this.keepDistance(L.pts[k], L.pts[k + 1], L.link, true)
-          // The letter itself is rigid, top to bottom.
-          this.keepDistance(L.pts[n - 2], L.pts[n - 1], h, false)
-        }
-        // Neighbouring letters bump into each other (three circles down each letter).
-        for (let li = 0; li + 1 < this.failSign.length; li++) this.bumpLetters(this.failSign[li], this.failSign[li + 1], h)
-      }
-    }
-    if (this.failLifting) {
-      let gone = true
-      for (const L of this.failSign) if (L.pts[L.pts.length - 1].y < this.halfH + 6) gone = false
-      if (gone) {
-        this.failSign = []
-        this.failLifting = false
-      }
-    }
-  }
-
-  /** Keeps two points `len` apart (or, for a chain, no further than `len`), moving each by its inverse mass. */
-  private keepDistance(a: SimPoint, b: SimPoint, len: number, slack: boolean): void {
-    const dx = b.x - a.x
-    const dy = b.y - a.y
-    const d = Math.sqrt(dx * dx + dy * dy)
-    if (d < 0.0001 || (slack && d <= len)) return
-    const w = a.w + b.w
-    if (w <= 0) return
-    const k = (d - len) / (d * w)
-    a.x += dx * k * a.w
-    a.y += dy * k * a.w
-    b.x -= dx * k * b.w
-    b.y -= dy * k * b.w
-  }
-
-  /** Pushes two hanging letters apart where they overlap, treating each as three circles down its length. */
-  private bumpLetters(A: HangingLetter, B: HangingLetter, h: number): void {
-    const r = h * 0.3
-    const at = A.pts[A.pts.length - 2]
-    const ab = A.pts[A.pts.length - 1]
-    const bt = B.pts[B.pts.length - 2]
-    const bb = B.pts[B.pts.length - 1]
-    for (const s of [0.3, 0.6, 0.9]) {
-      for (const t of [0.3, 0.6, 0.9]) {
-        const ax = at.x + (ab.x - at.x) * s
-        const ay = at.y + (ab.y - at.y) * s
-        const bx = bt.x + (bb.x - bt.x) * t
-        const by = bt.y + (bb.y - bt.y) * t
-        const dx = bx - ax
-        const dy = by - ay
-        const d = Math.sqrt(dx * dx + dy * dy)
-        if (d >= 2 * r || d < 0.0001) continue
-        // Split the push between the two letters, and along each letter by where the circles are.
-        const push = (2 * r - d) * 0.5
-        const nx = dx / d
-        const ny = dy / d
-        at.x -= nx * push * (1 - s)
-        at.y -= ny * push * (1 - s)
-        ab.x -= nx * push * s
-        ab.y -= ny * push * s
-        bt.x += nx * push * (1 - t)
-        bt.y += ny * push * (1 - t)
-        bb.x += nx * push * t
-        bb.y += ny * push * t
-      }
-    }
-  }
-
-  /** The chains (links alternately face-on rings and edge-on bars) and the letters, as shadow. */
-  private drawFailSign(): void {
-    if (this.failSign.length === 0) return
-    const h = this.failH
-    for (const L of this.failSign) {
-      const n = L.pts.length
-      for (let k = 0; k < n - 2; k++) {
-        const a = L.pts[k]
-        const b = L.pts[k + 1]
-        if (k % 2 === 0) this.ring((a.x + b.x) / 2, (a.y + b.y) / 2, b.x - a.x, b.y - a.y, L.link * 0.62, 0.55, 0.28)
-        else this.line(a.x, a.y, b.x, b.y, 0.4, 0)
-      }
-      // The letter, in its own frame: down from its top point, rotated with the swing.
-      const t = L.pts[n - 2]
-      const bot = L.pts[n - 1]
-      let dx = bot.x - t.x
-      let dy = bot.y - t.y
-      const dl = Math.max(0.0001, Math.sqrt(dx * dx + dy * dy))
-      dx /= dl
-      dy /= dl
-      const rx = -dy // right of "down"
-      const ry = dx
-      const glyph = LETTERS[L.ch]
-      const g = h * 0.92 // glyph height: the ring hangs a little above it
-      const ox = glyph.hang[0]
-      const toWorld = (gx: number, gy: number): number[] => {
-        const lx = (gx - 0.3) * g
-        const ly = (1 - gy) * g + h * 0.08
-        return [t.x + rx * lx + dx * ly, t.y + ry * lx + dy * ly]
-      }
-      // Wire from the ring to the letter's hang point, then the ring itself.
-      const hp = toWorld(ox, 1.0)
-      this.line(t.x, t.y, hp[0], hp[1], 0.35, 0)
-      this.ring(t.x, t.y, dx, dy, h * 0.05, h * 0.05, 0.3)
-      const thick = g * 0.15
-      for (const stroke of glyph.strokes) {
-        for (let i = 0; i < stroke.length; i++) {
-          const q = toWorld(stroke[i][0], stroke[i][1])
-          this.disc(q[0], q[1], thick * 0.5, 0)
-          if (i > 0) {
-            const q0 = toWorld(stroke[i - 1][0], stroke[i - 1][1])
-            this.line(q0[0], q0[1], q[0], q[1], thick, 0)
-          }
-        }
-      }
-    }
-  }
-
-  /** An oval ring outline (a chain link seen face-on) centred at (cx, cy), long axis along (ax, ay). */
-  private ring(cx: number, cy: number, ax: number, ay: number, halfLen: number, halfWidth: number, thick: number): void {
-    // One closed band (soft outside, solid band, soft inside): 4 loops of 12 points.
-    const l = Math.max(0.0001, Math.sqrt(ax * ax + ay * ay))
-    const ux = ax / l
-    const uy = ay / l
-    const steps = 12
-    const t = thick * 0.5
-    const f = Math.min(this.feather, thick)
-    const offsets = [t + f, t, -t, -t - f]
-    const shades = [1, 0, 0, 1]
-    const v0 = this.verts.length / FLOATS_PER_VERTEX
-    for (let k = 0; k < 4; k++) {
-      const off = offsets[k]
-      for (let i = 0; i < steps; i++) {
-        const a = (i / steps) * Math.PI * 2
-        const u = Math.cos(a) * Math.max(0.01, halfLen + off)
-        const v = Math.sin(a) * Math.max(0.01, halfWidth + off)
-        this.vertex(cx + ux * u - uy * v, cy + uy * u + ux * v, shades[k])
-      }
-    }
-    for (let k = 0; k < 3; k++) {
-      for (let i = 0; i < steps; i++) {
-        const j = (i + 1) % steps
-        const a0 = v0 + k * steps + i
-        const a1 = v0 + k * steps + j
-        const b0 = a0 + steps
-        const b1 = a1 + steps
-        this.tri(a0, a1, b1)
-        this.tri(a0, b1, b0)
-      }
-    }
-  }
-
 
   /**
    * Very faint clouds drifting across the sky, on the far sheet (the tissue in front makes them pale and

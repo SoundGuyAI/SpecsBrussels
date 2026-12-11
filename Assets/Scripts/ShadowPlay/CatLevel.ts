@@ -24,7 +24,7 @@ import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
-import {RetrySign, countdownY} from "./RetrySign"
+import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
 
 type State = "hidden" | "countdown" | "raining" | "won" | "zapped"
 
@@ -889,7 +889,7 @@ export class CatLevel extends BaseScriptComponent {
 
   private zap(): void {
     this.state = "zapped"
-    this.timer = 3
+    this.timer = RETRY_DELAY + 3
     this.retry.raise()
     this.zapAt = this.time
     this.setCat(this.catElectricTexture)

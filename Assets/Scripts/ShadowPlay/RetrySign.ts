@@ -1,5 +1,6 @@
 /**
  * RetrySign: what every Shadow Play level shows between tries, in one place so all the levels match.
+ *  - The FAIL letters that drop in on chains the moment a try fails (FailSign).
  *  - The RETRY sign: three rough planks on two posts, pushed up from the bottom middle of the screen like a stage
  *    prop, "RETRY" with the seconds left below it. It sinks back down when the next try starts.
  *  - countdownY: where every level's 3-2-1 stands (top middle of the screen).
@@ -7,6 +8,7 @@
  * The sign is drawn solid (not Min blended like the shadows), in the lamp's light, so it reads the same whatever
  * scenery is behind it.
  */
+import {FailSign} from "./FailSign"
 import {FLOATS_PER_VERTEX, createFlatBuilder, pushVertex, replaceMesh} from "./FlatMesh"
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
@@ -14,6 +16,8 @@ import {ShadowRenderer} from "./ShadowRenderer"
 /** Letter height, and where the sign's lowest plank rests, as fractions of the screen's height (0 = its middle). */
 const LETTER_H = 0.055
 const REST_Y = -0.17
+/** Seconds after a fail before the RETRY sign comes up, once the FAIL letters have dropped (its countdown starts then). */
+export const RETRY_DELAY = 1.0
 const RISE_TIME = 0.6
 const SINK_TIME = 0.4
 /** In front of the level's art and the hand shadows (7), behind the book's pop-ups (10). */
@@ -59,6 +63,7 @@ function noise(i: number, k: number): number {
 export class RetrySign {
   private builder: MeshBuilder
   private visual: RenderMeshVisual
+  private fail: FailSign
   private verts: number[] = []
   private idx: number[] = []
   /** When it starts rising / sinking (s), < 0 = not. */
@@ -69,6 +74,7 @@ export class RetrySign {
   private b = 1
 
   constructor(private board: ShadowBoard, private shadows: ShadowRenderer) {
+    this.fail = new FailSign(board, shadows)
     const o = global.scene.createSceneObject("RetrySign")
     o.setParent(board.getSceneObject())
     this.builder = createFlatBuilder()
@@ -82,25 +88,33 @@ export class RetrySign {
     this.visual.enabled = false
   }
 
-  /** Pushes the sign up from the bottom middle of the screen, after `delay` seconds. */
-  raise(delay: number = 0): void {
-    this.upAt = getTime() + delay
+  /** A try failed: the FAIL letters drop, then the sign is pushed up from the bottom middle of the screen. */
+  raise(): void {
+    this.fail.drop()
+    this.upAt = getTime() + RETRY_DELAY
     this.downAt = -1
   }
 
-  /** The next try starts: the sign sinks away. */
+  /** The next try starts: the letters are hauled up and the sign sinks away. */
   lower(): void {
+    this.fail.lift()
     if (this.upAt >= 0 && this.downAt < 0) this.downAt = getTime()
   }
 
   /** Gone at once (the page was turned). */
   hide(): void {
+    this.fail.hide()
+    this.sunk()
+  }
+
+  private sunk(): void {
     this.upAt = this.downAt = -1
     this.visual.enabled = false
   }
 
   /** Call every frame. secondsLeft: until the next try (0 or less = no number on the sign). */
   update(secondsLeft: number): void {
+    this.fail.update()
     const now = getTime()
     if (this.upAt < 0 || now < this.upAt) {
       this.visual.enabled = false
@@ -113,7 +127,7 @@ export class RetrySign {
     if (this.downAt >= 0) {
       const d = Math.min(1, (now - this.downAt) / SINK_TIME)
       if (d >= 1) {
-        this.hide()
+        this.sunk()
         return
       }
       rise *= 1 - d * d * (3 - 2 * d)

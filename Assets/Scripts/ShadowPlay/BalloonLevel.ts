@@ -27,7 +27,7 @@ import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
-import {RetrySign, countdownY} from "./RetrySign"
+import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
 
 type State = "hidden" | "countdown" | "flying" | "won" | "lost"
 
@@ -829,7 +829,7 @@ export class BalloonLevel extends BaseScriptComponent {
     const r = this.rigHalfW
     if (this.px - r > this.halfW || this.px < this.entryX - this.boxW || this.py - this.boxH > this.halfH) {
       this.state = "lost"
-      this.timer = 3
+      this.timer = RETRY_DELAY + 3
       this.retry.raise()
       print("[BalloonLevel] The parcel blew away: fail.")
       if (this.sfx) this.sfx.playFail()

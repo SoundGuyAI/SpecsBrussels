@@ -4,6 +4,7 @@
  * way over (left = the next page, right = the previous one), so the book only opens as far as it is pulled, and
  * sliding back lowers the page again. Keep pulling after a page has landed to take hold of the next one.
  * Letting go past halfway finishes the turn, else the page falls back; a pinch without a pull does nothing.
+ * The closed cover can be locked (PopUpBookRuntime.openLocked): it then only opens when requestOpen() is called.
  * turnNext() turns the next page by itself (a level was won): one smooth ease-in-out turn.
  * Owns: the invisible touch collider + Interactable on its own scene object.
  * @inputs: none (configured through init()).
@@ -13,11 +14,14 @@ import {Interactor} from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {LEAF_COUNT, PAGE_CM} from "./PopUpBookSceneContracts"
 import {PopUpBookPoseController} from "./PopUpBookPoseController"
+import {bookRuntime} from "./PopUpBookRuntime"
 
 /** How far the pinch must pull before it takes hold of a page, cm. */
 const PULL_START = 1.2
 /** A page is held at least this far out from the spine (nearer, tiny pulls would fling it over), cm. */
 const MIN_HOLD = 10
+/** How long the cover takes to open by itself, ms. */
+const OPEN_MS = 1400
 
 @component
 export class PopUpBookTurnController extends BaseScriptComponent {
@@ -106,7 +110,8 @@ export class PopUpBookTurnController extends BaseScriptComponent {
     if (Math.abs(pull) < PULL_START) return
     const spread = this.pose.getSpreadIndex()
     const next = pull < 0
-    if (next ? spread >= LEAF_COUNT : spread <= 0) {
+    const locked = spread === 0 && bookRuntime.openLocked
+    if (next ? locked || spread >= LEAF_COUNT : spread <= 0) {
       // No page that way: follow the hand, so pulling back the other way responds at once.
       this.grabX = x
       return
@@ -179,6 +184,10 @@ export class PopUpBookTurnController extends BaseScriptComponent {
   }
 
   private tick(): void {
+    if (bookRuntime.openRequested && this.pose) {
+      // Already open (or just opened): nothing left to do.
+      if (this.pose.getSpreadIndex() > 0 || this.turnNext(OPEN_MS)) bookRuntime.openRequested = false
+    }
     if (!this.animating) {
       if (this.holder) this.pull()
       return

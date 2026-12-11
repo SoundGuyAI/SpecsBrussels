@@ -71,6 +71,12 @@ export interface CardDef {
   uvRect?: number[]
   /** Extra size factor for this card's wall shadow (1 = same projection as every other pop-up). */
   shadowScale?: number
+  /** Wall shadow's sideways place, cm from the middle of the light (default: under the pop-up). */
+  shadowX?: number
+  /** Texture slot of a picture made for the wall shadow (same size as the card's art), in place of the art. */
+  shadowSlot?: string
+  /** The End's finale (PopUpBookEndFinale) draws this card's wall shadow, in pieces, instead of the usual one. */
+  finale?: boolean
   /** Slides the artwork along the card's own up axis, cm (negative sinks its bottom into the page). */
   liftCm?: number
   /** "inner": hinged at its spine-side edge (the hinge sits on the spine and the card extends outward). */
@@ -510,6 +516,8 @@ const HOWTO_SHADOW_DEPTH = 12
 
 interface HowToPiece {
   id: string
+  /** Spread the piece stands on (default How to play). */
+  spread?: number
   slot: string
   side: Side
   /** Centre x in book cm (spine = 0), size in cm, bottom raised this far (cm). */
@@ -523,12 +531,20 @@ interface HowToPiece {
   order: number
   /** Springs past upright as it pops up, then settles (easeOutBack strength). */
   overshoot?: number
-  /** Throws its silhouette (the texture's alpha) on the wall, on the layer behind the play one (the hands). */
+  /** Throws its silhouette on the wall like the level pop-ups (the texture's alpha, at shadowShade darkness). */
   wallShadow?: boolean
+  /** Its wall shadow is on the paler layer just behind the play one (the hands). */
+  backLayer?: boolean
+  /** Wall shadow size, times the usual (default 1), and its place on the wall (cm from the middle). */
+  shadowScale?: number
+  shadowX?: number
+  /** Picture for the wall shadow (texture slot), in place of the pop-up's own art. */
+  shadowSlot?: string
+  finale?: boolean
 }
 
 function howToPiece(p: HowToPiece): CardDef {
-  const fit = pageFit(HOWTO_SPREAD, p.side, p.x)
+  const fit = pageFit(p.spread === undefined ? HOWTO_SPREAD : p.spread, p.side, p.x)
   return card(p.id, p.side, p.hinge, "#ffffff", {
     lean: fit.lean,
     liftCm: (p.side === "left" ? fit.liftCm : 0) + (p.lift || 0),
@@ -540,8 +556,12 @@ function howToPiece(p: HowToPiece): CardDef {
     riseTo: p.riseTo,
     overshoot: p.overshoot,
     renderOrder: p.order,
-    shadowShade: p.wallShadow ? HOWTO_SHADOW_SHADE : undefined,
-    shadowDepth: p.wallShadow ? HOWTO_SHADOW_DEPTH : undefined,
+    shadowShade: p.wallShadow ? (p.backLayer ? HOWTO_SHADOW_SHADE : 0.85) : undefined,
+    shadowDepth: p.wallShadow && p.backLayer ? HOWTO_SHADOW_DEPTH : undefined,
+    shadowScale: p.shadowScale,
+    shadowX: p.shadowX,
+    shadowSlot: p.shadowSlot,
+    finale: p.finale,
     castShadow: !!p.wallShadow
   })
 }
@@ -562,7 +582,7 @@ function howToDiorama(): CardDef[] {
     // The copper desk lamp (as in the portfolio pop-up book: Cover/howto-lamp.png, lampbeam.swift) stands on the page
     // at the outer edge (8.5 x 8.9 cm) and throws its shadow on the wall; its mouth is 5.06 cm up at x -12.2.
     howToPiece({id: "HowToLamp", slot: "howtoLamp", side: "left", x: -15.25, w: 387 * 0.022, h: 405 * 0.022,
-      hinge: 370, riseFrom: 0.1, riseTo: 0.5, order: 12, overshoot: 1.6, wallShadow: true}),
+      hinge: 370, riseFrom: 0.1, riseTo: 0.5, order: 12, overshoot: 1.6, wallShadow: true, backLayer: true}),
     // The glow beam from the lamp's mouth to the screen's left edge (5.9 x 10 cm, Cover/howto-beam.png).
     howToPiece({id: "HowToBeam", slot: "howtoBeam", side: "left", x: -9.25, w: 5.9, h: 10, hinge: 345,
       riseFrom: 0.3, riseTo: 0.65, order: 11, overshoot: 1.2}),
@@ -573,13 +593,31 @@ function howToDiorama(): CardDef[] {
     // at the back; the three steps along the front edge, clear of it. Everything springs up as the page opens:
     // the title first, then the steps one after another.
     howToPiece({id: "HowToTitle", slot: "howtoTitle", side: "right", x: 10, w: 15, h: (15 * 431) / 1407, hinge: 250,
-      riseFrom: 0.2, riseTo: 0.6, order: 10, overshoot: 1.7, wallShadow: true}),
+      riseFrom: 0.2, riseTo: 0.6, order: 10, overshoot: 1.7, wallShadow: true, backLayer: true}),
     howToPiece({id: "HowToStep1", slot: "howtoStep1", side: "right", x: 3.9, w: 4.6, h: 4, hinge: 540,
       riseFrom: 0.45, riseTo: 0.75, order: 12, overshoot: 1.5}),
     howToPiece({id: "HowToStep2", slot: "howtoStep2", side: "right", x: 10, w: 4.6, h: 4, hinge: 540,
       riseFrom: 0.52, riseTo: 0.82, order: 12, overshoot: 1.5}),
     howToPiece({id: "HowToStep3", slot: "howtoStep3", side: "right", x: 16.1, w: 4.6, h: 4, hinge: 540,
       riseFrom: 0.59, riseTo: 0.89, order: 12, overshoot: 1.5})
+  ]
+}
+
+/** The End spread (left page only): THE END die-cut over the team's paper-doll chain, one pop-up. */
+const END_SPREAD = 7
+
+function endDiorama(): CardDef[] {
+  return [
+    // Cover/end-art.png (endart.swift): the team hand in hand (the portfolio pop-up book's dolls), each name cut out
+    // of the ribbon at their feet so it reads in the wall shadow, and THE END resting on their heads. 14 cm wide;
+    // 8 px of transparent padding all round, so the wrapping texture doesn't bleed an edge line.
+    howToPiece({id: "EndTeam", slot: "endArt", spread: END_SPREAD, side: "left", x: -10, w: 14, h: (14 * 2535) / 3016,
+      // Raised so the name ribbon clears the last page, which slopes down with the page stack.
+      lift: 1.3, hinge: 420, riseFrom: 0.15, riseTo: 0.6, order: 10, overshoot: 1.6,
+      // Its wall shadow is the finale's (PopUpBookEndFinale): big, in the middle of the light, from its own picture
+      // (Cover/end-shadow.png: plain spaced letters and big names, so they read on the wall), and two seconds after
+      // the page opens a rock rolls in and scatters the team.
+      finale: true, shadowScale: 2.2, shadowX: 9, shadowSlot: "endShadow"})
   ]
 }
 
@@ -652,12 +690,12 @@ export const SPREADS: SpreadDef[] = [
     left: {
       ...paper,
       texts: [
-        {text: "THE END", size: 90, z: -1, color: ink},
-        {text: "TURN BACK TO REPLAY", size: 28, z: 5, color: ink}
+        {text: "Thanks for lending a hand", size: 40, z: 5.5, color: "#9c3a1a"},
+        {text: "TURN BACK TO REPLAY", size: 26, z: 8, color: ink}
       ]
     },
     right: null,
-    cards: []
+    cards: endDiorama()
   }
 ]
 

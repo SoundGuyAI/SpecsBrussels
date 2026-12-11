@@ -21,6 +21,8 @@ const HANDS_SPREAD = 1
 /** Seconds both hands must stay in the outlines, and how long they may slip out without starting again. */
 const HOLD_TIME = 3
 const HOLD_GRACE = 0.3
+/** How far the page must have turned (0 to 1) to count as turning. */
+const TURN_STARTED = 0.002
 /** How close the shadow must be, board cm: the checked joints' average distance from the pose, and the worst one. */
 const FIT_AVERAGE = 6
 const FIT_WORST = 13
@@ -94,7 +96,10 @@ export class CoverHands {
     const spread = getSpreadIndex()
     // Done once per opening of the book: coming back to How to play from a level doesn't ask again.
     if (spread === 0) this.opened = false
-    const asking = spread === HANDS_SPREAD && !this.opened
+    // Gone as soon as the page starts to turn forward (the spread itself only changes halfway over).
+    const book = this.board.popUpBook
+    const turningOn = !!book && book.getBookPosition() > HANDS_SPREAD + TURN_STARTED
+    const asking = spread === HANDS_SPREAD && !this.opened && !turningOn
     // In the editor the page can also just be pulled over.
     setOpenLocked(!this.opened && !this.isEditor, HANDS_SPREAD)
     this.visual.enabled = asking

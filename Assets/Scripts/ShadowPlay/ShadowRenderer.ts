@@ -2,6 +2,7 @@ import {ShadowBoard} from "./ShadowBoard"
 import {ShadowLamp} from "./ShadowLamp"
 import {FINGER_STARTS, HandPoseSource, JOINT_COUNT, PALM_LOOP} from "./HandPoseSource"
 import {CoverHands} from "./CoverHands"
+import {CoverLogo} from "./CoverLogo"
 import {pageLight} from "./PageLight"
 import {Projector} from "./Projector"
 import {StarPage} from "./StarPage"
@@ -172,6 +173,7 @@ export class ShadowRenderer extends BaseScriptComponent {
   private bones: number[][] = []
   /** The hand pose that opens the book (only on the book's wall). */
   private coverHands: CoverHands | null = null
+  private coverLogo: CoverLogo
   /** The old lantern behind the player, and its beam (only on the book's wall). */
   private projector: Projector | null = null
   /** The stars shown once a page is solved (only on the book's wall). */
@@ -195,12 +197,14 @@ export class ShadowRenderer extends BaseScriptComponent {
     this.createEvent("OnStartEvent").bind(() => {
       if (!this.board.isPinned) return
       this.coverHands = new CoverHands(this.board, this, this.hands)
+      this.coverLogo = new CoverLogo(this.board)
       this.projector = new Projector(this.board, this)
       this.starPage = new StarPage(this.board, this)
     })
     this.createEvent("LateUpdateEvent").bind(() => {
       this.render()
       if (this.coverHands) this.coverHands.update()
+      if (this.coverLogo) this.coverLogo.update()
       if (this.projector) this.projector.update()
       if (this.starPage) this.starPage.update()
     })

@@ -61,6 +61,8 @@ export interface CardDef {
   renderOrder?: number
   /** Wall shadow uses the texture's alpha as its silhouette, at this darkness (0..1). */
   shadowShade?: number
+  /** Wall shadow on a back layer: this far (cm) behind the screen, the same size to the eye. Default 0. */
+  shadowDepth?: number
   /** Keep this card's wall shadow even when the book's shadows are switched off. */
   castShadow?: boolean
   /** Textured cards: colour multiplied into the texture (e.g. a white cut-out tinted to a paper tone). Default none. */
@@ -508,6 +510,9 @@ function birdDiorama(): CardDef[] {
  * the lamp, the hand, then the three steps one after another.
  */
 const HOWTO_SPREAD = 1
+/** The lamp's and the name's wall shadows are on the layer just behind the play one: how dark (0..1), and cm behind the screen. */
+const HOWTO_SHADOW_SHADE = 0.2
+const HOWTO_SHADOW_DEPTH = 12
 
 interface HowToPiece {
   id: string
@@ -528,6 +533,8 @@ interface HowToPiece {
   overshoot?: number
   /** Throws its silhouette on the wall like the level pop-ups (the texture's alpha, at shadowShade darkness). */
   wallShadow?: boolean
+  /** Its wall shadow is on the paler layer just behind the play one (the hands). */
+  backLayer?: boolean
   /** Wall shadow size, times the usual (default 1), and its place on the wall (cm from the middle). */
   shadowScale?: number
   shadowX?: number
@@ -549,7 +556,8 @@ function howToPiece(p: HowToPiece): CardDef {
     riseTo: p.riseTo,
     overshoot: p.overshoot,
     renderOrder: p.order,
-    shadowShade: p.wallShadow ? 0.85 : undefined,
+    shadowShade: p.wallShadow ? (p.backLayer ? HOWTO_SHADOW_SHADE : 0.85) : undefined,
+    shadowDepth: p.wallShadow && p.backLayer ? HOWTO_SHADOW_DEPTH : undefined,
     shadowScale: p.shadowScale,
     shadowX: p.shadowX,
     shadowSlot: p.shadowSlot,
@@ -574,7 +582,7 @@ function howToDiorama(): CardDef[] {
     // The copper desk lamp (as in the portfolio pop-up book: Cover/howto-lamp.png, lampbeam.swift) stands on the page
     // at the outer edge (8.5 x 8.9 cm) and throws its shadow on the wall; its mouth is 5.06 cm up at x -12.2.
     howToPiece({id: "HowToLamp", slot: "howtoLamp", side: "left", x: -15.25, w: 387 * 0.022, h: 405 * 0.022,
-      hinge: 370, riseFrom: 0.1, riseTo: 0.5, order: 12, overshoot: 1.6, wallShadow: true}),
+      hinge: 370, riseFrom: 0.1, riseTo: 0.5, order: 12, overshoot: 1.6, wallShadow: true, backLayer: true}),
     // The glow beam from the lamp's mouth to the screen's left edge (5.9 x 10 cm, Cover/howto-beam.png).
     howToPiece({id: "HowToBeam", slot: "howtoBeam", side: "left", x: -9.25, w: 5.9, h: 10, hinge: 345,
       riseFrom: 0.3, riseTo: 0.65, order: 11, overshoot: 1.2}),
@@ -585,7 +593,7 @@ function howToDiorama(): CardDef[] {
     // at the back; the three steps along the front edge, clear of it. Everything springs up as the page opens:
     // the title first, then the steps one after another.
     howToPiece({id: "HowToTitle", slot: "howtoTitle", side: "right", x: 10, w: 15, h: (15 * 431) / 1407, hinge: 250,
-      riseFrom: 0.2, riseTo: 0.6, order: 10, overshoot: 1.7, wallShadow: true}),
+      riseFrom: 0.2, riseTo: 0.6, order: 10, overshoot: 1.7, wallShadow: true, backLayer: true}),
     howToPiece({id: "HowToStep1", slot: "howtoStep1", side: "right", x: 3.9, w: 4.6, h: 4, hinge: 540,
       riseFrom: 0.45, riseTo: 0.75, order: 12, overshoot: 1.5}),
     howToPiece({id: "HowToStep2", slot: "howtoStep2", side: "right", x: 10, w: 4.6, h: 4, hinge: 540,

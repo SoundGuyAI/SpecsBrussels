@@ -5,6 +5,7 @@
  * Level title cards use a text silhouette so the level name appears as a shadow on the wall.
  * @inputs: none (configured through init() by PopUpBookBuilder).
  */
+import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {LAYOUT, SHADOW} from "./PopUpBookSceneContracts"
 import {cardQuad, toRenderMesh} from "./PopUpBookMeshBuilder"
 import {PopUpBookPopUpCard} from "./PopUpBookPopUpCard"
@@ -178,6 +179,8 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
   private bookCenterX: number = 0
   private vis: RenderMeshVisual
   private artShadow: boolean = false
+  /** Back-layer shadows: where the eye was when the shadow came up. */
+  private eye: vec3 = vec3.zero()
 
   onAwake(): void {
     this.obj = this.getSceneObject()
@@ -194,7 +197,8 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     // Additive display: a shadow is a hole in the wall's light pool. Min blend keeps the darker value,
     // so black (shape) removes the pool's light and white (outside the shape) leaves it untouched.
     const mat = material.clone()
-    mat.mainPass.blendMode = BlendMode.Min
+    // A back layer is pale: Multiply dims the light but keeps its colour (Min would leave a flat grey tint).
+    mat.mainPass.blendMode = card.def.shadowDepth ? BlendMode.Multiply : BlendMode.Min
     mat.mainPass.depthTest = false
     mat.mainPass.depthWrite = false
     mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
@@ -223,7 +227,11 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     const s = this.card.getShadowState()
     const k = SHADOW.factor * SHADOW.magnify * (this.card.def.shadowScale || 1)
     const standing = s.rise > 0.03
-    if (this.vis.enabled !== standing) this.vis.enabled = standing
+    if (this.vis.enabled !== standing) {
+      this.vis.enabled = standing
+      const cam = this.card.def.shadowDepth ? WorldCameraFinderProvider.getInstance() : null
+      if (cam) this.eye = cam.getWorldPosition()
+    }
     if (!standing) return
     const sinR = Math.sin(s.rise * Math.PI / 2)
     // Text labels read better a bit wider on the wall.
@@ -238,7 +246,10 @@ export class PopUpBookShadowQuad extends BaseScriptComponent {
     // The quad's pivot is its bottom edge (cardQuad spans y 0..h), so artwork silhouettes stand exactly on the
     // baseline near the bottom of the light pool; block/label shadows keep their original lift.
     const y = LAYOUT.shadowBottomY + s.gapCm * sinR * k + (this.artShadow ? 0 : h * 0.35)
-    this.tr.setWorldPosition(new vec3(x, y, LAYOUT.bandZ))
-    this.tr.setWorldScale(new vec3(w, h, 1))
+    const pos = new vec3(x, y, LAYOUT.bandZ)
+    // A back layer is set back along the line of sight and grown to match, so it lines up the same on the wall.
+    const b = 1 + (this.card.def.shadowDepth || 0) / Math.max(20, this.eye.z - LAYOUT.bandZ)
+    this.tr.setWorldPosition(this.eye.add(pos.sub(this.eye).uniformScale(b)))
+    this.tr.setWorldScale(new vec3(w * b, h * b, 1))
   }
 }

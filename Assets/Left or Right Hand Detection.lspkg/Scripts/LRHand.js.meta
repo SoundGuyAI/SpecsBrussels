@@ -1,0 +1,51 @@
+- !<AssetImportMetadata/adad42ad-d38c-cad4-d783-c26356695238>
+  ImportedAssetIds:
+    JavaScriptAsset: !<reference> d0607d21-43c6-4b8f-8252-99b0230f5e63
+  ImporterName: JavaScriptAssetImporter
+  PrimaryAsset: !<reference> d0607d21-43c6-4b8f-8252-99b0230f5e63
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    AssetLibraryId: 44YQQyEd3KOpfLodKrXUCg
+  AssetDataMap:
+    JavaScriptAsset: !<own> 1cae3f79-1f57-4673-b115-cfde6f076f89
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<ScriptAssetData/1cae3f79-1f57-4673-b115-cfde6f076f89>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 1
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 6c114828-3709-496c-8068-e997d3b0df51
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    Arm3: false
+    Index2: false
+    Pinky3: false
+    camera: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      Arm3: !<reference.ObjectTracking> 00000000-0000-0000-0000-000000000000
+      Index2: !<reference.ObjectTracking> 00000000-0000-0000-0000-000000000000
+      Pinky3: !<reference.ObjectTracking> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}

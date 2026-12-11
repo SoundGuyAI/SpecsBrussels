@@ -61,7 +61,7 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Balloon pop one-shot (CC0 kit: balloon_pop).")
+  @hint("Balloon pop one-shot (CC0 LilMati Pop 01). Pitched copies balloon_pop_low / _high load from GeneratedSFX.")
   balloonPop: AudioTrackAsset
 
   @input
@@ -98,7 +98,8 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
   private tickOne: AudioComponent | null = null
   private pageOne: AudioComponent | null = null
   private popOne: AudioComponent | null = null
-  private balloonOne: AudioComponent | null = null
+  /** Balloon pops at a few pitches (Lens audio has no pitch control, so each is its own pre-pitched file). */
+  private balloonPops: (AudioComponent | null)[] = []
   private failOne: AudioComponent | null = null
   private zapOne: AudioComponent | null = null
   private wingOne: AudioComponent | null = null
@@ -128,7 +129,12 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.tickOne = this.make("CountdownTick", this.countdownTick, this.sfxVolume * 0.55, false)
     this.pageOne = this.make("PageTurn", this.pageTurn, this.sfxVolume * 0.75, false)
     this.popOne = this.make("PopUp", this.popUp, this.sfxVolume * 0.65, false)
-    this.balloonOne = this.make("BalloonPop", this.balloonPop, this.sfxVolume * 0.8, false)
+    const popVol = this.sfxVolume * 0.8
+    this.balloonPops = [
+      this.make("BalloonPopLow", requireAsset("../../GeneratedSFX/balloon_pop_low.wav") as AudioTrackAsset, popVol, false),
+      this.make("BalloonPop", this.balloonPop, popVol, false),
+      this.make("BalloonPopHigh", requireAsset("../../GeneratedSFX/balloon_pop_high.wav") as AudioTrackAsset, popVol, false)
+    ]
     this.failOne = this.make("FailThud", this.failThud, this.sfxVolume * 0.65, false)
     const zap = this.electricZap || (requireAsset("../../GeneratedSFX/electric_zap.wav") as AudioTrackAsset)
     this.zapOne = this.make("ElectricZap", zap, this.sfxVolume * 0.9, false)
@@ -288,8 +294,15 @@ export class ShadowPlaySfxBank extends BaseScriptComponent {
     this.oneshot(this.popOne)
   }
 
-  playBalloonPop(): void {
-    this.oneshot(this.balloonOne)
+  /**
+   * Balloon pop. `pitch` picks the voice: 0 = low, 1 = normal, 2 = high (wraps; missing voices fall back to
+   * normal), so each balloon in a level can sound a little different.
+   */
+  playBalloonPop(pitch: number = 1): void {
+    const n = this.balloonPops.length
+    if (n === 0) return
+    const i = ((Math.round(pitch) % n) + n) % n
+    this.oneshot(this.balloonPops[i] || this.balloonPops[1] || null)
   }
 
   playFail(): void {

@@ -1,0 +1,38 @@
+- !<NativePackageDescriptor/16c82146-66b9-4ba1-93aa-91a0217faeb9>
+  PackagePath: ""
+  StudioVersion:
+    major: 5
+    minor: 25
+    patch: 2
+    build: 26120502
+    type: Unset
+    buildFlavor: ""
+    timestamp: 0
+    commit: ""
+  Description: "Left or Right Hand Detection This pack uses hand joints to detect if the user is using their right or left hand. Make sure after importing, place the downloaded prefab as a child of the Orthographic camera. Click here to learn how to add Orthographic Camera Click here to learn more about Hand Joints"
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  VersionMajor: 1
+  VersionMinor: 0
+  VersionPatch: 0
+  UpdateCheckpoint: 111
+  ExportUid: 4bd8abf2-f953-4729-a327-2165fc4e0c99
+  ComponentUid: b0bcb35d-4633-4ac1-b1a1-336cc6cdd440
+  PackagePolicy: CanBeUnpackedTransparent
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  VersionPrerelease: ""
+  Instantiable: !<reference> 00000000-0000-0000-0000-000000000000
+  AssetLibraryDependencyStructure: !<AssetLibraryDependencyStructure>
+    Name: ""
+    AssetId: ""
+    Hash: ""
+    Version:
+      major: 0
+      minor: 0
+      patch: 0
+      build: 0

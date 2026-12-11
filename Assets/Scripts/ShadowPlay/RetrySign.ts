@@ -3,7 +3,6 @@
  *  - The FAIL letters that drop in on chains the moment a try fails (FailSign).
  *  - The RETRY sign: three rough planks on two posts, pushed up from the bottom middle of the screen like a stage
  *    prop, "RETRY" with the seconds left below it. It sinks back down when the next try starts.
- *  - countdownY: where every level's 3-2-1 stands (top middle of the screen).
  *
  * The sign is drawn solid (not Min blended like the shadows), in the lamp's light, so it reads the same whatever
  * scenery is behind it.
@@ -22,12 +21,6 @@ const RISE_TIME = 0.6
 const SINK_TIME = 0.4
 /** In front of the level's art and the hand shadows (7), behind the book's pop-ups (10). */
 const RENDER_ORDER = 8
-
-/** Board y of the bottom of every level's countdown digit: below the light's soft top edge. Its x centre is 0. */
-export function countdownY(board: ShadowBoard, digitHeight: number): number {
-  const hh = board.height * 0.5
-  return hh - Math.max(16, hh * 0.5) - digitHeight
-}
 
 function arc(cx: number, cy: number, r: number, a0: number, a1: number): number[][] {
   const n = 14

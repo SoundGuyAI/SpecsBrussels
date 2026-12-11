@@ -34,7 +34,8 @@ import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {isLevelOn} from "./LevelGate"
-import {RETRY_DELAY, RetrySign, countdownY} from "./RetrySign"
+import {drawCountdown} from "./Countdown"
+import {RETRY_DELAY, RetrySign} from "./RetrySign"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 
 type State = "hidden" | "countdown" | "falling" | "won" | "failed"
@@ -167,24 +168,6 @@ const CONTENT_TOP_V = 0.41
 const GROUND_IN_POOL = 0.17
 /** "Bright": the lamp light at least this share of its brightest, down the middle of the wall. */
 const POOL_BRIGHT = 0.55
-
-function arc(cx: number, cy: number, r: number, a0: number, a1: number, n: number = 14): number[][] {
-  const pts: number[][] = []
-  for (let i = 0; i <= n; i++) {
-    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180
-    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
-  }
-  return pts
-}
-
-/** Countdown numerals (strokes in digit units, height 1, origin bottom-left), as in the Truck level. */
-const GLYPHS: {[d: number]: number[][][]} = {
-  1: [[[0.14, 0.8], [0.36, 1.0], [0.36, 0.0]]],
-  2: [arc(0.3, 0.73, 0.23, 165, -35).concat([[0.06, 0.0], [0.56, 0.0]])],
-  3: [arc(0.29, 0.77, 0.2, 155, -90).concat(arc(0.29, 0.3, 0.27, 90, -155).slice(1))],
-  4: [[[0.42, 0.0], [0.42, 1.0], [0.06, 0.3], [0.56, 0.3]]],
-  5: [[[0.5, 1.0], [0.13, 1.0], [0.09, 0.56]].concat(arc(0.3, 0.32, 0.29, 136, -150))]
-}
 
 /** A joint-to-joint bone of a hand shadow (a capsule). */
 interface Bone {
@@ -1351,32 +1334,9 @@ export class RockLevel extends BaseScriptComponent {
       }
     }
     if (this.state === "countdown") {
-      const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      this.strokes(GLYPHS[d], -0.3 * this.digitHeight, countdownY(this.board, this.digitHeight), this.digitHeight, 0.5)
+      drawCountdown(this.verts, this.idx, this.board, new vec3(this.lr, this.lg, this.lb), this.timer, this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
-  }
-
-  /** Stroke glyphs (height 1) with round joins, at (x0, y0) bottom-left, height h. */
-  private strokes(glyph: number[][][], x0: number, y0: number, h: number, shade: number): void {
-    const t = h * 0.13
-    for (const stroke of glyph) {
-      for (let i = 0; i < stroke.length; i++) {
-        const x = x0 + stroke[i][0] * h
-        const y = y0 + stroke[i][1] * h
-        this.disc(x, y, t * 0.5, shade)
-        if (i > 0) this.line(x0 + stroke[i - 1][0] * h, y0 + stroke[i - 1][1] * h, x, y, t, shade)
-      }
-    }
-  }
-
-  private line(x0: number, y0: number, x1: number, y1: number, thick: number, shade: number): void {
-    const dx = x1 - x0
-    const dy = y1 - y0
-    const len = Math.max(0.0001, Math.sqrt(dx * dx + dy * dy))
-    const nx = (-dy / len) * thick * 0.5
-    const ny = (dx / len) * thick * 0.5
-    this.poly([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], shade)
   }
 
   /** Shadow colour: the lamp's light darkened (keeps its hue under Min blending). */

@@ -27,6 +27,7 @@ import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
+import {RetrySign, countdownY} from "./RetrySign"
 
 type State = "hidden" | "countdown" | "flying" | "won" | "lost"
 
@@ -289,6 +290,8 @@ export class BalloonLevel extends BaseScriptComponent {
   private pageTurnAsked = false
   private timer = 0
   private time = 0
+  /** The RETRY sign (the same on every level). */
+  private retry: RetrySign
   private layoutKey = ""
   /** The art frame on the board: width, height and centre (board cm). */
   private fw = 1
@@ -341,6 +344,7 @@ export class BalloonLevel extends BaseScriptComponent {
     this.fxVisual.mainMaterial = this.shadowMaterial
     this.fxVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
     this.fxVisual.enabled = false
+    this.retry = new RetrySign(this.board, this.shadows)
 
     this.createEvent("UpdateEvent").bind(() => this.tick())
     if (global.deviceInfoSystem.isEditor()) {
@@ -622,6 +626,7 @@ export class BalloonLevel extends BaseScriptComponent {
       this.setTexture(b.art, this.balloonTexture)
     }
     if (this.sfx) this.sfx.resetCountdownTicks()
+    this.retry.lower()
     this.state = "countdown"
     this.timer = 3
   }
@@ -634,6 +639,7 @@ export class BalloonLevel extends BaseScriptComponent {
         this.state = "hidden"
         this.pageTurnAsked = false
         this.setShown(false)
+        this.retry.hide()
       }
       return
     }
@@ -683,6 +689,7 @@ export class BalloonLevel extends BaseScriptComponent {
     }
     this.updateBalloons(dt)
     this.draw()
+    this.retry.update(this.state === "lost" ? this.timer : 0)
   }
 
   private turnPageAfterWin(): boolean {
@@ -822,7 +829,8 @@ export class BalloonLevel extends BaseScriptComponent {
     const r = this.rigHalfW
     if (this.px - r > this.halfW || this.px < this.entryX - this.boxW || this.py - this.boxH > this.halfH) {
       this.state = "lost"
-      this.timer = 2.5
+      this.timer = 3
+      this.retry.raise()
       print("[BalloonLevel] The parcel blew away: fail.")
       if (this.sfx) this.sfx.playFail()
     }
@@ -949,7 +957,7 @@ export class BalloonLevel extends BaseScriptComponent {
     this.idx.length = 0
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      this.digit(d, 0, this.fy(0.38), this.digitHeight)
+      this.digit(d, 0, countdownY(this.board, this.digitHeight), this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
   }

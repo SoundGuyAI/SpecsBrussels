@@ -20,7 +20,8 @@ import {ShadowBoard} from "./ShadowBoard"
  * scripted flat hands hovering over the board, gently moving toward and away
  * from the lamp so the shadow scaling is visible. Real hands always win.
  *
- * Mouse hand (editor): hold the mouse button on the screen for a steady, flat right hand pointing left.
+ * Mouse hand (editor): hold the mouse button on the screen for a steady right hand pointing left,
+ * seen side-on (palm down).
  * The shadow of its middle fingertip sits under the pointer; let go and the hand goes away.
  */
 export const JOINT_COUNT = 26
@@ -39,9 +40,15 @@ const GHOST_LAYOUT: number[][] = [
   [-1.6, 1.3], [-3.8, 8.2], [-3.6, 11.2], [-3.5, 13.2], [-3.4, 14.9] // pinky
 ]
 
-/** Mouse hand: the same flat hand with the thumb tucked along the index finger, so its top edge is level. */
+/** Mouse hand, seen side-on: the same hand with the thumb tucked along under the index finger. */
 const MOUSE_THUMB: number[][] = [[1.6, 1.2], [2.4, 3.0], [2.8, 5.0], [3.0, 7.0], [3.0, 8.7]]
 const MOUSE_LAYOUT: number[][] = GHOST_LAYOUT.map((p, i) => (i >= 1 && i <= 5 ? MOUSE_THUMB[i - 1] : p))
+/** Height (cm) of each joint in a thumb / finger: the knuckles arch a little and the thumb hangs just below. */
+const MOUSE_THUMB_LIFT = [-0.5, -1.0, -1.3, -1.3, -1.2]
+const MOUSE_FINGER_LIFT = [0.2, 0.6, 0.4, 0.1, -0.2]
+const MOUSE_LIFT: number[] = GHOST_LAYOUT.map((_, i) =>
+  i === 0 ? 0 : i <= 5 ? MOUSE_THUMB_LIFT[i - 1] : MOUSE_FINGER_LIFT[(i - 1) % 5]
+)
 const MIDDLE_TIP = 15
 const RIGHT_HAND = 1
 /** How quickly the mouse hand catches up with the pointer (1/s). */
@@ -143,7 +150,7 @@ export class HandPoseSource extends BaseScriptComponent {
       const k = SHADOW.factor * SHADOW.magnify
       target = new vec3(book.x + (hit.x - book.x) / k, book.y + (hit.y - LAYOUT.shadowBottomY) / k, book.z)
     } else {
-      target = hit.add(this.board.normal().uniformScale(2))
+      target = hit.add(this.board.normal().uniformScale(6))
     }
     if (!this.mouseTip) {
       this.mouseTip = target
@@ -157,14 +164,18 @@ export class HandPoseSource extends BaseScriptComponent {
     return handIndex === RIGHT_HAND && this.mouseTip !== null
   }
 
-  /** Right hand held flat and level, pointing left, palm toward the player and thumb on top. */
+  /** Right hand held level and side-on: pointing left, palm down, thumb side toward the player. */
   private mousePose(out: vec3[]): void {
     const fwd = this.board.right().uniformScale(-1)
-    const side = this.board.up()
+    const side = this.board.normal()
+    const up = this.board.up()
     const [tipSide, tipFwd] = MOUSE_LAYOUT[MIDDLE_TIP]
     for (let i = 0; i < JOINT_COUNT; i++) {
       const [s, f] = MOUSE_LAYOUT[i]
-      out[i] = this.mouseTip.add(side.uniformScale(s - tipSide)).add(fwd.uniformScale(f - tipFwd))
+      out[i] = this.mouseTip
+        .add(side.uniformScale(s - tipSide))
+        .add(fwd.uniformScale(f - tipFwd))
+        .add(up.uniformScale(MOUSE_LIFT[i] - MOUSE_LIFT[MIDDLE_TIP]))
     }
   }
 

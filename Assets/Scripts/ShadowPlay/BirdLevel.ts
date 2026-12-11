@@ -23,6 +23,7 @@ import {ShadowRenderer} from "./ShadowRenderer"
 import {ShadowPlaySfxBank} from "./ShadowPlaySfxBank"
 import {PopUpBookMain} from "../../PopUpBook/Scripts/PopUpBookMain"
 import {isLevelOn} from "./LevelGate"
+import {RetrySign, countdownY} from "./RetrySign"
 
 type State = "hidden" | "countdown" | "flying" | "won" | "caught" | "dropped"
 
@@ -256,6 +257,7 @@ export class BirdLevel extends BaseScriptComponent {
     this.fxVisual.mainMaterial = this.shadowMaterial
     this.fxVisual.setRenderOrder(this.board.isPinned ? 7 : 2)
     this.fxVisual.enabled = false
+    this.retry = new RetrySign(this.board, this.shadows)
 
     this.createEvent("UpdateEvent").bind(() => this.tick())
   }
@@ -329,6 +331,9 @@ export class BirdLevel extends BaseScriptComponent {
     this.fxVisual.enabled = on
   }
 
+  /** The RETRY sign (the same on every level). */
+  private retry: RetrySign
+
   private tick(): void {
     const dt = Math.min(0.05, getDeltaTime())
     this.time += dt
@@ -338,6 +343,7 @@ export class BirdLevel extends BaseScriptComponent {
         this.pageTurnAsked = false
         this.bits.length = 0
         this.setShown(false)
+        this.retry.hide()
         if (this.sfx) this.sfx.stopBirdAmbient()
       }
       return
@@ -393,6 +399,7 @@ export class BirdLevel extends BaseScriptComponent {
     this.updateStreaks(dt)
     this.updateBits(dt)
     this.draw()
+    this.retry.update(this.state === "dropped" || this.state === "caught" ? this.timer : 0)
   }
 
   private startCountdown(): void {
@@ -406,6 +413,7 @@ export class BirdLevel extends BaseScriptComponent {
     this.streaks.length = 0
     this.setTex(this.hawk, this.hawkTex[0], true)
     if (this.sfx) this.sfx.resetCountdownTicks()
+    this.retry.lower()
     this.state = "countdown"
     this.timer = 3
   }
@@ -436,6 +444,7 @@ export class BirdLevel extends BaseScriptComponent {
   /** Touched: the wings freeze and the little bird drops out of the sky (fail). */
   private drop(): void {
     this.state = "dropped"
+    this.retry.raise()
     this.timer = 3
     this.dropFrame = Math.floor(this.time * 12) % this.birdTex.length
     this.bvx *= 0.4
@@ -545,7 +554,8 @@ export class BirdLevel extends BaseScriptComponent {
       const dy = c[1] - this.by
       if (dx * dx + dy * dy < Math.pow(this.birdR * 1.4, 2)) {
         this.state = "caught"
-        this.timer = 3.5
+        this.timer = 3
+        this.retry.raise()
         this.setTex(this.hawk, this.hawkGrabTex, true)
         this.hawkFacing = 1
         print("[BirdLevel] The hawk caught the little bird: fail.")
@@ -882,9 +892,7 @@ export class BirdLevel extends BaseScriptComponent {
     }
     if (this.state === "countdown") {
       const d = Math.max(1, Math.min(3, Math.ceil(this.timer)))
-      // Same place as the Truck and Cat countdowns: top middle, below the light's soft top edge.
-      const hh = this.halfH
-      this.digit(d, 0, hh - Math.max(16, hh * 0.5) - this.digitHeight, this.digitHeight)
+      this.digit(d, 0, countdownY(this.board, this.digitHeight), this.digitHeight)
     }
     replaceMesh(this.fxBuilder, this.verts, this.idx)
   }

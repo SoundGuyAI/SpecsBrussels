@@ -44,8 +44,8 @@ export class IntroNarrationLevel extends BaseScriptComponent {
   pictureMaterial: Material
 
   @input
-  @hint("Spread the prologue plays on: 1 = the first page when the book is opened (the lorry level's page).")
-  coverPage: number = 1
+  @hint("Spread the prologue plays on: 2 = the lorry level's page, after How to play.")
+  coverPage: number = 2
 
   @input
   @hint("If true, a second visit to Cover does not replay the prologue.")

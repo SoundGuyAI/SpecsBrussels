@@ -770,7 +770,6 @@
   ScriptAsset: !<reference> 58b653dc-870f-447c-929f-1462f12eda7d
   ScriptInputsDefault:
     testWithoutBook: true
-    page: true
     wetHold: true
     rainRate: true
     rainOnCat: true
@@ -804,7 +803,7 @@
       catHappyTexture: !<reference.Texture> 46eb7513-b8f7-4f21-a96a-cee394525dfc
       catElectricTexture: !<reference.Texture> bab12b92-eae6-4190-b48c-e70317fb07c3
       raindropTexture: !<reference.Texture> b33e340e-849b-46c5-b61a-23696712489c
-      page: !<float> 2.000000
+      page: !<float> 3.000000
       dryTime: !<float> 5.000000
       wetTime: !<float> 5.000000
       wetHold: 0.600000
@@ -1011,7 +1010,6 @@
   ScriptInputsDefault:
     testWithoutBook: true
     prologue: true
-    page: true
     gapWidth: true
     cliffHeight: true
     lorrySpeed: true
@@ -1067,7 +1065,7 @@
         - !<reference> 88737880-053d-4a29-bd79-6cbd0a0541d9
       playIntroNarration: false
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
-      page: !<float> 1.000000
+      page: !<float> 2.000000
       gapWidth: !<float> 44.000000
       cliffHeight: 0.500000
       lorrySpeed: !<float> 16.000000
@@ -1111,7 +1109,6 @@
   ScriptAsset: !<reference> 4065b55c-2d0c-4d91-991e-c76473c8fc93
   ScriptInputsDefault:
     testWithoutBook: true
-    page: true
     rockSizeMin: true
     rockSizeMax: true
     spawnRate: true
@@ -1143,7 +1140,7 @@
       treesTexture: !<reference.Texture> 7ac984a9-22c1-4700-b996-9f42b995575f
       farTexture: !<reference.Texture> 7a899168-f73e-49cb-93dd-16afdeebd190
       rockTexture: !<reference.Texture> b50d48d5-b1e4-4858-9041-b0ae6e5f9af7
-      page: !<float> 4.000000
+      page: !<float> 5.000000
       rockSizeMin: 0.250000
       rockSizeMax: 0.330000
       spawnRate: 2.500000
@@ -1249,6 +1246,15 @@
       balloonCatTexture: !<reference.Texture> c0b45fed-e156-4b58-abb9-47bb7674e690
       birdCityBackTexture: !<reference.Texture> ae736bfb-d856-4cd6-9459-ea6c8d561a79
       birdCityFrontTexture: !<reference.Texture> 9f531dbb-4524-467e-b336-1e5155703e7a
+      coverArtTexture: !<reference.Texture> 2064f308-6651-4afe-b0d6-c7dee4aacbd3
+      howtoTitleTexture: !<reference.Texture> 1466f6b1-49cb-4fdd-8366-f4ab9f8fb343
+      howtoStep1Texture: !<reference.Texture> f5cca494-cff2-473d-84aa-e726af1e635e
+      howtoStep2Texture: !<reference.Texture> 38881644-232d-4860-9ef1-58fc3d2c8dc8
+      howtoStep3Texture: !<reference.Texture> b1482180-bb16-47a6-abd2-6d6d7cf6bebb
+      howtoLampTexture: !<reference.Texture> 3b775807-f09a-48b6-b583-3d330da6909d
+      howtoBeamTexture: !<reference.Texture> fe8be28a-de77-400c-93d4-4fc4da897d82
+      howtoHandTexture: !<reference.Texture> 41fa5d43-4467-4ceb-9260-ce3028a63a61
+      howtoShadowTexture: !<reference.Texture> 71c723af-a0fb-4b8e-8859-868f9ac44f2a
       pageTurnSfx: !<reference.AudioTrackAsset> 0fae2d0a-790a-47b9-8fef-8f70b965323b
       popUpSfx: !<reference.AudioTrackAsset> b39ffd92-2014-4cbe-8910-c95068b2a024
       zoomSfx: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -1672,7 +1678,6 @@
   ScriptAsset: !<reference> 85701693-616d-4dd9-a178-aa420220c9c5
   ScriptInputsDefault:
     testWithoutBook: true
-    page: true
     crossTime: true
     hawkSpeed: true
     birdSize: true
@@ -1691,7 +1696,7 @@
       sfx: !<MappingBased.AssignableType_4> 82f688c4-0a34-4ca8-b2ca-ee81c56d88bc
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       artMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
-      page: !<float> 5.000000
+      page: !<float> 6.000000
       crossTime: !<float> 10.000000
       hawkSpeed: 2.600000
       birdSize: 0.110000
@@ -2309,19 +2314,16 @@
     balloonSize: true
     catSize: true
     catPosition: true
-    startU: true
-    entrySpeed: true
-    exitSpeed: true
-    startV: true
-    windSpeed: true
+    launchInterval: true
+    exitAcceleration: true
     gravity: true
-    balloonLift: true
     balloonDrag: true
     spinDamping: true
     bounce: true
     friction: true
     litThreshold: true
     nearDepth: true
+    backDepth: true
     farDepth: true
     digitHeight: true
     autoTurnOnWin: true
@@ -2338,10 +2340,13 @@
       shadowMaterial: !<reference.Material> d466ca25-35a6-4368-a5b8-1b6b7c4a6a02
       artMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
       farTexture: !<reference.Texture> 5aff43a4-ffa8-4fe9-9eda-225391b16801
+      backTexture: !<reference.Texture> fc5c24fe-928c-42f5-bc7e-d4e7c8d3b4e4
       nearTexture: !<reference.Texture> 00e59a2f-b304-49fb-8f07-2cc3966af76d
       groundTexture: !<reference.Texture> b3a82944-4058-448a-a190-eef96c62c0cf
       giftTexture: !<reference.Texture> 0c582909-c423-4914-963f-07e35f994bcb
       catTexture: !<reference.Texture> d283006b-9947-4d69-a0ea-e80bb8dd96c2
+      catHappyTexture: !<reference.Texture> 5fc8eb0b-3a7b-4a04-b278-f415afd2fd9a
+      catSadTexture: !<reference.Texture> b5eed708-3e10-409f-819e-6e260a92a093
       balloonTexture: !<reference.Texture> 011a5e08-c6d9-4798-b398-cbee69d259f9
       popTextures: !<reference.Texture[]>
         - !<reference> 03433365-3cad-4ae5-9c0d-ddad42bde450
@@ -2349,24 +2354,22 @@
         - !<reference> ca714230-c931-4346-a880-03b51fb3ca21
         - !<reference> e85607e3-83f5-4b0f-9bf5-e544235602f5
         - !<reference> 09b78823-5613-4395-b6c6-e619b6c314ad
-      page: !<float> 3.000000
+      page: !<float> 4.000000
       parcelSize: 0.150000
       balloonSize: 0.100000
       catSize: 0.200000
       catPosition: 0.660000
-      startU: 0.220000
-      entrySpeed: 0.300000
-      exitSpeed: 0.800000
-      startV: 0.600000
-      windSpeed: 0.050000
+      driftSpeed: 0.180000
+      launchInterval: !<float> 3.000000
+      exitAcceleration: 0.900000
       gravity: 4.500000
-      balloonLift: 0.260000
       balloonDrag: !<float> 10.000000
       spinDamping: 2.500000
       bounce: 0.200000
       friction: 0.700000
       litThreshold: 0.600000
       nearDepth: !<float> 12.000000
+      backDepth: !<float> 20.000000
       farDepth: !<float> 30.000000
       digitHeight: !<float> 8.000000
       autoTurnOnWin: true
@@ -3284,7 +3287,7 @@
         - !<reference> 32c898e5-06e0-442f-b9e8-741ee496f87c
         - !<reference> d12bff2e-a300-42f1-9ccd-507c46ce4f2d
       pictureMaterial: !<reference.Material> 4c48673f-0b0d-4f1c-b009-1c98495a479f
-      coverPage: !<float> 1.000000
+      coverPage: !<float> 2.000000
       playOncePerSession: true
   ScriptTypes:
     "":

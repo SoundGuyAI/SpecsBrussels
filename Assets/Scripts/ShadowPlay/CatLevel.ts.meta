@@ -122,7 +122,7 @@
     - '// @input Asset.Texture catHappyTexture {"hint":"Shadows/cat-happy-shadow.png (dry and happy)."}'
     - '// @input Asset.Texture catElectricTexture {"hint":"Shadows/cat-electric-shadow.png (struck by lightning, x-ray)."}'
     - '// @input Asset.Texture raindropTexture {"hint":"Shadows/raindrop-shadow.png."}'
-    - '// @input float page = 2 {"hint":"Book spread the level lives on (2 = Cat, after the truck)."}'
+    - '// @input float page = 3 {"hint":"Book spread the level lives on (3 = Cat, after the truck)."}'
     - '// @input float dryTime = 5 {"hint":"Seconds the cat must stay dry (no drop on it) to win."}'
     - '// @input float wetTime = 5 {"hint":"Seconds of being rained on (in total) before the lightning strikes."}'
     - '// @input float wetHold = 0.6 {"hint":"After a drop hits it, the cat counts as being rained on for this long, s."}'

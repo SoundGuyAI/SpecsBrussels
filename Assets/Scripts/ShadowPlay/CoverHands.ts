@@ -1,7 +1,8 @@
 /**
- * CoverHands: the book's lock. On the closed cover the screen shows the dashed outline of two open hands; the book
- * opens (by itself) once the player's hand shadows have filled both outlines for HOLD_TIME seconds. The dashes turn
- * dark round the outlines as the time runs. Coming back to the cover locks the book again.
+ * CoverHands: the book's lock. On the How to play page (HANDS_SPREAD, under its instructions) the screen shows the
+ * dashed outline of two open hands; the page can't be turned on until the player's hand shadows have filled both
+ * outlines for HOLD_TIME seconds, and then the book turns to the first level by itself. The dashes turn
+ * dark round the outlines as the time runs. Going back to the cover locks it again.
  *
  * Made and updated by ShadowRenderer (so it needs no scene set-up); talks to the book through PopUpBookRuntime.
  * Editor: the book is never locked (pull it open as usual). To try the pose, hold the mouse on the screen to raise both hands,
@@ -15,6 +16,8 @@ import {FINGER_STARTS, HAND_LAYOUT, HandPoseSource, PALM_LOOP} from "./HandPoseS
 import {ShadowBoard} from "./ShadowBoard"
 import {ShadowRenderer} from "./ShadowRenderer"
 
+/** The spread the hands are asked for: How to play. */
+const HANDS_SPREAD = 1
 /** Seconds both hands must stay in the outlines, and how long they may slip out without starting again. */
 const HOLD_TIME = 3
 const HOLD_GRACE = 0.3
@@ -83,16 +86,17 @@ export class CoverHands {
       this.target.push(POSE.map(place))
       this.outline.push(outline.map(place))
     }
-    setOpenLocked(!this.isEditor)
+    setOpenLocked(!this.isEditor, HANDS_SPREAD)
   }
 
   /** Call every frame, after the hand shadows have been worked out. */
   update(): void {
-    const onCover = getSpreadIndex() === 0
-    if (!onCover) this.opened = false
-    const asking = onCover && !this.opened
-    // In the editor the book can also just be pulled open.
-    setOpenLocked(asking && !this.isEditor)
+    const spread = getSpreadIndex()
+    // Done once per opening of the book: coming back to How to play from a level doesn't ask again.
+    if (spread === 0) this.opened = false
+    const asking = spread === HANDS_SPREAD && !this.opened
+    // In the editor the page can also just be pulled over.
+    setOpenLocked(!this.opened && !this.isEditor, HANDS_SPREAD)
     this.visual.enabled = asking
     this.hands.posedHands = asking ? this.worldPose() : null
     if (!asking) {
@@ -109,7 +113,7 @@ export class CoverHands {
       if (this.slipped > HOLD_GRACE) this.held = 0
     }
     if (this.held >= HOLD_TIME) {
-      print("[CoverHands] Hands held in the outlines: the book opens.")
+      print("[CoverHands] Hands held in the outlines: on to the first level.")
       this.opened = true
       this.visual.enabled = false
       requestOpen()

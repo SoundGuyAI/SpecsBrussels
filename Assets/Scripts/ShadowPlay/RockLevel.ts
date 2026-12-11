@@ -1,5 +1,5 @@
 /**
- * RockLevel: Rock Rescue on the Shadow Play screen (book page 4, after the balloon).
+ * RockLevel: Rock Rescue on the Shadow Play screen (book page 5, after the balloon).
  *
  * The screen is the Rock Scene art (Assets/Puzzles/Rock Scene) in a 1822 x 1080 frame whose bottom edge is the
  * ground, spread out so there is a wide play gap (about a third of the screen, two hand shadows) between the cliff
@@ -292,8 +292,8 @@ export class RockLevel extends BaseScriptComponent {
   rockTexture: Texture
 
   @input
-  @hint("Book spread the level lives on (4 = Rock Rescue).")
-  page: number = 4
+  @hint("Book spread the level lives on (5 = Rock Rescue).")
+  page: number = 5
 
   @input
   @hint("Smallest and largest rock, as a fraction of the reference boulder's size.")

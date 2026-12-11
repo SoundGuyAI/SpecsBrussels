@@ -23,7 +23,7 @@ import {ShadowBoard} from "./ShadowBoard"
  * Mouse hand (editor): hold the mouse button on the screen for a steady right hand pointing left,
  * seen side-on (palm down).
  * The shadow of its middle fingertip sits under the pointer; let go and the hand goes away.
- * While something asks for a two-hand pose (posedHands: the book's cover), the mouse raises both hands in that pose.
+ * While something asks for a two-hand pose (posedHands: the How to play page's hand outlines), the mouse raises both hands in that pose.
  */
 export const JOINT_COUNT = 26
 export const FINGER_STARTS = [1, 6, 11, 16, 21]

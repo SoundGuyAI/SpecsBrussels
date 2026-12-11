@@ -21,7 +21,7 @@ const DEFAULT = {threeStars: 0.25, oneStar: 0.2}
 const PAGES: {[levelId: string]: StarRule} = {
   bridge: {quickest: 0, failTime: 30}, // the truck's time runs out at 30 s
   cat: {quickest: 5, failTime: 15}, // 5 s dry is the least it can take
-  balloon: {quickest: 0, failTime: 15},
+  balloon: {quickest: 8, failTime: 14}, // the last of the three parcels sets off at 6 s and is gone by about 14 s
   rock: {quickest: 3, failTime: 15}, // 3 s of holding is the least it can take
   bird: {quickest: 10, failTime: 30} // the bird always takes 10 s to cross: being caught is what costs time
 }

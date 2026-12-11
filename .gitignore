@@ -43,5 +43,8 @@ PluginsUserPreferences/
 Packages/Bitmoji 3D [0-9]*.lsc
 Packages/Bitmoji 3D [0-9]*.lsc.meta
 
+# Duplicate jsconfig copies (Finder / Lens Studio append " 2", " 3", …)
+/jsconfig *.json
+
 # Added by Lens Studio (LEAF plugin)
 leaf_plugin_settings.json
